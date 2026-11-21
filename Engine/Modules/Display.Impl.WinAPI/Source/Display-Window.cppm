@@ -48,6 +48,19 @@ export namespace PonyEngine::Display
 		[[nodiscard("Pure function")]]
 		static WNDCLASSEXA MakeWindowClassDesc(HMODULE moduleHandle) noexcept;
 
+		[[nodiscard("Pure function")]]
+		virtual WindowHandle Handle() const noexcept override;
+
+		[[nodiscard("Pure function")]]
+		virtual std::type_index ModeType() const noexcept override;
+
+		[[nodiscard("Pure function")]]
+		virtual Math::Vector2<std::uint32_t> Size() const override;
+		virtual void Size(const Math::Vector2<std::uint32_t>& size) override;
+		[[nodiscard("Pure function")]]
+		virtual std::pair<std::optional<Math::Vector2<std::uint32_t>>, std::optional<Math::Vector2<std::uint32_t>>> SizeLimits() const override;
+		virtual void SizeLimits(const std::optional<Math::Vector2<std::uint32_t>>& min, const std::optional<Math::Vector2<std::uint32_t>>& max) override;
+
 		virtual void AddObserver(IWindowObserver& observer) override;
 		virtual void RemoveObserver(IWindowObserver& observer) override;
 
@@ -62,7 +75,6 @@ export namespace PonyEngine::Display
 		{
 			std::optional<Math::Vector2<int>> minSize;
 			std::optional<Math::Vector2<int>> maxSize;
-			std::optional<float> aspect;
 		};
 		using PositionSizeMode = std::variant<FullscreenPositionSizeMode, WindowedPositionSizeMode>;
 
@@ -94,8 +106,12 @@ export namespace PonyEngine::Display
 		static std::pair<DWORD, DWORD> CalculateStyle(const WindowedWindowMode& mode) noexcept;
 
 		[[nodiscard("Pure function")]]
+		Math::CornerRect<int> GetClientRect(bool getScreenPosition) const;
+		[[nodiscard("Pure function")]]
 		Math::CornerRect<int> GetWindowRect() const;
 		void SetWindowRect(const Math::CornerRect<int>& rect);
+		[[nodiscard("Pure function")]]
+		UINT GetDPI() const;
 
 		[[nodiscard("Pure function")]]
 		std::pair<DWORD, DWORD> GetWindowStyle() const;
@@ -115,10 +131,10 @@ export namespace PonyEngine::Display
 		[[nodiscard("Must be used")]]
 		LRESULT ObservePaint(WPARAM wParam, LPARAM lParam) noexcept;
 
-		static constexpr DWORD ResizableByUserStyle = WS_THICKFRAME & WS_MAXIMIZEBOX;
+		static constexpr DWORD ResizableByUserStyle = WS_THICKFRAME | WS_MAXIMIZEBOX;
 		static constexpr DWORD FullscreenStyle = WS_POPUP;
 		static constexpr DWORD FullscreenStyleEx = WS_EX_APPWINDOW;
-		static constexpr DWORD WindowedStyle = WS_OVERLAPPEDWINDOW & ~ResizableByUserStyle;
+		static constexpr DWORD WindowedStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 		static constexpr DWORD WindowedStyleEx = WS_EX_APPWINDOW;
 
 		const Application::IApplication* application;
@@ -156,22 +172,16 @@ namespace PonyEngine::Display
 			throw std::runtime_error(std::format("Failed to create window: Error code = '0x{:X}'", GetLastError()));
 		}
 
-		if (const UINT dpi = GetDpiForWindow(windowHandle)) [[likely]]
+		try
 		{
-			try
-			{
-				const Math::CornerRect<int> currentWindowRect = GetWindowRect();
-				const Math::CornerRect<int> windowRect = CalculateWindowRect(currentWindowRect, style, styleEx, dpi);
-				SetWindowRect(windowRect);
-			}
-			catch (...)
-			{
-				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On adjusting window rect");
-			}
+			const UINT dpi = GetDpiForWindow(windowHandle);
+			const Math::CornerRect<int> currentWindowRect = GetWindowRect();
+			const Math::CornerRect<int> windowRect = CalculateWindowRect(currentWindowRect, style, styleEx, dpi);
+			SetWindowRect(windowRect);
 		}
-		else [[unlikely]]
+		catch (...)
 		{
-			PONY_LOG(logService, Log::LogType::Error, "Failed to get window dpi.");
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On adjusting window rect");
 		}
 
 		if (!params.hidden)
@@ -210,6 +220,129 @@ namespace PonyEngine::Display
 			.lpszClassName = "PonyEngineWindow",
 			.hIconSm = nullptr
 		};
+	}
+
+	WindowHandle Window::Handle() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return windowHandle;
+	}
+
+	std::type_index Window::ModeType() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return std::visit(Utility::Overload
+		{
+			[](const FullscreenPositionSizeMode& mode) noexcept
+			{
+				return std::type_index(typeid(FullscreenWindowMode));
+			},
+			[](const WindowedPositionSizeMode& mode) noexcept
+			{
+				return std::type_index(typeid(WindowedWindowMode));
+			}
+		}, positionSizeMode);
+	}
+
+	Math::Vector2<std::uint32_t> Window::Size() const
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return static_cast<Math::Vector2<std::uint32_t>>(GetClientRect(false).Size());
+	}
+
+	void Window::Size(const Math::Vector2<std::uint32_t>& size)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		if (!std::holds_alternative<WindowedPositionSizeMode>(positionSizeMode)) [[unlikely]]
+		{
+			throw std::logic_error("Invalid mode");
+		}
+		if (size.X() > MaxWindowSize.X() || size.Y() > MaxWindowSize.Y()) [[unlikely]]
+		{
+			throw std::invalid_argument("Invalid window size");
+		}
+
+		const auto clientRect = GetClientRect(true);
+		const UINT dpi = GetDPI();
+		const auto [style, styleEx] = GetWindowStyle();
+		const Math::CornerRect<int> windowRect = CalculateWindowRect(clientRect, style, styleEx, dpi);
+		SetWindowRect(windowRect);
+	}
+
+	std::pair<std::optional<Math::Vector2<std::uint32_t>>, std::optional<Math::Vector2<std::uint32_t>>> Window::SizeLimits() const
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		if (!std::holds_alternative<WindowedPositionSizeMode>(positionSizeMode)) [[unlikely]]
+		{
+			throw std::logic_error("Invalid mode");
+		}
+
+		const WindowedPositionSizeMode& mode = std::get<WindowedPositionSizeMode>(positionSizeMode);
+		const std::optional<Math::Vector2<std::uint32_t>> min = mode.minSize 
+			? static_cast<Math::Vector2<std::uint32_t>>(*mode.minSize) 
+			: std::optional<Math::Vector2<std::uint32_t>>();
+		const std::optional<Math::Vector2<std::uint32_t>> max = mode.maxSize
+			? static_cast<Math::Vector2<std::uint32_t>>(*mode.maxSize)
+			: std::optional<Math::Vector2<std::uint32_t>>();
+		return std::pair(min, max);
+	}
+
+	void Window::SizeLimits(const std::optional<Math::Vector2<std::uint32_t>>& min, const std::optional<Math::Vector2<std::uint32_t>>& max)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		if (!std::holds_alternative<WindowedPositionSizeMode>(positionSizeMode)) [[unlikely]]
+		{
+			throw std::logic_error("Invalid mode");
+		}
+		if (min && max)
+		{
+			if (min->X() > max->X() || min->Y() > max->Y()) [[unlikely]]
+			{
+				throw std::invalid_argument("Invalid min/max sizes");
+			}
+		}
+
+		WindowedPositionSizeMode& mode = std::get<WindowedPositionSizeMode>(positionSizeMode);
+		mode.minSize = min ? static_cast<Math::Vector2<int>>(*min) : std::optional<Math::Vector2<int>>();
+		mode.maxSize = max ? static_cast<Math::Vector2<int>>(*max) : std::optional<Math::Vector2<int>>();
+
+		try
+		{
+			Math::CornerRect<int> targetWindowRect = GetWindowRect();
+			const auto [style, styleEx] = GetWindowStyle();
+			const UINT dpi = GetDPI();
+			const bool isMaximized = IsZoomed(windowHandle);
+			
+			bool applyNewRect = false;
+
+			if (mode.minSize && !isMaximized)
+			{
+				const auto clientRect = Math::CornerRect<int>(Math::Vector2<int>(mode.minSize->X(), mode.minSize->Y()));
+				const auto windowRect = CalculateWindowRect(clientRect, style, styleEx, dpi);
+				targetWindowRect.Size(Math::Max(targetWindowRect.Size(), *mode.minSize));
+				applyNewRect |= targetWindowRect.Size().X() < windowRect.Size().X() || targetWindowRect.Size().Y() < windowRect.Size().Y();
+			}
+
+			if (mode.maxSize)
+			{
+				const auto clientRect = Math::CornerRect<int>(Math::Vector2<int>(mode.maxSize->X(), mode.maxSize->Y()));
+				const auto windowRect = CalculateWindowRect(clientRect, style, styleEx, dpi);
+				targetWindowRect.Size(Math::Min(targetWindowRect.Size(), *mode.maxSize));
+				applyNewRect |= targetWindowRect.Size().X() > windowRect.Size().X() || targetWindowRect.Size().Y() > windowRect.Size().Y();
+			}
+
+			if (applyNewRect)
+			{
+				SetWindowRect(targetWindowRect);
+			}
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On applying new size limits.");
+		}
 	}
 
 	void Window::AddObserver(IWindowObserver& observer)
@@ -384,6 +517,31 @@ namespace PonyEngine::Display
 		return std::pair(style, WindowedStyleEx);
 	}
 
+	Math::CornerRect<int> Window::GetClientRect(const bool getScreenPosition) const
+	{
+		RECT rect;
+		if (!::GetClientRect(windowHandle, &rect)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to get client rect: Error code = '0x{:X}'", GetLastError()));
+		}
+
+		if (getScreenPosition)
+		{
+			auto clientPosition = POINT{.x = rect.left, .y = rect.top};
+			if (!ClientToScreen(windowHandle, &clientPosition)) [[unlikely]]
+			{
+				throw std::runtime_error(std::format("Failed to get client position: Error code = '0x{:X}'", GetLastError()));
+			}
+
+			rect.right += clientPosition.x - rect.left;
+			rect.bottom += clientPosition.y - rect.top;
+			rect.left = clientPosition.x;
+			rect.top = clientPosition.y;
+		}
+
+		return ToCornerRect(rect);
+	}
+
 	Math::CornerRect<int> Window::GetWindowRect() const
 	{
 		RECT rect;
@@ -401,6 +559,17 @@ namespace PonyEngine::Display
 		{
 			throw std::runtime_error(std::format("Failed to set window rect: Error code = '0x{:X}'", GetLastError()));
 		}
+	}
+
+	UINT Window::GetDPI() const
+	{
+		const UINT dpi = GetDpiForWindow(windowHandle);
+		if (!dpi) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to get window DPI: Error code = '0x{:X}'", GetLastError()));
+		}
+
+		return dpi;
 	}
 
 	std::pair<DWORD, DWORD> Window::GetWindowStyle() const
@@ -505,7 +674,7 @@ namespace PonyEngine::Display
 				[&](const WindowedPositionSizeMode& mode)
 				{
 					const auto [style, styleEx] = GetWindowStyle();
-					const UINT dpi = GetDpiForWindow(windowHandle);
+					const UINT dpi = GetDPI();
 
 					if (mode.minSize)
 					{
