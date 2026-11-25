@@ -96,7 +96,7 @@ export namespace PonyEngine::Time
 		virtual std::chrono::nanoseconds DeltaTimeCap() const noexcept = 0;
 		/// @brief Sets the delta time cap.
 		/// @details It affects a virtual time only. Its delta can't exceed this value.
-		/// @param cap Delta time cap to set.
+		/// @param cap Delta time cap.
 		/// @note The function must be called on a main thread.
 		virtual void DeltaTimeCap(std::chrono::nanoseconds cap) noexcept = 0;
 
@@ -108,7 +108,7 @@ export namespace PonyEngine::Time
 		virtual double TimeScale() const noexcept = 0;
 		/// @brief Sets the timescale.
 		/// @details It affects a virtual time only. Its delta can't exceed this value.
-		/// @param scale Timescale to set.
+		/// @param scale Timescale.
 		/// @note The function must be called on a main thread.
 		virtual void TimeScale(double scale) noexcept = 0;
 
@@ -120,7 +120,7 @@ export namespace PonyEngine::Time
 		virtual std::chrono::nanoseconds StepPeriod() const noexcept = 0;
 		/// @brief Sets the step period.
 		/// @details Every such period elapsed increments a delta step count.
-		/// @param period Step period to set.
+		/// @param period Step period.
 		/// @note The function must be called on a main thread.
 		virtual void StepPeriod(std::chrono::nanoseconds period) noexcept = 0;
 
@@ -171,7 +171,7 @@ export namespace PonyEngine::Time
 		T DeltaTimeCapSeconds() const noexcept;
 		/// @brief Sets the delta time cap.
 		/// @details It affects a virtual time only. Its delta can't exceed this value.
-		/// @param cap Delta time cap in seconds to set.
+		/// @param cap Delta time cap in seconds.
 		/// @note The function must be called on a main thread.
 		template<std::floating_point T>
 		void DeltaTimeCapSeconds(T cap) noexcept;
@@ -186,7 +186,7 @@ export namespace PonyEngine::Time
 		/// @brief Sets the timescale.
 		/// @details It affects a virtual time only. Its delta can't exceed this value.
 		/// @tparam T Value type.
-		/// @param scale Timescale to set.
+		/// @param scale Timescale.
 		/// @note The function must be called on a main thread.
 		template<std::floating_point T>
 		void TimeScale(T scale) noexcept;
@@ -201,7 +201,7 @@ export namespace PonyEngine::Time
 		/// @brief Sets the step period.
 		/// @details Every such period elapsed increments a delta step count.
 		/// @tparam T Value type.
-		/// @param period Step period in seconds to set.
+		/// @param period Step period in seconds.
 		/// @note The function must be called on a main thread.
 		template<std::floating_point T>
 		void StepPeriodSeconds(T period) noexcept;

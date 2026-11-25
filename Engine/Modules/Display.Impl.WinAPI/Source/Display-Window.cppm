@@ -53,6 +53,26 @@ export namespace PonyEngine::Display
 
 		[[nodiscard("Pure function")]]
 		virtual std::type_index ModeType() const noexcept override;
+		virtual void SwitchMode(const WindowMode& mode) override;
+
+		[[nodiscard("Pure function")]]
+		virtual bool IsAlive() const noexcept override;
+		[[nodiscard("Pure function")]] 
+		virtual bool QuitOnDestroy() const override;
+		virtual void QuitOnDestroy(bool quit) override;
+
+		[[nodiscard("Pure function")]]
+		virtual std::size_t Displays(std::span<DisplayHandle> displayHandles) const override;
+		[[nodiscard("Pure function")]]
+		virtual DisplayHandle MainDisplay() const override;
+		[[nodiscard("Pure function")]]
+		virtual std::uint32_t DPI() const override;
+
+		[[nodiscard("Pure function")]]
+		virtual bool IsShown() const override;
+		virtual void Show(bool show) override;
+		[[nodiscard("Pure function")]]
+		virtual bool IsMinimized() const override;
 
 		[[nodiscard("Pure function")]]
 		virtual Math::Vector2<std::uint32_t> Size() const override;
@@ -60,6 +80,13 @@ export namespace PonyEngine::Display
 		[[nodiscard("Pure function")]]
 		virtual std::pair<std::optional<Math::Vector2<std::uint32_t>>, std::optional<Math::Vector2<std::uint32_t>>> SizeLimits() const override;
 		virtual void SizeLimits(const std::optional<Math::Vector2<std::uint32_t>>& min, const std::optional<Math::Vector2<std::uint32_t>>& max) override;
+		[[nodiscard("Pure function")]]
+		virtual bool IsResizable() const override;
+		virtual void IsResizable(bool isResizable) override;
+
+		[[nodiscard("Pure function")]]
+		virtual std::string_view Title() const override;
+		virtual void Title(std::string_view title) override;
 
 		virtual void AddObserver(IWindowObserver& observer) override;
 		virtual void RemoveObserver(IWindowObserver& observer) override;
@@ -77,6 +104,8 @@ export namespace PonyEngine::Display
 			std::optional<Math::Vector2<int>> maxSize;
 		};
 		using PositionSizeMode = std::variant<FullscreenPositionSizeMode, WindowedPositionSizeMode>;
+
+		using MonitorProcUserData = std::tuple<const DisplayContainer&, std::span<DisplayHandle>, std::size_t&>;
 
 		[[nodiscard("Pure function")]]
 		static PositionSizeMode CalculatePositionSizeMode(const WindowMode& mode);
@@ -105,6 +134,8 @@ export namespace PonyEngine::Display
 		[[nodiscard("Pure function")]]
 		static std::pair<DWORD, DWORD> CalculateStyle(const WindowedWindowMode& mode) noexcept;
 
+		static BOOL CALLBACK MonitorProc(HMONITOR monitor, HDC hdc, LPRECT rect, LPARAM userData) noexcept;
+
 		[[nodiscard("Pure function")]]
 		Math::CornerRect<int> GetClientRect(bool getScreenPosition) const;
 		[[nodiscard("Pure function")]]
@@ -115,6 +146,7 @@ export namespace PonyEngine::Display
 
 		[[nodiscard("Pure function")]]
 		std::pair<DWORD, DWORD> GetWindowStyle() const;
+		void SetWindowStyle(DWORD style, DWORD styleEx);
 
 		[[nodiscard("Must be returned to system")]]
 		static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) noexcept;
@@ -131,7 +163,7 @@ export namespace PonyEngine::Display
 		[[nodiscard("Must be used")]]
 		LRESULT ObservePaint(WPARAM wParam, LPARAM lParam) noexcept;
 
-		static constexpr DWORD ResizableByUserStyle = WS_THICKFRAME | WS_MAXIMIZEBOX;
+		static constexpr DWORD ResizableStyle = WS_THICKFRAME | WS_MAXIMIZEBOX;
 		static constexpr DWORD FullscreenStyle = WS_POPUP;
 		static constexpr DWORD FullscreenStyleEx = WS_EX_APPWINDOW;
 		static constexpr DWORD WindowedStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
@@ -148,6 +180,8 @@ export namespace PonyEngine::Display
 		bool quitOnDestroy;
 
 		std::vector<IWindowObserver*> observers;
+
+		mutable std::string textBuffer;
 	};
 }
 
@@ -163,9 +197,9 @@ namespace PonyEngine::Display
 	{
 		const Math::CornerRect<int> clientRect = CalculateClientRect(params.mode);
 		const auto [style, styleEx] = CalculateStyle(params.mode);
-		const std::string_view title = params.title ? *params.title : this->application->ProjectTitle();
+		textBuffer = params.title ? *params.title : this->application->ProjectTitle();
 
-		windowHandle = CreateWindowExA(styleEx, reinterpret_cast<LPCSTR>(windowClass), title.data(), style,
+		windowHandle = CreateWindowExA(styleEx, reinterpret_cast<LPCSTR>(windowClass), textBuffer.c_str(), style,
 			clientRect.Position().X(), clientRect.Position().Y(), clientRect.Size().X(), clientRect.Size().Y(), nullptr, nullptr, moduleHandle, this);
 		if (!windowHandle) [[unlikely]]
 		{
@@ -244,6 +278,130 @@ namespace PonyEngine::Display
 		}, positionSizeMode);
 	}
 
+	void Window::SwitchMode(const WindowMode& mode)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		const PositionSizeMode positionSizeMode = CalculatePositionSizeMode(mode);
+		const Math::CornerRect<int> currentRect = GetClientRect(true);
+		Math::CornerRect<int> clientRect = CalculateClientRect(mode);
+		bool forcedWindowPosition = false;
+		if (clientRect.Position() == Math::Vector2<int>(CW_USEDEFAULT, CW_USEDEFAULT))
+		{
+			clientRect.Position(currentRect.Position());
+			forcedWindowPosition = std::holds_alternative<FullscreenPositionSizeMode>(this->positionSizeMode);
+		}
+		if (clientRect.Size() == Math::Vector2<int>(CW_USEDEFAULT, CW_USEDEFAULT))
+		{
+			clientRect.Size(currentRect.Size());
+		}
+		const auto [style, styleEx] = CalculateStyle(mode);
+		const UINT dpi = GetDPI();
+		Math::CornerRect<int> windowRect = CalculateWindowRect(clientRect, style, styleEx, dpi);
+		if (forcedWindowPosition)
+		{
+			windowRect.Position(clientRect.Position());
+		}
+
+		SetWindowStyle(style, styleEx);
+		try
+		{
+			SetWindowRect(windowRect);
+			if (const UINT newDpi = GetDPI(); dpi != newDpi)
+			{
+				windowRect = CalculateWindowRect(clientRect, style, styleEx, newDpi);
+				if (forcedWindowPosition)
+				{
+					windowRect.Position(clientRect.Position());
+				}
+				SetWindowRect(windowRect);
+			}
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On setting window rect on switching mode.");
+		}
+		this->positionSizeMode = positionSizeMode;
+	}
+
+	bool Window::IsAlive() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return IsWindow(windowHandle);
+	}
+
+	bool Window::QuitOnDestroy() const
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return quitOnDestroy;
+	}
+
+	void Window::QuitOnDestroy(const bool quit)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		quitOnDestroy = quit;
+	}
+
+	std::size_t Window::Displays(const std::span<DisplayHandle> displayHandles) const
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		const RECT clientRect = ToRect(GetClientRect(true));
+		std::size_t count = 0uz;
+		const auto userData = MonitorProcUserData(*displayContainer, displayHandles, count);
+		if (!EnumDisplayMonitors(nullptr, &clientRect, &MonitorProc, reinterpret_cast<LPARAM>(&userData))) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to enumerate display monitors: Error code = '0x{:X}'", GetLastError()));
+		}
+
+		return count;
+	}
+
+	DisplayHandle Window::MainDisplay() const
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		const HMONITOR monitor = MonitorFromWindow(windowHandle, MONITOR_DEFAULTTONULL);
+		if (!monitor) [[unlikely]]
+		{
+			return DisplayHandle{};
+		}
+
+		auto monitorInfo = MONITORINFOEXA{};
+		monitorInfo.cbSize = sizeof(monitorInfo);
+		if (!GetMonitorInfoA(monitor, &monitorInfo)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to get monitor info"));
+		}
+
+		const std::size_t displayIndex = displayContainer->IndexOf(monitorInfo.szDevice);
+		return displayIndex < displayContainer->Size() ? displayContainer->Handle(displayIndex) : DisplayHandle{};
+	}
+
+	std::uint32_t Window::DPI() const
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return static_cast<std::uint32_t>(GetDPI());
+	}
+
+	bool Window::IsShown() const
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return IsWindowVisible(windowHandle);
+	}
+
+	void Window::Show(const bool show)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		ShowWindow(windowHandle, show ? SW_SHOW : SW_HIDE);
+	}
+
+	bool Window::IsMinimized() const
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return IsIconic(windowHandle);
+	}
+
 	Math::Vector2<std::uint32_t> Window::Size() const
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
@@ -297,6 +455,20 @@ namespace PonyEngine::Display
 		{
 			throw std::logic_error("Invalid mode");
 		}
+		if (min)
+		{
+			if (min->X() > MaxWindowSize.X() || min->Y() > MaxWindowSize.Y()) [[unlikely]]
+			{
+				throw std::invalid_argument("Invalid min size");
+			}
+		}
+		if (max)
+		{
+			if (max->X() > MaxWindowSize.X() || max->Y() > MaxWindowSize.Y()) [[unlikely]]
+			{
+				throw std::invalid_argument("Invalid max size");
+			}
+		}
 		if (min && max)
 		{
 			if (min->X() > max->X() || min->Y() > max->Y()) [[unlikely]]
@@ -315,7 +487,7 @@ namespace PonyEngine::Display
 			const auto [style, styleEx] = GetWindowStyle();
 			const UINT dpi = GetDPI();
 			const bool isMaximized = IsZoomed(windowHandle);
-			
+
 			bool applyNewRect = false;
 
 			if (mode.minSize && !isMaximized)
@@ -342,6 +514,76 @@ namespace PonyEngine::Display
 		catch (...)
 		{
 			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On applying new size limits.");
+		}
+	}
+
+	bool Window::IsResizable() const
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		if (!std::holds_alternative<WindowedPositionSizeMode>(positionSizeMode)) [[unlikely]]
+		{
+			throw std::logic_error("Invalid mode");
+		}
+
+		const auto [style, styleEx] = GetWindowStyle();
+		return style & ResizableStyle;
+	}
+
+	void Window::IsResizable(const bool isResizable)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		if (!std::holds_alternative<WindowedPositionSizeMode>(positionSizeMode)) [[unlikely]]
+		{
+			throw std::logic_error("Invalid mode");
+		}
+
+		const auto [style, styleEx] = GetWindowStyle();
+		const DWORD modifiedStyle = isResizable ? style | ResizableStyle : style & ~ResizableStyle;
+		SetWindowStyle(modifiedStyle, styleEx);
+	}
+
+	std::string_view Window::Title() const
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		SetLastError(ERROR_SUCCESS);
+
+		const int length = GetWindowTextLengthA(windowHandle);
+		if (length <= 0) [[unlikely]]
+		{
+			if (const DWORD errorCode = GetLastError(); errorCode != ERROR_SUCCESS) [[unlikely]]
+			{
+				throw std::runtime_error(std::format("Failed to get window title length: ErrorCode = '0x{:X}'", errorCode));
+			}
+			return std::string_view();
+		}
+
+		const int bufferSize = length + 1;
+		textBuffer.resize(bufferSize);
+		const int actualLength = GetWindowTextA(windowHandle, textBuffer.data(), bufferSize);
+		if (actualLength <= 0) [[unlikely]]
+		{
+			if (const DWORD errorCode = GetLastError(); errorCode != ERROR_SUCCESS) [[unlikely]]
+			{
+				throw std::runtime_error(std::format("Failed to get window title: ErrorCode = '0x{:X}'", errorCode));
+			}
+			return std::string_view();
+		}
+
+		textBuffer.resize(actualLength);
+		return textBuffer;
+	}
+
+	void Window::Title(const std::string_view title)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		textBuffer = title;
+		if (!SetWindowTextA(windowHandle, textBuffer.c_str())) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to set window title: ErrorCode = '0x{:X}'", GetLastError()));
 		}
 	}
 
@@ -424,14 +666,14 @@ namespace PonyEngine::Display
 
 		for (const DisplayHandle displayHandle : mode.displays)
 		{
-			assert(displayHandle.id < displayContainer->Size() && displayHandle.version == 1u && "Invalid display handle.");
+			assert(displayContainer->IndexOf(displayHandle) < displayContainer->Size() && "Invalid display handle.");
 		}
 
 		auto minCorner = Math::Vector2<int>(std::numeric_limits<int>::max());
 		auto maxCorner = Math::Vector2<int>(std::numeric_limits<int>::min());
 		for (const DisplayHandle displayHandle : mode.displays)
 		{
-			const DisplayState& state = displayContainer->State(displayHandle.id);
+			const DisplaySourceState& state = displayContainer->SourceState(displayHandle.id);
 			const auto displayMinCorner = static_cast<Math::Vector2<int>>(state.position);
 			const auto displayMaxCorner = displayMinCorner + static_cast<Math::Vector2<int>>(state.resolution);
 			minCorner = Math::Min(minCorner, displayMinCorner);
@@ -513,8 +755,34 @@ namespace PonyEngine::Display
 	std::pair<DWORD, DWORD> Window::CalculateStyle(const WindowedWindowMode& mode) noexcept
 	{
 		DWORD style = WindowedStyle;
-		style |= mode.resizableByUser ? ResizableByUserStyle : 0;
+		style |= mode.resizable ? ResizableStyle : 0;
 		return std::pair(style, WindowedStyleEx);
+	}
+
+	BOOL Window::MonitorProc(const HMONITOR monitor, const HDC hdc, const LPRECT rect, const LPARAM userData) noexcept
+	{
+		const MonitorProcUserData& monitorProcUserData = *reinterpret_cast<const MonitorProcUserData*>(userData);
+		const DisplayContainer& displayContainer = std::get<const DisplayContainer&>(monitorProcUserData);
+		const std::span<DisplayHandle> displayHandles = std::get<std::span<DisplayHandle>>(monitorProcUserData);
+		std::size_t& count = get<std::size_t&>(monitorProcUserData);
+
+		MONITORINFOEXA monitorInfo;
+		monitorInfo.cbSize = sizeof(monitorInfo);
+		if (GetMonitorInfoA(monitor, &monitorInfo)) [[likely]]
+		{
+			const std::size_t index = displayContainer.IndexOf(monitorInfo.szDevice);
+			if (index < displayContainer.Size()) [[likely]]
+			{
+				if (displayHandles.size() > count)
+				{
+					displayHandles[count] = displayContainer.Handle(index);
+				}
+
+				++count;
+			}
+		}
+
+		return TRUE;
 	}
 
 	Math::CornerRect<int> Window::GetClientRect(const bool getScreenPosition) const
@@ -576,7 +844,7 @@ namespace PonyEngine::Display
 	{
 		SetLastError(ERROR_SUCCESS);
 
-		const LONG_PTR style = GetWindowLongPtrW(windowHandle, GWL_STYLE);
+		const LONG_PTR style = GetWindowLongPtrA(windowHandle, GWL_STYLE);
 		if (!style) [[unlikely]]
 		{
 			if (const DWORD error = GetLastError(); error != ERROR_SUCCESS) [[likely]]
@@ -585,7 +853,7 @@ namespace PonyEngine::Display
 			}
 		}
 
-		const LONG_PTR styleEx = GetWindowLongPtrW(windowHandle, GWL_EXSTYLE);
+		const LONG_PTR styleEx = GetWindowLongPtrA(windowHandle, GWL_EXSTYLE);
 		if (!styleEx) [[unlikely]]
 		{
 			if (const DWORD error = GetLastError(); error != ERROR_SUCCESS) [[likely]]
@@ -595,6 +863,27 @@ namespace PonyEngine::Display
 		}
 
 		return std::pair(static_cast<DWORD>(style), static_cast<DWORD>(styleEx));
+	}
+
+	void Window::SetWindowStyle(const DWORD style, const DWORD styleEx)
+	{
+		SetLastError(ERROR_SUCCESS);
+
+		if (!SetWindowLongPtrA(windowHandle, GWL_STYLE, style)) [[unlikely]]
+		{
+			if (const DWORD error = GetLastError(); error != ERROR_SUCCESS) [[likely]]
+			{
+				throw std::runtime_error(std::format("Failed to set style: Error code = '0x{:X}'", error));
+			}
+		}
+
+		if (!SetWindowLongPtrA(windowHandle, GWL_EXSTYLE, styleEx)) [[unlikely]]
+		{
+			if (const DWORD error = GetLastError(); error != ERROR_SUCCESS) [[likely]]
+			{
+				throw std::runtime_error(std::format("Failed to set style ex: Error code = '0x{:X}'", error));
+			}
+		}
 	}
 
 	LRESULT Window::WindowProc(const HWND hwnd, const UINT msg, const WPARAM wParam, const LPARAM lParam) noexcept

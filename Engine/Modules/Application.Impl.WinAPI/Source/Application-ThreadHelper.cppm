@@ -139,16 +139,33 @@ export namespace PonyEngine::Application
 	[[nodiscard("Pure function")]]
 	std::vector<std::string_view> GetThreadRoles();
 
+	/// @brief Gets thread role index.
+	/// @param role Thread role.
+	/// @return Thread role index.
 	[[nodiscard("Pure function")]]
 	std::size_t GetThreadRoleIndex(std::string_view role);
 
+	/// @brief Sets thread priority.
+	/// @param thread Thread.
+	/// @param roleIndex Thread role index.
 	void SetThreadPriority(HANDLE thread, std::size_t roleIndex);
 
+	/// @brief Sets thread mmcss task.
+	/// @param roleIndex Thread role index.
+	/// @return MMCSS task handle.
 	[[nodiscard("Must be used")]]
-	HANDLE SetThreadMMCSS(HANDLE thread, std::size_t roleIndex);
+	HANDLE SetThreadMMCSS(std::size_t roleIndex);
+	/// @brief Sets mmcss task priority.
+	/// @param mmcssHandle MMCSS task handle.
+	/// @param roleIndex Thread role index.
 	void SetThreadMMCSSPriority(HANDLE mmcssHandle, std::size_t roleIndex);
+	/// @brief Reverts the mmcss task.
+	/// @param mmcssHandle MMCSS task handle.
 	void RevertThreadMMCSS(HANDLE mmcssHandle);
 
+	/// @brief Gets a thread role log.
+	/// @param roleIndex Thread role index.
+	/// @return Thread role log.
 	[[nodiscard("Pure function")]]
 	std::string GetThreadRoleLog(std::size_t roleIndex);
 }
@@ -182,7 +199,7 @@ namespace PonyEngine::Application
 		}
 	}
 
-	HANDLE SetThreadMMCSS(const HANDLE thread, const std::size_t roleIndex)
+	HANDLE SetThreadMMCSS(const std::size_t roleIndex)
 	{
 		const std::string_view mmcssTask = ThreadRoles[roleIndex].second.mmcssTask;
 		if (mmcssTask.empty())

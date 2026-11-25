@@ -49,8 +49,8 @@ export namespace PonyEngine::Resource::Pack
 
 		~PackService() noexcept;
 
-		virtual std::shared_ptr<IPackMountRequest> MountPack(std::filesystem::path packManifestPath, std::filesystem::path packDataPath, AccessType accessType,
-			std::move_only_function<void(const IPackMountRequest&) noexcept> callback) override;
+		virtual std::shared_ptr<IPackMountRequest> MountPack(const std::filesystem::path& packManifestPath, const std::filesystem::path& packDataPath,
+			AccessType accessType, std::move_only_function<void(const IPackMountRequest&) noexcept> callback) override;
 		virtual std::shared_ptr<IPackMountRequest> MountPack(std::span<const std::byte> packManifest, std::span<const std::byte> packData, AccessType accessType,
 			std::move_only_function<void(const IPackMountRequest&) noexcept> callback) override;
 		virtual std::shared_ptr<IPackUnmountRequest> UnmountPack(PackHandle packHandle, std::move_only_function<void(const IPackUnmountRequest&) noexcept> callback) override;
@@ -270,7 +270,7 @@ namespace PonyEngine::Resource::Pack
 		}
 	}
 
-	std::shared_ptr<IPackMountRequest> PackService::MountPack(std::filesystem::path packManifestPath, std::filesystem::path packDataPath, const AccessType accessType,
+	std::shared_ptr<IPackMountRequest> PackService::MountPack(const std::filesystem::path& packManifestPath, const std::filesystem::path& packDataPath, const AccessType accessType,
 		std::move_only_function<void(const IPackMountRequest&) noexcept> callback)
 	{
 		if (None(AccessType::Loadable | AccessType::File | AccessType::Memory, accessType)) [[unlikely]]
@@ -278,17 +278,10 @@ namespace PonyEngine::Resource::Pack
 			throw std::invalid_argument("Invalid access type");
 		}
 
-		if (packManifestPath.is_relative())
-		{
-			packManifestPath = application->RootDirectory() / packManifestPath;
-		}
-		if (packDataPath.is_relative())
-		{
-			packDataPath = application->RootDirectory() / packDataPath;
-		}
-
-		std::shared_ptr<File::IFile> manifest = fileService->OpenFile(std::move(packManifestPath), File::FileParams::Read());
-		std::shared_ptr<File::IFile> data = fileService->OpenFile(std::move(packDataPath), File::FileParams::Read());
+		std::shared_ptr<File::IFile> manifest = fileService->OpenFile(
+			packManifestPath.is_relative() ? application->RootDirectory() / packManifestPath : packManifestPath, File::FileParams::Read());
+		std::shared_ptr<File::IFile> data = fileService->OpenFile(
+			packDataPath.is_relative() ? application->RootDirectory() / packDataPath : packDataPath, File::FileParams::Read());
 		const bool loadedData = Any(AccessType::Memory, accessType);
 		const std::size_t manifestSize = std::filesystem::file_size(manifest->Path());
 		auto manifestBuffer = std::make_unique<std::byte[]>(manifestSize);
@@ -508,15 +501,15 @@ namespace PonyEngine::Resource::Pack
 				resourceHub->UnregisterCollection(packContainer.Pack(index), packContainer.Collection(index));
 				packContainer.Remove(index);
 				KillPackHandle(packHandle);
+
+				const std::shared_ptr<PackUnmountRequest> unmountRequest = RemoveUnmountRequest(req);
+				unmountRequest->SetSuccess();
 			}
 			catch (...)
 			{
 				const std::shared_ptr<PackUnmountRequest> unmountRequest = RemoveUnmountRequest(req);
 				unmountRequest->SetFailure(std::current_exception());
 			}
-
-			const std::shared_ptr<PackUnmountRequest> unmountRequest = RemoveUnmountRequest(req);
-			unmountRequest->SetSuccess();
 		}, Job::JobParams{.priority = Job::JobPriority::Low});
 
 		scopeGuardFlag.Release();

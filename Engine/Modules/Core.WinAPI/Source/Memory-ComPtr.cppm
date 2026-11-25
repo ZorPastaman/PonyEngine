@@ -62,8 +62,8 @@ export namespace PonyEngine::Memory
 		/// @brief Releases the current object and gets the internal pointer.
 		/// @return Internal pointer.
 		T** ReleaseAndGetAddress() noexcept;
-		/// @brief Resets the COM pointer with a new value.
-		/// @param newPointer COM object to set.
+		/// @brief Resets the COM pointer to a new value.
+		/// @param newPointer COM object.
 		void Reset(T* newPointer = nullptr) noexcept;
 
 		/// @brief Tries to cast the COM object to another type.

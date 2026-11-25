@@ -15,10 +15,13 @@ export module PonyEngine.Display:IDisplayObserver;
 
 export namespace PonyEngine::Display
 {
+	/// @brief Display observer.
 	class IDisplayObserver
 	{
 		PONY_INTERFACE_BODY(IDisplayObserver)
 
+		/// @brief Invoked on display state change.
+		/// @note It's always invoked on a main thread.
 		virtual void OnDisplayChanged() {}
 	};
 }

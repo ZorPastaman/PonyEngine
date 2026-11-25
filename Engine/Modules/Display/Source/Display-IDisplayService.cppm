@@ -50,19 +50,44 @@ export namespace PonyEngine::Display
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual bool IsConnected(DisplayHandle displayHandle) const noexcept =0;
-		/// @brief Gets a display info.
+		/// @brief Gets a display source info.
 		/// @param displayHandle Display handle. Must be valid.
-		/// @return Display info.
+		/// @return Display source info.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual DisplayInfo DisplayInfo(DisplayHandle displayHandle) const noexcept = 0;
+		virtual DisplaySourceInfo DisplaySourceInfo(DisplayHandle displayHandle) const noexcept = 0;
+		/// @brief Gets a display target count.
+		/// @param displayHandle Display handle. Must be valid.
+		/// @return Display target count.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual std::size_t DisplayTargetCount(DisplayHandle displayHandle) const noexcept = 0;
+		/// @brief Gets a display target info.
+		/// @param displayHandle Display handle. Must be valid.
+		/// @param targetIndex Target index.
+		/// @return Display target info.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual DisplayTargetInfo DisplayTargetInfo(DisplayHandle displayHandle, std::size_t targetIndex) const noexcept = 0;
 
+		/// @brief Gets a window support.
+		/// @return Window support.
 		[[nodiscard("Pure function")]]
 		virtual struct WindowSupport WindowSupport() const noexcept = 0;
+		/// @brief Creates a window.
+		/// @param params Window parameters. Must contain only supported features.
+		/// @return Window.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual std::shared_ptr<IWindow> CreateWindow(const WindowParams& params) = 0;
 
+		/// @brief Adds the display observer.
+		/// @param observer Observer.
+		/// @note The function must be called on a main thread.
 		virtual void AddObserver(IDisplayObserver& observer) = 0;
+		/// @brief Removes the display observer.
+		/// @param observer Observer.
+		/// @note The function must be called on a main thread.
 		virtual void RemoveObserver(IDisplayObserver& observer) = 0;
 	};
 }

@@ -37,8 +37,8 @@ export namespace PonyEngine::Resource::Pack
 		/// @return Pack mount request.
 		/// @note The request and callback must be kept alive till the end of the operation.
 		/// @note The function is thread-safe.
-		virtual std::shared_ptr<IPackMountRequest> MountPack(std::filesystem::path packManifestPath, std::filesystem::path packDataPath, enum AccessType accessType,
-			std::move_only_function<void(const IPackMountRequest&) noexcept> callback = nullptr) = 0;
+		virtual std::shared_ptr<IPackMountRequest> MountPack(const std::filesystem::path& packManifestPath, const std::filesystem::path& packDataPath,
+			enum AccessType accessType, std::move_only_function<void(const IPackMountRequest&) noexcept> callback = nullptr) = 0;
 		/// @brief Mounts a pack.
 		/// @param packManifest Pack manifest.
 		/// @param packData Pack data.

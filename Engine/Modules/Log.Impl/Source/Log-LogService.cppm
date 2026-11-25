@@ -40,12 +40,12 @@ export namespace PonyEngine::Log
 		virtual void Log(LogType logType, std::string_view message, const std::stacktrace& stacktrace) const noexcept override;
 		virtual void Log(LogType logType, std::string_view format, std::format_args formatArgs, const std::stacktrace& stacktrace) const noexcept override;
 
-		virtual void Log(LogType logType, const std::exception_ptr& exception) const noexcept override;
-		virtual void Log(LogType logType, const std::exception_ptr& exception, std::string_view message) const noexcept override;
-		virtual void Log(LogType logType, const std::exception_ptr& exception, std::string_view format, std::format_args formatArgs) const noexcept override;
-		virtual void Log(LogType logType, const std::exception_ptr& exception, const std::stacktrace& stacktrace) const noexcept override;
-		virtual void Log(LogType logType, const std::exception_ptr& exception, std::string_view message, const std::stacktrace& stacktrace) const noexcept override;
-		virtual void Log(LogType logType, const std::exception_ptr& exception, std::string_view format, std::format_args formatArgs, const std::stacktrace& stacktrace) const noexcept override;
+		virtual void Log(LogType logType, std::exception_ptr exception) const noexcept override;
+		virtual void Log(LogType logType, std::exception_ptr exception, std::string_view message) const noexcept override;
+		virtual void Log(LogType logType, std::exception_ptr exception, std::string_view format, std::format_args formatArgs) const noexcept override;
+		virtual void Log(LogType logType, std::exception_ptr exception, const std::stacktrace& stacktrace) const noexcept override;
+		virtual void Log(LogType logType, std::exception_ptr exception, std::string_view message, const std::stacktrace& stacktrace) const noexcept override;
+		virtual void Log(LogType logType, std::exception_ptr exception, std::string_view format, std::format_args formatArgs, const std::stacktrace& stacktrace) const noexcept override;
 
 		virtual void AddLogger(ILogger& logger) override;
 		virtual void RemoveLogger(ILogger& logger) override;
@@ -112,7 +112,7 @@ namespace PonyEngine::Log
 		Log(logString, logEntry);
 	}
 
-	void LogService::Log(const LogType logType, const std::exception_ptr& exception) const noexcept
+	void LogService::Log(const LogType logType, const std::exception_ptr exception) const noexcept
 	{
 		logString.clear();
 		LogEntry logEntry;
@@ -120,7 +120,7 @@ namespace PonyEngine::Log
 		Log(logString, logEntry);
 	}
 
-	void LogService::Log(const LogType logType, const std::exception_ptr& exception, const std::string_view message) const noexcept
+	void LogService::Log(const LogType logType, const std::exception_ptr exception, const std::string_view message) const noexcept
 	{
 		logString.clear();
 		LogEntry logEntry;
@@ -128,7 +128,7 @@ namespace PonyEngine::Log
 		Log(logString, logEntry);
 	}
 
-	void LogService::Log(const LogType logType, const std::exception_ptr& exception, const std::string_view format, const std::format_args formatArgs) const noexcept
+	void LogService::Log(const LogType logType, const std::exception_ptr exception, const std::string_view format, const std::format_args formatArgs) const noexcept
 	{
 		logString.clear();
 		LogEntry logEntry;
@@ -136,7 +136,7 @@ namespace PonyEngine::Log
 		Log(logString, logEntry);
 	}
 
-	void LogService::Log(const LogType logType, const std::exception_ptr& exception, const std::stacktrace& stacktrace) const noexcept
+	void LogService::Log(const LogType logType, const std::exception_ptr exception, const std::stacktrace& stacktrace) const noexcept
 	{
 		logString.clear();
 		LogEntry logEntry;
@@ -144,7 +144,7 @@ namespace PonyEngine::Log
 		Log(logString, logEntry);
 	}
 
-	void LogService::Log(const LogType logType, const std::exception_ptr& exception, const std::string_view message, const std::stacktrace& stacktrace) const noexcept
+	void LogService::Log(const LogType logType, const std::exception_ptr exception, const std::string_view message, const std::stacktrace& stacktrace) const noexcept
 	{
 		logString.clear();
 		LogEntry logEntry;
@@ -152,7 +152,7 @@ namespace PonyEngine::Log
 		Log(logString, logEntry);
 	}
 
-	void LogService::Log(const LogType logType, const std::exception_ptr& exception, const std::string_view format, const std::format_args formatArgs, 
+	void LogService::Log(const LogType logType, const std::exception_ptr exception, const std::string_view format, const std::format_args formatArgs, 
 		const std::stacktrace& stacktrace) const noexcept
 	{
 		logString.clear();

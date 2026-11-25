@@ -86,8 +86,8 @@ namespace PonyEngine::Job
 	void JobQueue::AddJob(const JobID& job) noexcept
 	{
 		const auto lock = std::lock_guard(mutex);
-		queue[tail++] = job;
-		tail %= PONY_ENGINE_JOB_POOL_SIZE;
+		const std::size_t index = tail++ % PONY_ENGINE_JOB_POOL_SIZE;
+		queue[index] = job;
 	}
 
 	JobID JobQueue::TakeJob() noexcept
@@ -97,8 +97,8 @@ namespace PonyEngine::Job
 			return JobID{};
 		}
 
-		const JobID job = queue[head++];
-		head %= PONY_ENGINE_JOB_POOL_SIZE;
+		const std::size_t index = head++ % PONY_ENGINE_JOB_POOL_SIZE;
+		const JobID job = queue[index];
 
 		return job;
 	}

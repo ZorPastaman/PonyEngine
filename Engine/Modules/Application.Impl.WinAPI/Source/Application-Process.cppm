@@ -193,7 +193,7 @@ namespace PonyEngine::Application
 
 	std::thread Process::CreateThread(std::move_only_function<void()> func, ThreadParams params)
 	{
-		if (!params.role.empty())
+		if (params.role.empty())
 		{
 			return std::thread(std::move(func));
 		}
@@ -208,7 +208,7 @@ namespace PonyEngine::Application
 			{
 				const HANDLE threadHandle = GetCurrentThread();
 				SetThreadPriority(threadHandle, roleIndex);
-				mmcssHandle = SetThreadMMCSS(threadHandle, roleIndex);
+				mmcssHandle = SetThreadMMCSS(roleIndex);
 				if (mmcssHandle)
 				{
 					SetThreadMMCSSPriority(mmcssHandle, roleIndex);
@@ -352,7 +352,7 @@ namespace PonyEngine::Application
 			const HANDLE threadHandle = GetCurrentThread();
 			const std::size_t roleIndex = GetThreadRoleIndex(mainThreadRole);
 			SetThreadPriority(threadHandle, roleIndex);
-			mainThreadMmcss = SetThreadMMCSS(threadHandle, roleIndex);
+			mainThreadMmcss = SetThreadMMCSS(roleIndex);
 			if (mainThreadMmcss)
 			{
 				SetThreadMMCSSPriority(mainThreadMmcss, roleIndex);

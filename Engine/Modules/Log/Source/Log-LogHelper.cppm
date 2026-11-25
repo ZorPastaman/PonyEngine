@@ -54,14 +54,14 @@ export namespace PonyEngine::Log
 	/// @param logType Log type.
 	/// @param exception Exception.
 	/// @note The function is thread-safe.
-	void LogToLogService(const ILogService& logService, LogType logType, const std::exception_ptr& exception) noexcept;
+	void LogToLogService(const ILogService& logService, LogType logType, std::exception_ptr exception) noexcept;
 	/// @brief Logs to the log service.
 	/// @param logService log service.
 	/// @param logType Log type.
 	/// @param exception Exception.
 	/// @param message Log message.
 	/// @note The function is thread-safe.
-	void LogToLogService(const ILogService& logService, LogType logType, const std::exception_ptr& exception, std::string_view message) noexcept;
+	void LogToLogService(const ILogService& logService, LogType logType, std::exception_ptr exception, std::string_view message) noexcept;
 	/// @brief Logs to the log service.
 	/// @tparam Args Format argument types.
 	/// @param logService log service.
@@ -71,14 +71,14 @@ export namespace PonyEngine::Log
 	/// @param args Log message format arguments.
 	/// @note The function is thread-safe.
 	template<typename... Args>
-	void LogToLogService(const ILogService& logService, LogType logType, const std::exception_ptr& exception, std::format_string<Args...> format, Args&&... args) noexcept;
+	void LogToLogService(const ILogService& logService, LogType logType, std::exception_ptr exception, std::format_string<Args...> format, Args&&... args) noexcept;
 	/// @brief Logs to the log service.
 	/// @param logService log service.
 	/// @param logType Log type.
 	/// @param exception Exception.
 	/// @param stacktrace Stacktrace.
 	/// @note The function is thread-safe.
-	void LogToLogService(const ILogService& logService, LogType logType, const std::stacktrace& stacktrace, const std::exception_ptr& exception) noexcept;
+	void LogToLogService(const ILogService& logService, LogType logType, const std::stacktrace& stacktrace, std::exception_ptr exception) noexcept;
 	/// @brief Logs to the log service.
 	/// @param logService log service.
 	/// @param logType Log type.
@@ -86,7 +86,7 @@ export namespace PonyEngine::Log
 	/// @param stacktrace Stacktrace.
 	/// @param message Log message.
 	/// @note The function is thread-safe.
-	void LogToLogService(const ILogService& logService, LogType logType, const std::stacktrace& stacktrace, const std::exception_ptr& exception, std::string_view message) noexcept;
+	void LogToLogService(const ILogService& logService, LogType logType, const std::stacktrace& stacktrace, std::exception_ptr exception, std::string_view message) noexcept;
 	/// @brief Logs to the log service.
 	/// @tparam Args Format argument types.
 	/// @param logService log service.
@@ -97,7 +97,7 @@ export namespace PonyEngine::Log
 	/// @param args Log message format arguments.
 	/// @note The function is thread-safe.
 	template<typename... Args>
-	void LogToLogService(const ILogService& logService, LogType logType, const std::stacktrace& stacktrace, const std::exception_ptr& exception, std::format_string<Args...> format, Args&&... args) noexcept;
+	void LogToLogService(const ILogService& logService, LogType logType, const std::stacktrace& stacktrace, std::exception_ptr exception, std::format_string<Args...> format, Args&&... args) noexcept;
 
 	/// @brief Logs to the log service.
 	/// @param logService log service.
@@ -137,14 +137,14 @@ export namespace PonyEngine::Log
 	/// @param logType Log type.
 	/// @param exception Exception.
 	/// @note The function is thread-safe.
-	void LogToLogService(const ILogService* logService, LogType logType, const std::exception_ptr& exception) noexcept;
+	void LogToLogService(const ILogService* logService, LogType logType, std::exception_ptr exception) noexcept;
 	/// @brief Logs to the log service.
 	/// @param logService log service.
 	/// @param logType Log type.
 	/// @param exception Exception.
 	/// @param message Log message.
 	/// @note The function is thread-safe.
-	void LogToLogService(const ILogService* logService, LogType logType, const std::exception_ptr& exception, std::string_view message) noexcept;
+	void LogToLogService(const ILogService* logService, LogType logType, std::exception_ptr exception, std::string_view message) noexcept;
 	/// @brief Logs to the log service.
 	/// @tparam Args Format argument types.
 	/// @param logService log service.
@@ -154,14 +154,14 @@ export namespace PonyEngine::Log
 	/// @param args Log message format arguments.
 	/// @note The function is thread-safe.
 	template<typename... Args>
-	void LogToLogService(const ILogService* logService, LogType logType, const std::exception_ptr& exception, std::format_string<Args...> format, Args&&... args) noexcept;
+	void LogToLogService(const ILogService* logService, LogType logType, std::exception_ptr exception, std::format_string<Args...> format, Args&&... args) noexcept;
 	/// @brief Logs to the log service.
 	/// @param logService log service.
 	/// @param logType Log type.
 	/// @param exception Exception.
 	/// @param stacktrace Stacktrace.
 	/// @note The function is thread-safe.
-	void LogToLogService(const ILogService* logService, LogType logType, const std::stacktrace& stacktrace, const std::exception_ptr& exception) noexcept;
+	void LogToLogService(const ILogService* logService, LogType logType, const std::stacktrace& stacktrace, std::exception_ptr exception) noexcept;
 	/// @brief Logs to the log service.
 	/// @param logService log service.
 	/// @param logType Log type.
@@ -169,8 +169,8 @@ export namespace PonyEngine::Log
 	/// @param stacktrace Stacktrace.
 	/// @param message Log message.
 	/// @note The function is thread-safe.
-	void LogToLogService(const ILogService* logService, LogType logType, const std::stacktrace& stacktrace, const std::exception_ptr& exception, std::string_view message) noexcept;
-	/// @brief Logs to the log service.
+	void LogToLogService(const ILogService* logService, LogType logType, const std::stacktrace& stacktrace, std::exception_ptr& exception, std::string_view message) noexcept;
+	/// @brief Logs to the log service
 	/// @tparam Args Format argument types.
 	/// @param logService log service.
 	/// @param logType Log type.
@@ -180,7 +180,7 @@ export namespace PonyEngine::Log
 	/// @param args Log message format arguments.
 	/// @note The function is thread-safe.
 	template<typename... Args>
-	void LogToLogService(const ILogService* logService, LogType logType, const std::stacktrace& stacktrace, const std::exception_ptr& exception, std::format_string<Args...> format, Args&&... args) noexcept;
+	void LogToLogService(const ILogService* logService, LogType logType, const std::stacktrace& stacktrace, std::exception_ptr exception, std::format_string<Args...> format, Args&&... args) noexcept;
 }
 
 namespace PonyEngine::Log
@@ -207,36 +207,36 @@ namespace PonyEngine::Log
 		logService.Log(logType, format.get(), std::make_format_args(args...), stacktrace);
 	}
 
-	void LogToLogService(const ILogService& logService, const LogType logType, const std::exception_ptr& exception) noexcept
+	void LogToLogService(const ILogService& logService, const LogType logType, std::exception_ptr exception) noexcept
 	{
-		logService.Log(logType, exception);
+		logService.Log(logType, std::move(exception));
 	}
 
-	void LogToLogService(const ILogService& logService, const LogType logType, const std::exception_ptr& exception, const std::string_view message) noexcept
+	void LogToLogService(const ILogService& logService, const LogType logType, std::exception_ptr exception, const std::string_view message) noexcept
 	{
-		logService.Log(logType, exception, message);
-	}
-
-	template<typename... Args>
-	void LogToLogService(const ILogService& logService, const LogType logType, const std::exception_ptr& exception, const std::format_string<Args...> format, Args&&... args) noexcept
-	{
-		logService.Log(logType, exception, format.get(), std::make_format_args(args...));
-	}
-
-	void LogToLogService(const ILogService& logService, const LogType logType, const std::stacktrace& stacktrace, const std::exception_ptr& exception) noexcept
-	{
-		logService.Log(logType, exception, stacktrace);
-	}
-
-	void LogToLogService(const ILogService& logService, const LogType logType, const std::stacktrace& stacktrace, const std::exception_ptr& exception, const std::string_view message) noexcept
-	{
-		logService.Log(logType, exception, message, stacktrace);
+		logService.Log(logType, std::move(exception), message);
 	}
 
 	template<typename... Args>
-	void LogToLogService(const ILogService& logService, const LogType logType, const std::stacktrace& stacktrace, const std::exception_ptr& exception, const std::format_string<Args...> format, Args&&... args) noexcept
+	void LogToLogService(const ILogService& logService, const LogType logType, std::exception_ptr exception, const std::format_string<Args...> format, Args&&... args) noexcept
 	{
-		logService.Log(logType, exception, format.get(), std::make_format_args(args...), stacktrace);
+		logService.Log(logType, std::move(exception), format.get(), std::make_format_args(args...));
+	}
+
+	void LogToLogService(const ILogService& logService, const LogType logType, const std::stacktrace& stacktrace, std::exception_ptr exception) noexcept
+	{
+		logService.Log(logType, std::move(exception), stacktrace);
+	}
+
+	void LogToLogService(const ILogService& logService, const LogType logType, const std::stacktrace& stacktrace, std::exception_ptr exception, const std::string_view message) noexcept
+	{
+		logService.Log(logType, std::move(exception), message, stacktrace);
+	}
+
+	template<typename... Args>
+	void LogToLogService(const ILogService& logService, const LogType logType, const std::stacktrace& stacktrace, std::exception_ptr exception, const std::format_string<Args...> format, Args&&... args) noexcept
+	{
+		logService.Log(logType, std::move(exception), format.get(), std::make_format_args(args...), stacktrace);
 	}
 
 	void LogToLogService(const ILogService* const logService, const LogType logType, const std::string_view message) noexcept
@@ -273,53 +273,53 @@ namespace PonyEngine::Log
 		}
 	}
 
-	void LogToLogService(const ILogService* const logService, const LogType logType, const std::exception_ptr& exception) noexcept
+	void LogToLogService(const ILogService* const logService, const LogType logType, std::exception_ptr exception) noexcept
 	{
 		if (logService)
 		{
-			LogToLogService(*logService, logType, exception);
+			LogToLogService(*logService, logType, std::move(exception));
 		}
 	}
 
-	void LogToLogService(const ILogService* const logService, const LogType logType, const std::exception_ptr& exception, const std::string_view message) noexcept
+	void LogToLogService(const ILogService* const logService, const LogType logType, std::exception_ptr exception, const std::string_view message) noexcept
 	{
 		if (logService)
 		{
-			LogToLogService(*logService, logType, exception, message);
-		}
-	}
-
-	template<typename... Args>
-	void LogToLogService(const ILogService* const logService, const LogType logType, const std::exception_ptr& exception, const std::format_string<Args...> format, Args&&... args) noexcept
-	{
-		if (logService)
-		{
-			LogToLogService(*logService, logType, exception, format, std::forward<Args>(args)...);
-		}
-	}
-
-	void LogToLogService(const ILogService* const logService, const LogType logType, const std::stacktrace& stacktrace, const std::exception_ptr& exception) noexcept
-	{
-		if (logService)
-		{
-			LogToLogService(*logService, logType, stacktrace, exception);
-		}
-	}
-
-	void LogToLogService(const ILogService* const logService, const LogType logType, const std::stacktrace& stacktrace, const std::exception_ptr& exception, const std::string_view message) noexcept
-	{
-		if (logService)
-		{
-			LogToLogService(*logService, logType, stacktrace, exception, message);
+			LogToLogService(*logService, logType, std::move(exception), message);
 		}
 	}
 
 	template<typename... Args>
-	void LogToLogService(const ILogService* const logService, const LogType logType, const std::stacktrace& stacktrace, const std::exception_ptr& exception, const std::format_string<Args...> format, Args&&... args) noexcept
+	void LogToLogService(const ILogService* const logService, const LogType logType, std::exception_ptr exception, const std::format_string<Args...> format, Args&&... args) noexcept
 	{
 		if (logService)
 		{
-			LogToLogService(*logService, logType, stacktrace, exception, format, std::forward<Args>(args)...);
+			LogToLogService(*logService, logType, std::move(exception), format, std::forward<Args>(args)...);
+		}
+	}
+
+	void LogToLogService(const ILogService* const logService, const LogType logType, const std::stacktrace& stacktrace, std::exception_ptr exception) noexcept
+	{
+		if (logService)
+		{
+			LogToLogService(*logService, logType, stacktrace, std::move(exception));
+		}
+	}
+
+	void LogToLogService(const ILogService* const logService, const LogType logType, const std::stacktrace& stacktrace, std::exception_ptr exception, const std::string_view message) noexcept
+	{
+		if (logService)
+		{
+			LogToLogService(*logService, logType, stacktrace, std::move(exception), message);
+		}
+	}
+
+	template<typename... Args>
+	void LogToLogService(const ILogService* const logService, const LogType logType, const std::stacktrace& stacktrace, std::exception_ptr exception, const std::format_string<Args...> format, Args&&... args) noexcept
+	{
+		if (logService)
+		{
+			LogToLogService(*logService, logType, stacktrace, std::move(exception), format, std::forward<Args>(args)...);
 		}
 	}
 }

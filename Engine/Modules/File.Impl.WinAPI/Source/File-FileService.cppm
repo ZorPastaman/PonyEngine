@@ -38,7 +38,7 @@ export namespace PonyEngine::File
 		~FileService() noexcept;
 
 		[[nodiscard("Pure function")]]
-		virtual std::shared_ptr<IFile> OpenFile(std::filesystem::path path, FileParams params) override;
+		virtual std::shared_ptr<IFile> OpenFile(const std::filesystem::path& path, FileParams params) override;
 
 		FileService& operator =(const FileService&) = delete;
 		FileService& operator =(FileService&&) = delete;
@@ -70,10 +70,10 @@ namespace PonyEngine::File
 #endif
 	}
 
-	std::shared_ptr<IFile> FileService::OpenFile(std::filesystem::path path, const FileParams params)
+	std::shared_ptr<IFile> FileService::OpenFile(const std::filesystem::path& path, const FileParams params)
 	{
 #ifndef NDEBUG
-		const auto file = new File(logService, worker, std::move(path), params);
+		const auto file = new File(logService, worker, path, params);
 		fileCount.fetch_add(1uz, std::memory_order::relaxed);
 		return std::shared_ptr<File>(file, [this](const File* const fileToDelete) noexcept
 		{
@@ -81,7 +81,7 @@ namespace PonyEngine::File
 			fileCount.fetch_sub(1uz, std::memory_order::relaxed);
 		});
 #else
-		return std::make_shared<File>(logService, worker, std::move(path), params);
+		return std::make_shared<File>(logService, worker, path, params);
 #endif
 	}
 }

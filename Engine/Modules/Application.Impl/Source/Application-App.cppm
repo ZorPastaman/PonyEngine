@@ -86,9 +86,6 @@ export namespace PonyEngine::Application
 		[[nodiscard("Pure function")]] 
 		virtual const std::filesystem::path& TempDataDirectory() const noexcept override;
 
-		[[nodiscard("Pure function")]] 
-		virtual std::filesystem::path AddPathTail(std::filesystem::path path) const noexcept override;
-
 		[[nodiscard("Pure function")]]
 		virtual Application::ProcessID ProcessID() const noexcept override;
 		[[nodiscard("Pure function")]] 
@@ -507,11 +504,6 @@ namespace PonyEngine::Application
 	const std::filesystem::path& App::TempDataDirectory() const noexcept
 	{
 		return tempDataDirectory;
-	}
-
-	std::filesystem::path App::AddPathTail(const std::filesystem::path path) const noexcept
-	{
-		return AddTail(path);
 	}
 
 	Application::ProcessID App::ProcessID() const noexcept

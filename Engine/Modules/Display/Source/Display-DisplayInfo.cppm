@@ -17,17 +17,25 @@ import :ColorMode;
 
 export namespace PonyEngine::Display
 {
-	/// @brief Display info.
-	struct DisplayInfo final
+	/// @brief Display source info.
+	struct DisplaySourceInfo final
 	{
-		std::string_view sourceName; ///< Display source name.
-		std::string_view targetName; ///< Display target name.
-		std::string_view friendlyTargetName; ///< Display friendly target name.
+		std::string_view name; ///< Display source name.
 
-		Math::Vector2<std::uint32_t> resolution; ///< Display resolution in pixels.
-		Math::Rational<std::uint32_t> refreshRate; ///< Display refresh rate.
+		Math::Vector2<std::uint32_t> resolution; ///< Display source resolution in pixels.
+		Math::Rational<std::uint32_t> refreshRate; ///< Display source refresh rate.
+	};
 
-		float sdrWhiteLevel = 0.f; ///< SDR mode white level in nits. 
+	/// @brief Display target info.
+	struct DisplayTargetInfo final
+	{
+		std::string_view name; ///< Display target name.
+		std::string_view friendlyName; ///< Display friendly target name.
+
+		Math::Vector2<std::uint32_t> resolution; ///< Display target resolution in pixels.
+		Math::Rational<std::uint32_t> refreshRate; ///< Display target refresh rate.
+
+		float sdrWhiteLevel = 0.f; ///< SDR mode white level in nits.
 		ColorMode colorMode = ColorMode::SDR; ///< Display active color mode.
 		std::uint8_t bitsPerColorChannel = 0u; ///< How many bits per color channel the display supports.
 	};

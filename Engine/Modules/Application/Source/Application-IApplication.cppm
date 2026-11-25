@@ -113,12 +113,6 @@ export namespace PonyEngine::Application
 		[[nodiscard("Pure function")]]
 		virtual const std::filesystem::path& TempDataDirectory() const noexcept = 0;
 
-		/// @brief Adds a default tail to the path.
-		/// @param path Source path.
-		/// @return Path with a tail.
-		[[nodiscard("Pure function")]]
-		virtual std::filesystem::path AddPathTail(std::filesystem::path path) const noexcept = 0;
-
 		/// @brief Gets the process ID.
 		/// @return Process ID.
 		[[nodiscard("Pure function")]]
