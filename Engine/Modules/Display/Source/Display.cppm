@@ -15,6 +15,7 @@ export import :DisplayInfo;
 export import :IDisplayObserver;
 export import :IDisplayService;
 export import :IWindow;
+export import :SurfaceHandle;
 export import :WindowHandle;
 export import :WindowMode;
 export import :WindowParams;

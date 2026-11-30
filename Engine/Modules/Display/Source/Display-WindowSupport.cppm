@@ -23,12 +23,10 @@ export namespace PonyEngine::Display
 	enum class CommonWindowFeature : std::uint8_t
 	{
 		None = 0,
-		ModeSwitchable = 1 << 0, ///< Is a window mode switchable after its creation?
-		Title = 1 << 1, ///< Does a window support titles?
-		Icon = 1 << 2, ///< Does a window support icons?
-		Hidable = 1 << 3, ///< Can a window be hidden?
-		QuitOnDestroy = 1 << 4, ///< Can a window submits a quit request on its destruction?
-		All = (1 << 5) - 1
+		Title = 1 << 0, ///< Do windows support titles?
+		Icon = 1 << 1, ///< Do windows support icons?
+		QuitOnDestroy = 1 << 2, ///< Can windows submit a quit request on their destruction?
+		All = (1 << 3) - 1
 	};
 
 	/// @brief Fullscreen window features.
@@ -37,16 +35,15 @@ export namespace PonyEngine::Display
 		None = 0,
 		MultiWindowPerDisplay = 1 << 0, ///< Can one display contain multiple windows?
 		MultiDisplayWindow = 1 << 1, ///< Can one window occupy multiple displays?
-		Changeable = 1 << 2, ///< Can a fullscreen mode be changed after a window creation?
-		All = (1 << 3) - 1
+		All = (1 << 2) - 1
 	};
 
 	/// @brief Windowed window features.
 	enum class WindowedWindowFeature : std::uint8_t
 	{
 		None = 0,
-		Resizable = 1 << 0, ///< Can the code control a window size?
-		ResizeForbiddable = 1 << 1, ///< Is it possible to forbid window resizing from a platform?
+		Resizable = 1 << 0, ///< Is resizable mode supported?
+		NonResizable = 1 << 1, ///< Is non-resizable mode supported?
 		ResizeLimits = 1 << 2, ///< Are resize limits supported?
 		All = (1 << 3) - 1
 	};
@@ -64,8 +61,8 @@ export namespace PonyEngine::Display
 	/// @brief Windowed window support.
 	struct WindowedWindowSupport final
 	{
-		std::optional<Math::Vector2<std::uint32_t>> minSize; ///< Minimal window size. On platforms that don't allow the code set a window size, it's @p nullopt.
-		std::optional<Math::Vector2<std::uint32_t>> maxSize; ///< Maximal window size. On platforms that don't allow the code set a window size, it's @p nullopt.
+		std::optional<Math::Vector2<std::uint32_t>> minSize; ///< Minimal window size. On platforms that don't allow the code set a window minimal size, it's @p nullopt.
+		std::optional<Math::Vector2<std::uint32_t>> maxSize; ///< Maximal window size. On platforms that don't allow the code set a window maximal size, it's @p nullopt.
 		WindowedWindowFeature features = WindowedWindowFeature::None; ///< Windowed window features.
 	};
 
@@ -81,28 +78,25 @@ export namespace PonyEngine::Display
 namespace PonyEngine::Display
 {
 	/// @brief Common window feature names.
-	constexpr std::array<std::string_view, 5> CommonWindowFeatureNames
+	constexpr std::array<std::string_view, 3> CommonWindowFeatureNames
 	{
-		"ModeSwitchable",
 		"Title",
 		"Icon",
-		"Hidable",
 		"QuitOnDestroy"
 	};
 
 	/// @brief Fullscreen window feature names.
-	constexpr std::array<std::string_view, 3> FullscreenWindowFeatureNames
+	constexpr std::array<std::string_view, 2> FullscreenWindowFeatureNames
 	{
 		"MultiWindowPerDisplay",
-		"MultiDisplayWindow",
-		"Changeable"
+		"MultiDisplayWindow"
 	};
 
 	/// @brief Windowed window feature names.
 	constexpr std::array<std::string_view, 3> WindowedWindowFeatureNames
 	{
 		"Resizable",
-		"ResizeForbiddable",
+		"Non-Resizable",
 		"ResizeLimits"
 	};
 }

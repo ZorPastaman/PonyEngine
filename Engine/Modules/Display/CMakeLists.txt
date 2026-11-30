@@ -9,7 +9,7 @@ target_sources(PonyEngine.Display PUBLIC FILE_SET CXX_MODULES FILES
 	"Source/Display-DisplayInfo.cppm"
 	"Source/Display-IDisplayObserver.cppm"
 	"Source/Display-IDisplayService.cppm"
-	"Source/Display-IWindow.cppm"
+	"Source/Display-WindowHandle.cppm"
 	"Source/Display-WindowMode.cppm"
 	"Source/Display-WindowParams.cppm"
 	"Source/Display-WindowSupport.cppm"

@@ -33,13 +33,17 @@ import PonyEngine.Utility;
 
 import :DisplayContainer;
 import :DisplayState;
-import :Window;
+import :WindowContainer;
+import :WindowState;
 
 export namespace PonyEngine::Display
 {
+	/// @brief Display service.
 	class DisplayService final : public IDisplayService
 	{
 	public:
+		/// @brief Creates a display service.
+		/// @param application Application.
 		[[nodiscard("Pure constructor")]]
 		explicit DisplayService(Application::IApplication& application);
 		DisplayService(const DisplayService&) = delete;
@@ -64,8 +68,40 @@ export namespace PonyEngine::Display
 
 		[[nodiscard("Pure function")]]
 		virtual struct WindowSupport WindowSupport() const noexcept override;
+		[[nodiscard("Pure function")]] 
+		virtual bool IsValid(WindowHandle windowHandle) const noexcept override;
+		[[nodiscard("Pure function")]] 
+		virtual std::size_t WindowCount() const noexcept override;
+		[[nodiscard("Pure function")]] 
+		virtual WindowHandle Window(std::size_t index) const noexcept override;
+		[[nodiscard("Pure function")]] 
+		virtual WindowHandle CreateWindow(const WindowParams& params) override;
+		virtual void DestroyWindow(WindowHandle windowHandle) override;
+		[[nodiscard("Pure function")]] 
+		virtual SurfaceHandle WindowSurface(WindowHandle windowHandle) const noexcept override;
+		[[nodiscard("Pure function")]] 
+		virtual Math::Vector2<std::uint32_t> WindowSize(WindowHandle windowHandle) const noexcept override;
 		[[nodiscard("Pure function")]]
-		virtual std::shared_ptr<IWindow> CreateWindow(const WindowParams& params) override;
+		virtual bool IsWindowMinimized(WindowHandle windowHandle) const noexcept override;
+		[[nodiscard("Pure function")]] 
+		virtual std::size_t GetWindowDisplays(WindowHandle windowHandle, std::span<DisplayHandle> displays) const noexcept override;
+		[[nodiscard("Pure function")]] 
+		virtual DisplayHandle MainWindowDisplay(WindowHandle windowHandle) const noexcept override;
+		[[nodiscard("Pure function")]] 
+		virtual std::uint32_t WindowDPI(WindowHandle windowHandle) const noexcept override;
+		[[nodiscard("Pure function")]] 
+		virtual bool IsInFullscreenMode(WindowHandle windowHandle) const noexcept override;
+		[[nodiscard("Pure function")]] 
+		virtual bool IsResizable(WindowHandle windowHandle) const noexcept override;
+		[[nodiscard("Pure function")]] 
+		virtual std::pair<std::optional<Math::Vector2<std::uint32_t>>, std::optional<Math::Vector2<std::uint32_t>>> SizeLimits(WindowHandle windowHandle) const noexcept override;
+		virtual void SwitchWindowMode(WindowHandle windowHandle, const WindowMode& mode) override;
+		[[nodiscard("Pure function")]] 
+		virtual bool QuitOnWindowDestruction(WindowHandle windowHandle) const noexcept override;
+		virtual void QuitOnWindowDestruction(WindowHandle windowHandle, bool quit) override;
+		[[nodiscard("Pure function")]] 
+		virtual std::size_t GetTitle(WindowHandle windowHandle, std::span<char> title) const noexcept override;
+		virtual void SetTitle(WindowHandle windowHandle, std::string_view title) override;
 
 		virtual void AddObserver(IDisplayObserver& observer) override;
 		virtual void RemoveObserver(IDisplayObserver& observer) override;
@@ -74,25 +110,98 @@ export namespace PonyEngine::Display
 		DisplayService& operator =(DisplayService&&) = delete;
 
 	private:
+		struct WindowCreateParam final
+		{
+			DisplayService* displayService;
+			WindowHandle windowHandle;
+			const WindowParams* params;
+		};
+
+		struct MonitorProcUserData final
+		{
+			const DisplayService* displayService;
+			std::span<DisplayHandle> displays;
+			std::size_t* displayCount;
+		};
+
+		/// @brief Checks if the display handle is invalid.
+		/// @param handle Display handle.
+		/// @return @a True if it's invalid; @a false otherwise.
 		[[nodiscard("Pure function")]]
 		bool IsInvalid(DisplayHandle handle) const noexcept;
+		/// @brief Creates a display handle.
+		/// @return Display handle.
 		[[nodiscard("Pure function")]]
-		DisplayHandle CreateHandle() const;
+		DisplayHandle CreateDisplayHandle() const;
+		[[nodiscard("Pure function")]]
+		static DisplayHandle GetDisplayHandle(DisplayHandleID displayHandleId) noexcept;
+
+		/// @brief Checks if the window handle is invalid.
+		/// @param handle Handle to check.
+		/// @return @a True if it's invalid; @a false otherwise.
+		[[nodiscard("Pure function")]]
+		bool IsInvalid(WindowHandle handle) const noexcept;
+		/// @brief Create a new window handle.
+		/// @return Window handle.
+		[[nodiscard("Weird call")]]
+		WindowHandle CreateWindowHandle();
+		/// @brief Makes a new window handle.
+		/// @return Window handle.
+		[[nodiscard("Weird call")]]
+		WindowHandle MakeWindowHandle();
+		/// @brief Resurrects a window handle.
+		/// @return Window handle.
+		[[nodiscard("Weird call")]]
+		WindowHandle ResurrectWindowHandle() noexcept;
+		/// @brief Kills the window handle.
+		/// @param handle Window handle to kill.
+		void KillWindowHandle(WindowHandle handle) noexcept;
+		[[nodiscard("Pure function")]]
+		WindowHandle GetWindowHandle(WindowHandleID windowHandleId) const noexcept;
 
 		void UpdateDisplays() noexcept;
 		[[nodiscard("Pure function")]]
 		static std::pair<std::span<const DISPLAYCONFIG_PATH_INFO>, std::span<const DISPLAYCONFIG_MODE_INFO>> GetDisplayPaths(Application::IBuffer& buffer);
 		void UpdateDisplayConnections(std::span<const DISPLAYCONFIG_PATH_INFO> displayPaths) noexcept;
 		void UpdateDisplayInfos(std::span<const DISPLAYCONFIG_PATH_INFO> displayPaths, std::span<const DISPLAYCONFIG_MODE_INFO> displayModes) noexcept;
-		void GetDisplaySourceName(const DISPLAYCONFIG_PATH_INFO& displayPath, std::string& name) const noexcept;
-		static void GetDisplaySourceState(const DISPLAYCONFIG_PATH_INFO& displayPath, std::span<const DISPLAYCONFIG_MODE_INFO> displayModes, DisplaySourceState& state) noexcept;
-		void GetDisplayTargetStates(const DisplayID& sourceId, std::span<const DISPLAYCONFIG_PATH_INFO> displayPaths, std::span<const DISPLAYCONFIG_MODE_INFO> displayModes,
+		bool GetDisplaySourceName(const DISPLAYCONFIG_PATH_INFO& displayPath, std::string& name) const noexcept;
+		static bool GetDisplaySourceState(const DISPLAYCONFIG_PATH_INFO& displayPath, std::span<const DISPLAYCONFIG_MODE_INFO> displayModes, DisplaySourceState& state) noexcept;
+		bool GetDisplayTargetStates(const DisplayID& sourceId, std::span<const DISPLAYCONFIG_PATH_INFO> displayPaths, std::span<const DISPLAYCONFIG_MODE_INFO> displayModes,
 			std::vector<DisplayTargetState>& states) const noexcept;
-		static void GetDisplayTargetBasicInfo(const DISPLAYCONFIG_PATH_INFO& displayPath, std::span<const DISPLAYCONFIG_MODE_INFO> displayModes, DisplayTargetState& state) noexcept;
-		void GetDisplayTargetName(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept;
-		void GetDisplayColorInfo(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept;
-		void GetDisplaySDRWhiteLevel(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept;
-		void ObserveDisplays() const noexcept;
+		static bool GetDisplayTargetBasicInfo(const DISPLAYCONFIG_PATH_INFO& displayPath, std::span<const DISPLAYCONFIG_MODE_INFO> displayModes, DisplayTargetState& state) noexcept;
+		bool GetDisplayTargetName(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept;
+		bool GetDisplayColorInfo(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept;
+		bool GetDisplaySDRWhiteLevel(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept;
+
+		void ApplyWindowMode(HWND windowHandle, const WindowMode& mode) const;
+		void ApplyWindowMode(HWND windowHandle, const FullscreenWindowMode& mode) const;
+		void ApplyWindowMode(HWND windowHandle, const ResizableWindowMode& mode) const;
+		static void ApplyWindowMode(HWND windowHandle, const NonResizableWindowMode& mode);
+
+		[[nodiscard("Pure function")]]
+		Math::CornerRect<int> CalculateWindowRect(HWND windowHandle, std::span<const DisplayHandle> displays) const;
+		[[nodiscard("Pure function")]]
+		static Math::CornerRect<int> AdjustWindowRect(const Math::CornerRect<int>& rect, DWORD style, DWORD styleEx, UINT dpi, bool fixPosition);
+		[[nodiscard("Pure function")]]
+		static RECT GetWindowRect(HWND windowHandle);
+		static void SetWindowRect(HWND windowHandle, const Math::CornerRect<int>& rect);
+		[[nodiscard("Pure function")]]
+		static RECT GetWindowClientRect(HWND windowHandle);
+		[[nodiscard("Pure function")]]
+		static UINT GetDPI(HWND windowHandle);
+
+		[[nodiscard("Pure function")]]
+		static std::pair<DWORD, DWORD> GetWindowStyle(HWND windowHandle);
+		static void SetWindowStyle(HWND windowHandle, DWORD style, DWORD styleEx);
+
+		static void SetWindowRectAndStyle(HWND windowHandle, const Math::CornerRect<int>& clientRect, DWORD style, DWORD styleEx, bool fixPosition);
+
+		void ObserveDisplayAdded(DisplayHandle displayHandle) const noexcept;
+		void ObserveDisplayConnectionChanged(DisplayHandle displayHandle, bool isConnected) const noexcept;
+		void ObserveDisplayInfoChanged(DisplayHandle displayHandle) const noexcept;
+
+		void ObserveWindowCreated(WindowHandle windowHandle) const noexcept;
+		void ObserveWindowDestroyed(WindowHandle windowHandle) const noexcept;
 
 		[[nodiscard("Pure function")]]
 		static std::size_t IndexOfSource(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept;
@@ -100,29 +209,67 @@ export namespace PonyEngine::Display
 		static std::size_t IndexOfSource(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID, std::size_t targetIndex) noexcept;
 		[[nodiscard("Pure function")]]
 		static std::size_t SourceCount(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept;
+		bool GetDisplayName(std::wstring_view sourceName, std::string& name) const;
+
 		[[nodiscard("Pure function")]]
-		static void GetDisplayName(std::wstring_view sourceName, std::string& name);
+		static ColorMode ToColorMode(DISPLAYCONFIG_ADVANCED_COLOR_MODE colorMode) noexcept;
+		[[nodiscard("Pure function")]]
+		static Math::CornerRect<int> ToCornerRect(const RECT& rect) noexcept;
+		[[nodiscard("Pure function")]]
+		static RECT ToNativeRect(const Math::CornerRect<int>& rect) noexcept;
+		[[nodiscard("Pure function")]]
+		static Math::Vector2<int> ToVector(const POINT& point) noexcept;
+		[[nodiscard("Pure function")]]
+		static POINT ToNativePoint(const Math::Vector2<int>& point) noexcept;
+
+		[[nodiscard("Pure function")]]
+		static WindowState MakeWindowState(const WindowParams& windowParams) noexcept;
+		[[nodiscard("Pure function")]]
+		static PositionSizeMode MakePositionSizeMode(const WindowMode& mode) noexcept;
+
+		[[nodiscard("Pure function")]]
+		static void ValidateSize(const Math::Vector2<std::uint32_t>& size) noexcept;
 
 		[[nodiscard("Must be returned to system")]]
 		static LRESULT CALLBACK MessageProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) noexcept;
 		[[nodiscard("Must be used")]]
 		LRESULT ObserveDisplayChange(WPARAM wParam, LPARAM lParam) noexcept;
 
+		[[nodiscard("Must be returned to system")]]
+		static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) noexcept;
+		[[nodiscard("Must be used")]]
+		LRESULT ObserveCreate(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
+		[[nodiscard("Must be used")]]
+		LRESULT ObserveDestroy(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
+
+		[[nodiscard("Must be returned to system")]]
+		static BOOL CALLBACK MonitorProc(HMONITOR monitor, HDC hdc, LPRECT rect, LPARAM userData) noexcept;
+
+		static constexpr auto MinWindowSize = Math::Vector2<std::uint32_t>::Zero();
+		static constexpr auto MaxWindowSize = Math::Vector2<std::uint32_t>(std::numeric_limits<int>::max());
+
+		static constexpr DWORD FullscreenStyle = WS_POPUP;
+		static constexpr DWORD WindowedStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+		static constexpr DWORD ResizableStyle = WS_THICKFRAME | WS_MAXIMIZEBOX;
+		static constexpr DWORD WindowStyleEx = WS_EX_APPWINDOW;
+
 		Application::IApplication* application;
 		Log::ILogService* logService;
 
 		DisplayContainer displayContainer;
+		WindowContainer windowContainer;
 
 		HMODULE moduleHandle; ///< Module instance handle.
 		ATOM messageClass; /// Message class handle.
 		ATOM windowClass; ///< Window class handle.
 		HWND messageWindow; ///< Message window.
 
+		std::vector<WindowHandleVersion> windowHandleVersions; ///< Window handle versions.
+		std::vector<WindowHandleID> deadWindowHandleIds; ///< Window handle IDs.
+
 		std::vector<IDisplayObserver*> observers;
 
-#ifndef NDEBUG
-		std::atomic_size_t windowCount;
-#endif
+		mutable std::string textBuffer;
 	};
 }
 
@@ -135,6 +282,7 @@ namespace PonyEngine::Display
 	{
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
+		PONY_LOG(logService, Log::LogType::Info, "Registering display message window class...");
 		const auto messageClassDesc = WNDCLASSEXA
 		{
 			.cbSize = sizeof(WNDCLASSEXA),
@@ -162,25 +310,45 @@ namespace PonyEngine::Display
 				PONY_LOG(logService, Log::LogType::Error, "Failed to unregister message class on constructor failure. Error code: '0x{:X}'.", GetLastError());
 			}
 		}, scopeGuardFlag);
-		messageWindow = CreateWindowExA(0, reinterpret_cast<LPCSTR>(messageClass), "PonyEngineDisplayMessage", 0, 0, 0, 0, 0, nullptr, nullptr, moduleHandle, this);
+		PONY_LOG(logService, Log::LogType::Info, "Registering display message window class done. Handle: '0x{:X}'.", messageClass);
+
+		PONY_LOG(logService, Log::LogType::Info, "Creating display message window...");
+		messageWindow = CreateWindowExA(0, reinterpret_cast<LPCSTR>(messageClass), "PonyEngineDisplayMessage", 0, 0, 0, 0, 0, HWND_DESKTOP, nullptr, moduleHandle, this);
 		if (!messageWindow) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to create message window: Error code = '0x{:X}'", GetLastError()));
 		}
 		const auto messageWindowScopeGuard = Utility::ScopeGuard([&]() noexcept
 		{
-			if (!DestroyWindow(messageWindow)) [[unlikely]]
+			if (!::DestroyWindow(messageWindow)) [[unlikely]]
 			{
 				PONY_LOG(logService, Log::LogType::Error, "Failed to destroy message window on constructor failure. Error code: '0x{:X}'.", GetLastError());
 			}
 		}, scopeGuardFlag);
+		PONY_LOG(logService, Log::LogType::Info, "Creating display message window done. Handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(messageWindow));
 
-		const auto windowClassDesc = Window::MakeWindowClassDesc(moduleHandle);
+		PONY_LOG(logService, Log::LogType::Info, "Registering display window class...");
+		const auto windowClassDesc = WNDCLASSEXA
+		{
+			.cbSize = sizeof(WNDCLASSEXA),
+			.style = 0u,
+			.lpfnWndProc = &WindowProc,
+			.cbClsExtra = 0,
+			.cbWndExtra = 0,
+			.hInstance = moduleHandle,
+			.hIcon = nullptr,
+			.hCursor = nullptr,
+			.hbrBackground = nullptr,
+			.lpszMenuName = nullptr,
+			.lpszClassName = "PonyEngineWindow",
+			.hIconSm = nullptr
+		};;
 		windowClass = RegisterClassExA(&windowClassDesc);
 		if (!windowClass) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to register window class: ErrorCode = '0x{:X}'", GetLastError()));
 		}
+		PONY_LOG(logService, Log::LogType::Info, "Registering display window class done. Handle: '0x{:X}'.", windowClass);
 
 		UpdateDisplays();
 
@@ -189,24 +357,41 @@ namespace PonyEngine::Display
 
 	DisplayService::~DisplayService() noexcept
 	{
-#ifndef NDEBUG
-		assert(windowCount.load(std::memory_order::relaxed) == 0uz && "Some windows weren't destroyed.");
-#endif
 		assert(observers.empty() && "Some display observers weren't removed.");
 
+		for (std::size_t i = windowContainer.Size(); i-- > 0uz; )
+		{
+			const WindowHandleID handle = windowContainer.Handle(i);
+			const HWND windowHandle = windowContainer.NativeHandle(i);
+			const auto rawNativeHandle = reinterpret_cast<std::uintptr_t>(windowHandle);
+			PONY_LOG(logService, Log::LogType::Info, "Destroying window... Handle: '0x{:X}'; Native Handle: '0x{:X}'.", handle, rawNativeHandle);
+			if (!::DestroyWindow(windowHandle)) [[unlikely]]
+			{
+				PONY_LOG(logService, Log::LogType::Error, "Failed to destroy window. Handle: '0x{:X}'; Native handle: '0x{:X}'.", handle, rawNativeHandle);
+			}
+			PONY_LOG(logService, Log::LogType::Info, "Destroying window done.");
+		}
+
+		PONY_LOG(logService, Log::LogType::Info, "Unregistering display window class... Handle: '0x{:X}'.", windowClass);
 		if (!UnregisterClassA(reinterpret_cast<LPCSTR>(windowClass), moduleHandle)) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to unregister window class. Error code: '0x{:X}'.", GetLastError());
 		}
+		PONY_LOG(logService, Log::LogType::Info, "Unregistering display window class done.");
 
-		if (!DestroyWindow(messageWindow)) [[unlikely]]
+		PONY_LOG(logService, Log::LogType::Info, "Destroying display message window... Handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(messageWindow));
+		if (!::DestroyWindow(messageWindow)) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to destroy message window. Error code: '0x{:X}'.", GetLastError());
 		}
+		PONY_LOG(logService, Log::LogType::Info, "Destroying display message window done.");
+
+		PONY_LOG(logService, Log::LogType::Info, "Unregistering display message window class... Handle: '0x{:X}'.", messageClass);
 		if (!UnregisterClassA(reinterpret_cast<LPCSTR>(messageClass), moduleHandle)) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to unregister message class. Error code: '0x{:X}'.", GetLastError());
 		}
+		PONY_LOG(logService, Log::LogType::Info, "Unregistering display message window class done.");
 	}
 
 	std::size_t DisplayService::DisplayCount() const noexcept
@@ -218,7 +403,7 @@ namespace PonyEngine::Display
 	DisplayHandle DisplayService::Display(const std::size_t index) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
-		return displayContainer.Handle(index);
+		return GetDisplayHandle(displayContainer.Handle(index));
 	}
 
 	bool DisplayService::IsValid(const DisplayHandle displayHandle) const noexcept
@@ -230,14 +415,16 @@ namespace PonyEngine::Display
 	bool DisplayService::IsConnected(const DisplayHandle displayHandle) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
-		return displayContainer.IsConnected(displayContainer.IndexOf(displayHandle));
+		assert(!IsInvalid(displayHandle) && "Display handle is invalid.");
+		return displayContainer.IsConnected(displayContainer.IndexOf(displayHandle.id));
 	}
 
 	struct DisplaySourceInfo DisplayService::DisplaySourceInfo(const DisplayHandle displayHandle) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(displayHandle) && "Display handle is invalid.");
 
-		const std::size_t index = displayContainer.IndexOf(displayHandle);
+		const std::size_t index = displayContainer.IndexOf(displayHandle.id);
 		const std::string_view name = displayContainer.SourceName(index);
 		const DisplaySourceState& state = displayContainer.SourceState(index);
 
@@ -252,15 +439,16 @@ namespace PonyEngine::Display
 	std::size_t DisplayService::DisplayTargetCount(const DisplayHandle displayHandle) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
-		const std::size_t index = displayContainer.IndexOf(displayHandle);
-		return displayContainer.TargetStates(index).size();
+		assert(!IsInvalid(displayHandle) && "Display handle is invalid.");
+		return displayContainer.TargetStates(displayContainer.IndexOf(displayHandle.id)).size();
 	}
 
 	struct DisplayTargetInfo DisplayService::DisplayTargetInfo(const DisplayHandle displayHandle, const std::size_t targetIndex) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(displayHandle) && "Display handle is invalid.");
 
-		const std::size_t index = displayContainer.IndexOf(displayHandle);
+		const std::size_t index = displayContainer.IndexOf(displayHandle.id);
 		const DisplayTargetState& state = displayContainer.TargetStates(index)[targetIndex];
 
 		return Display::DisplayTargetInfo
@@ -277,10 +465,11 @@ namespace PonyEngine::Display
 
 	struct WindowSupport DisplayService::WindowSupport() const noexcept
 	{
-		constexpr auto commonFeatures = CommonWindowFeature::ModeSwitchable | CommonWindowFeature::Title | CommonWindowFeature::Icon | 
-			CommonWindowFeature::Hidable | CommonWindowFeature::QuitOnDestroy;
-		constexpr auto fullscreenFeatures = FullscreenWindowFeature::MultiWindowPerDisplay | FullscreenWindowFeature::MultiDisplayWindow | FullscreenWindowFeature::Changeable;
-		constexpr auto windowedFeatures = WindowedWindowFeature::Resizable | WindowedWindowFeature::ResizeLimits;
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		constexpr auto commonFeatures = CommonWindowFeature::Title | CommonWindowFeature::Icon | CommonWindowFeature::QuitOnDestroy;
+		constexpr auto fullscreenFeatures = FullscreenWindowFeature::MultiWindowPerDisplay | FullscreenWindowFeature::MultiDisplayWindow;
+		constexpr auto windowedFeatures = WindowedWindowFeature::Resizable | WindowedWindowFeature::NonResizable | WindowedWindowFeature::ResizeLimits;
 
 		return Display::WindowSupport
 		{
@@ -291,28 +480,317 @@ namespace PonyEngine::Display
 			},
 			.windowed = WindowedWindowSupport
 			{
-				.minSize = Window::MinWindowSize,
-				.maxSize = Window::MaxWindowSize,
+				.minSize = MinWindowSize,
+				.maxSize = MaxWindowSize,
 				.features = windowedFeatures
 			}
 		};
 	}
 
-	std::shared_ptr<IWindow> DisplayService::CreateWindow(const WindowParams& params)
+	bool DisplayService::IsValid(const WindowHandle windowHandle) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return !IsInvalid(windowHandle);
+	}
+
+	std::size_t DisplayService::WindowCount() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return windowContainer.Size();
+	}
+
+	WindowHandle DisplayService::Window(const std::size_t index) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return GetWindowHandle(windowContainer.Handle(index));
+	}
+
+	WindowHandle DisplayService::CreateWindow(const WindowParams& params)
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 
-#ifndef NDEBUG
-		const auto window = new Window(*application, displayContainer, windowClass, moduleHandle, params);
-		windowCount.fetch_add(1uz, std::memory_order::relaxed);
-		return std::shared_ptr<Window>(window, [this](const Window* const windowToDelete) noexcept
+		textBuffer = params.title ? *params.title : application->ProjectTitle();
+
+		auto scopeGuardFlag = Utility::ScopeGuardFlag();
+
+		const WindowHandle handle = CreateWindowHandle();
+		const auto handleScopeGuard = Utility::ScopeGuard([&]() noexcept { KillWindowHandle(handle); }, scopeGuardFlag);
+		auto createParam = WindowCreateParam{.displayService = this, .windowHandle = handle, .params = &params};
+		const HWND window = CreateWindowExA(WindowStyleEx, MAKEINTATOM(windowClass), textBuffer.c_str(), WindowedStyle,
+			CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, HWND_DESKTOP, nullptr, moduleHandle, &createParam);
+		if (!window) [[unlikely]]
 		{
-			delete windowToDelete;
-			windowCount.fetch_sub(1uz, std::memory_order::relaxed);
-		});
-#else
-		return std::make_shared<Window>(*application, displayContainer, windowClass, moduleHandle, params);
-#endif
+			throw std::runtime_error(std::format("Failed to create window: Error code = '0x{:X}'", GetLastError()));
+		}
+
+		ShowWindow(window, SW_NORMAL);
+
+		scopeGuardFlag.Release();
+
+		return handle;
+	}
+
+	void DisplayService::DestroyWindow(const WindowHandle windowHandle)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const HWND nativeHandle = windowContainer.NativeHandle(index);
+		if (!::DestroyWindow(nativeHandle)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to destroy window: Error code = '0x{:X}'", GetLastError()));
+		}
+	}
+
+	SurfaceHandle DisplayService::WindowSurface(const WindowHandle windowHandle) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		return windowContainer.NativeHandle(index);
+	}
+
+	Math::Vector2<std::uint32_t> DisplayService::WindowSize(const WindowHandle windowHandle) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const HWND nativeHandle = windowContainer.NativeHandle(index);
+		RECT rect;
+		if (GetClientRect(nativeHandle, &rect)) [[likely]]
+		{
+			return Math::Vector2<std::uint32_t>(static_cast<std::uint32_t>(rect.right - rect.left), static_cast<std::uint32_t>(rect.bottom - rect.top));
+		}
+
+		PONY_LOG(logService, Log::LogType::Error, "Failed to get window size. Handle: '0x{:X}'; Native Handle: '0x{:X}' Error Code: '0x{:X}'.", 
+			windowHandle.id, reinterpret_cast<std::uintptr_t>(nativeHandle), GetLastError());
+		return Math::Vector2<std::uint32_t>::Zero();
+	}
+
+	bool DisplayService::IsWindowMinimized(const WindowHandle windowHandle) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const HWND nativeHandle = windowContainer.NativeHandle(index);
+		return IsIconic(nativeHandle);
+	}
+
+	std::size_t DisplayService::GetWindowDisplays(const WindowHandle windowHandle, const std::span<DisplayHandle> displays) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const HWND nativeHandle = windowContainer.NativeHandle(index);
+		const RECT rect = GetWindowClientRect(nativeHandle);
+
+		std::size_t displayCount = 0uz;
+		const auto monitorProcUserData = MonitorProcUserData
+		{
+			.displayService = this,
+			.displays = displays,
+			.displayCount = &displayCount
+		};
+		if (EnumDisplayMonitors(nullptr, &rect, &MonitorProc, reinterpret_cast<LPARAM>(&monitorProcUserData))) [[likely]]
+		{
+			return displayCount;
+		}
+
+		PONY_LOG(logService, Log::LogType::Error, "Failed to get window displays. Handle: '0x{:X}'; Native Handle: '0x{:X}' Error Code: '0x{:X}'.",
+			windowHandle.id, reinterpret_cast<std::uintptr_t>(nativeHandle), GetLastError());
+		return 0uz;
+	}
+
+	DisplayHandle DisplayService::MainWindowDisplay(const WindowHandle windowHandle) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		SetLastError(ERROR_SUCCESS);
+
+		const std::size_t windowIndex = windowContainer.IndexOf(windowHandle.id);
+		const HWND nativeHandle = windowContainer.NativeHandle(windowIndex);
+		if (const HMONITOR monitor = MonitorFromWindow(nativeHandle, MONITOR_DEFAULTTONEAREST)) [[likely]]
+		{
+			MONITORINFOEXA monitorInfo;
+			monitorInfo.cbSize = sizeof(monitorInfo);
+			if (GetMonitorInfoA(monitor, &monitorInfo)) [[likely]]
+			{
+				if (const std::size_t displayIndex = displayContainer.IndexOf(monitorInfo.szDevice); displayIndex < displayContainer.Size()) [[likely]]
+				{
+					return GetDisplayHandle(displayContainer.Handle(displayIndex));
+				}
+			}
+		}
+
+		if (const DWORD error = GetLastError(); error != ERROR_SUCCESS) [[likely]]
+		{
+			PONY_LOG(logService, Log::LogType::Error, "Failed to get window main display. Handle: '0x{:X}'; Native Handle: '0x{:X}' Error Code: '0x{:X}'.",
+				windowHandle.id, reinterpret_cast<std::uintptr_t>(nativeHandle), error);
+		}
+
+		return DisplayHandle{};
+	}
+
+	std::uint32_t DisplayService::WindowDPI(const WindowHandle windowHandle) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const HWND nativeHandle = windowContainer.NativeHandle(index);
+		if (const UINT dpi = GetDpiForWindow(nativeHandle)) [[likely]]
+		{
+			return dpi;
+		}
+
+		PONY_LOG(logService, Log::LogType::Error, "Failed to get window DPI. Handle: '0x{:X}'; Native Handle: '0x{:X}' Error Code: '0x{:X}'.",
+			windowHandle.id, reinterpret_cast<std::uintptr_t>(nativeHandle), GetLastError());
+		return USER_DEFAULT_SCREEN_DPI;
+	}
+
+	bool DisplayService::IsInFullscreenMode(const WindowHandle windowHandle) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const WindowState& state = windowContainer.State(index);
+		return std::holds_alternative<FullscreenPositionSizeMode>(state.positionSizeMode);
+	}
+
+	bool DisplayService::IsResizable(const WindowHandle windowHandle) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const HWND nativeHandle = windowContainer.NativeHandle(index);
+		const auto [style, styleEx] = GetWindowStyle(nativeHandle);
+		return style & ResizableStyle;
+	}
+
+	std::pair<std::optional<Math::Vector2<std::uint32_t>>, std::optional<Math::Vector2<std::uint32_t>>> DisplayService::SizeLimits(const WindowHandle windowHandle) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const WindowState& state = windowContainer.State(index);
+		if (std::holds_alternative<WindowedPositionSizeMode>(state.positionSizeMode))
+		{
+			const WindowedPositionSizeMode& mode = std::get<WindowedPositionSizeMode>(state.positionSizeMode);
+			return std::pair<std::optional<Math::Vector2<std::uint32_t>>, std::optional<Math::Vector2<std::uint32_t>>>(
+				mode.minSize ? static_cast<Math::Vector2<std::uint32_t>>(*mode.minSize) : std::optional<Math::Vector2<std::uint32_t>>(),
+				mode.maxSize ? static_cast<Math::Vector2<std::uint32_t>>(*mode.maxSize) : std::optional<Math::Vector2<std::uint32_t>>()
+			);
+		}
+
+		return std::pair<std::optional<Math::Vector2<std::uint32_t>>, std::optional<Math::Vector2<std::uint32_t>>>();
+	}
+
+	void DisplayService::SwitchWindowMode(const WindowHandle windowHandle, const WindowMode& mode)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const HWND nativeHandle = windowContainer.NativeHandle(index);
+
+		ApplyWindowMode(nativeHandle, mode);
+		windowContainer.State(index).positionSizeMode = MakePositionSizeMode(mode);
+	}
+
+	bool DisplayService::QuitOnWindowDestruction(const WindowHandle windowHandle) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		return windowContainer.State(index).quitOnDestroy;
+	}
+
+	void DisplayService::QuitOnWindowDestruction(const WindowHandle windowHandle, const bool quit)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		windowContainer.State(index).quitOnDestroy = quit;
+	}
+
+	std::size_t DisplayService::GetTitle(const WindowHandle windowHandle, const std::span<char> title) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const HWND nativeHandle = windowContainer.NativeHandle(index);
+
+		SetLastError(ERROR_SUCCESS);
+
+		try
+		{
+			const int length = GetWindowTextLengthA(nativeHandle);
+			if (length <= 0) [[unlikely]]
+			{
+				if (const DWORD errorCode = GetLastError(); errorCode != ERROR_SUCCESS) [[unlikely]]
+				{
+					PONY_LOG(logService, Log::LogType::Error, "Failed to get window title length. Handle: '0x{:X}'; Native Handle: '0x{:X}' Error Code: '0x{:X}'.",
+						windowHandle.id, reinterpret_cast<std::uintptr_t>(nativeHandle), GetLastError());
+				}
+
+				return 0uz;
+			}
+
+			const int bufferSize = length + 1;
+			textBuffer.resize(bufferSize);
+			const int actualLength = GetWindowTextA(nativeHandle, textBuffer.data(), bufferSize);
+			if (actualLength <= 0) [[unlikely]]
+			{
+				if (const DWORD errorCode = GetLastError(); errorCode != ERROR_SUCCESS) [[unlikely]]
+				{
+					PONY_LOG(logService, Log::LogType::Error, "Failed to get window title. Handle: '0x{:X}'; Native Handle: '0x{:X}' Error Code: '0x{:X}'.",
+						windowHandle.id, reinterpret_cast<std::uintptr_t>(nativeHandle), GetLastError());
+				}
+
+				return 0uz;
+			}
+			textBuffer.resize(actualLength);
+
+			if (const std::size_t copySize = std::min(title.size(), textBuffer.size()); copySize > 0uz)
+			{
+				std::memcpy(title.data(), textBuffer.data(), copySize);
+			}
+
+			return textBuffer.size();
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On getting window title. Handle: '0x{:X}'; Native Handle: '0x{:X}'.",
+				windowHandle.id, reinterpret_cast<std::uintptr_t>(nativeHandle));
+			return 0uz;
+		}
+	}
+
+	void DisplayService::SetTitle(const WindowHandle windowHandle, const std::string_view title)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const HWND nativeHandle = windowContainer.NativeHandle(index);
+
+		textBuffer = title;
+		if (!SetWindowTextA(nativeHandle, textBuffer.c_str())) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to set window title: ErrorCode = '0x{:X}'", GetLastError()));
+		}
 	}
 
 	void DisplayService::AddObserver(IDisplayObserver& observer)
@@ -334,7 +812,7 @@ namespace PonyEngine::Display
 		return handle.id >= displayContainer.Size() || handle.version != 1u;
 	}
 
-	DisplayHandle DisplayService::CreateHandle() const
+	DisplayHandle DisplayService::CreateDisplayHandle() const
 	{
 		const std::size_t displayCount = displayContainer.Size();
 		if (displayCount >= std::numeric_limits<DisplayHandleID>::max()) [[unlikely]]
@@ -342,36 +820,96 @@ namespace PonyEngine::Display
 			throw std::overflow_error("No more display handles available");
 		}
 
-		return DisplayHandle{.id = static_cast<DisplayHandleID>(displayCount), .version = 1u};
+		return GetDisplayHandle(static_cast<DisplayHandleID>(displayCount));
+	}
+
+	DisplayHandle DisplayService::GetDisplayHandle(const DisplayHandleID displayHandleId) noexcept
+	{
+		return DisplayHandle{.id = displayHandleId, .version = 1u};
+	}
+
+	bool DisplayService::IsInvalid(const WindowHandle handle) const noexcept
+	{
+		return Math::IsEven(handle.version) || handle.id >= windowHandleVersions.size() || windowHandleVersions[handle.id] != handle.version;
+	}
+
+	WindowHandle DisplayService::CreateWindowHandle()
+	{
+		return deadWindowHandleIds.empty() ? MakeWindowHandle() : ResurrectWindowHandle();
+	}
+
+	WindowHandle DisplayService::MakeWindowHandle()
+	{
+		if (windowHandleVersions.size() >= std::numeric_limits<WindowHandleID>::max()) [[unlikely]]
+		{
+			throw std::overflow_error("No more window handles available");
+		}
+
+		const WindowHandleID handleId = static_cast<WindowHandleID>(windowHandleVersions.size());
+
+		constexpr WindowHandleVersion handleVersion = 1u;
+		windowHandleVersions.push_back(handleVersion);
+
+		return WindowHandle{.id = handleId, .version = handleVersion};
+	}
+
+	WindowHandle DisplayService::ResurrectWindowHandle() noexcept
+	{
+		const WindowHandleID handleId = deadWindowHandleIds.back();
+		deadWindowHandleIds.pop_back();
+
+		const WindowHandleVersion handleVersion = ++windowHandleVersions[handleId];
+
+		return WindowHandle{.id = handleId, .version = handleVersion};
+	}
+
+	void DisplayService::KillWindowHandle(const WindowHandle handle) noexcept
+	{
+		try
+		{
+			++windowHandleVersions[handle.id];
+			deadWindowHandleIds.push_back(handle.id);
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On killing window handle. HandleID: '0x{:X}'.", handle.id);
+			// Just forget about this handle.
+		}
+	}
+
+	WindowHandle DisplayService::GetWindowHandle(const WindowHandleID windowHandleId) const noexcept
+	{
+		return WindowHandle{.id = windowHandleId, .version = windowHandleVersions[windowHandleId]};
 	}
 
 	void DisplayService::UpdateDisplays() noexcept
 	{
 		try
 		{
+			PONY_LOG(logService, Log::LogType::Info, "Updating display info...");
 			const std::shared_ptr<Application::IBuffer> buffer = application->CreateBuffer(1024uz);
 			const auto [displayPaths, displayModes] = GetDisplayPaths(*buffer);
 			UpdateDisplayConnections(displayPaths);
 			UpdateDisplayInfos(displayPaths, displayModes);
-			ObserveDisplays();
+			PONY_LOG(logService, Log::LogType::Info, "Updating display info done.");
 		}
 		catch (...)
 		{
-			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On update displays.");
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On updating displays.");
 		}
 	}
 
 	std::pair<std::span<const DISPLAYCONFIG_PATH_INFO>, std::span<const DISPLAYCONFIG_MODE_INFO>> DisplayService::GetDisplayPaths(Application::IBuffer& buffer)
 	{
-		std::span<DISPLAYCONFIG_MODE_INFO> displayModes;
 		std::span<DISPLAYCONFIG_PATH_INFO> displayPaths;
+		std::span<DISPLAYCONFIG_MODE_INFO> displayModes;
 
 		LONG result;
+		UINT32 pathCount = 0u;
+		UINT32 modeCount = 0u;
 		do
 		{
 			constexpr UINT32 flags = QDC_ONLY_ACTIVE_PATHS | QDC_VIRTUAL_MODE_AWARE | QDC_VIRTUAL_REFRESH_RATE_AWARE;
-			UINT32 pathCount = 0u;
-			UINT32 modeCount = 0u;
 
 			result = GetDisplayConfigBufferSizes(flags, &pathCount, &modeCount);
 			if (result != ERROR_SUCCESS) [[unlikely]]
@@ -380,22 +918,21 @@ namespace PonyEngine::Display
 			}
 
 			const std::size_t bufferSize = Memory::CalculateBufferSize<DISPLAYCONFIG_MODE_INFO>(modeCount) +
-				Memory::CalculateBufferSize<DISPLAYCONFIG_MODE_INFO, DISPLAYCONFIG_MODE_INFO>(pathCount);
+				Memory::CalculateBufferSize<DISPLAYCONFIG_PATH_INFO, DISPLAYCONFIG_MODE_INFO>(pathCount);
 			buffer.EnsureSize(bufferSize);
 			auto arena = Memory::Arena(buffer.Span());
 			displayModes = arena.AllocateArray<DISPLAYCONFIG_MODE_INFO>(modeCount);
 			displayPaths = arena.AllocateArray<DISPLAYCONFIG_PATH_INFO>(pathCount);
 
 			result = QueryDisplayConfig(flags, &pathCount, displayPaths.data(), &modeCount, displayModes.data(), nullptr);
-
-			displayModes = displayModes.subspan(0uz, modeCount);
-			displayPaths = displayPaths.subspan(0uz, pathCount);
 		} while (result == ERROR_INSUFFICIENT_BUFFER);
 		if (result != ERROR_SUCCESS) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to get display infos: Result = '0x{:X}'", result));
 		}
 
+		displayPaths = displayPaths.subspan(0uz, pathCount);
+		displayModes = displayModes.subspan(0uz, modeCount);
 		return std::pair(displayPaths, displayModes);
 	}
 
@@ -406,7 +943,13 @@ namespace PonyEngine::Display
 			const DisplayID& id = displayContainer.DisplayID(i);
 			const std::size_t index = IndexOfSource(displayPaths, id);
 			const bool isConnected = index < displayPaths.size();
+			const bool wasConnected = displayContainer.IsConnected(i);
 			displayContainer.IsConnected(i, isConnected);
+
+			if (isConnected != wasConnected)
+			{
+				ObserveDisplayConnectionChanged(GetDisplayHandle(displayContainer.Handle(i)), isConnected);
+			}
 		}
 	}
 
@@ -425,10 +968,21 @@ namespace PonyEngine::Display
 			try
 			{
 				const std::size_t candidateIndex = displayContainer.IndexOf(displayId);
-				const std::size_t index = candidateIndex < displayContainer.Size() ? candidateIndex : displayContainer.Add(CreateHandle(), displayId, true);
-				GetDisplaySourceName(displayPath, displayContainer.SourceName(index));
-				GetDisplaySourceState(displayPath, displayModes, displayContainer.SourceState(index));
-				GetDisplayTargetStates(displayId, displayPaths, displayModes, displayContainer.TargetStates(index));
+				const bool found = candidateIndex < displayContainer.Size();
+				const std::size_t index = found ? candidateIndex : displayContainer.Add(CreateDisplayHandle().id, displayId, true);
+				const DisplayHandle displayHandle = GetDisplayHandle(displayContainer.Handle(index));
+				bool changed = GetDisplaySourceName(displayPath, displayContainer.SourceName(index));
+				changed |= GetDisplaySourceState(displayPath, displayModes, displayContainer.SourceState(index));
+				changed |= GetDisplayTargetStates(displayId, displayPaths, displayModes, displayContainer.TargetStates(index));
+
+				if (!found)
+				{
+					ObserveDisplayAdded(displayHandle);
+				}
+				else if (changed)
+				{
+					ObserveDisplayInfoChanged(displayHandle);
+				}
 			}
 			catch (...)
 			{
@@ -437,7 +991,7 @@ namespace PonyEngine::Display
 		}
 	}
 
-	void DisplayService::GetDisplaySourceName(const DISPLAYCONFIG_PATH_INFO& displayPath, std::string& name) const noexcept
+	bool DisplayService::GetDisplaySourceName(const DISPLAYCONFIG_PATH_INFO& displayPath, std::string& name) const noexcept
 	{
 		auto sourceName = DISPLAYCONFIG_SOURCE_DEVICE_NAME{};
 		sourceName.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
@@ -447,20 +1001,24 @@ namespace PonyEngine::Display
 		if (const LONG result = DisplayConfigGetDeviceInfo(&sourceName.header); result != ERROR_SUCCESS) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to get display source name. Result: '0x{:X}'.", result);
-			return;
+			return false;
 		}
+
+		bool changed = false;
 
 		try
 		{
-			GetDisplayName(sourceName.viewGdiDeviceName, name);
+			changed |= GetDisplayName(sourceName.viewGdiDeviceName, name);
 		}
 		catch (...)
 		{
 			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On getting display source name.");
 		}
+
+		return changed;
 	}
 
-	void DisplayService::GetDisplaySourceState(const DISPLAYCONFIG_PATH_INFO& displayPath, const std::span<const DISPLAYCONFIG_MODE_INFO> displayModes, 
+	bool DisplayService::GetDisplaySourceState(const DISPLAYCONFIG_PATH_INFO& displayPath, const std::span<const DISPLAYCONFIG_MODE_INFO> displayModes, 
 		DisplaySourceState& state) noexcept
 	{
 		const bool virtualMode = displayPath.flags & DISPLAYCONFIG_PATH_SUPPORT_VIRTUAL_MODE;
@@ -469,15 +1027,23 @@ namespace PonyEngine::Display
 		const DISPLAYCONFIG_RATIONAL& refreshRate = displayPath.targetInfo.refreshRate;
 		const POINTL& position = sourceMode.position;
 
-		state.resolution = Math::Vector2<std::uint32_t>(sourceMode.width, sourceMode.height);
-		state.refreshRate = Math::Rational<std::uint32_t>(refreshRate.Numerator, refreshRate.Denominator);
+		const auto newResolution = Math::Vector2<std::uint32_t>(sourceMode.width, sourceMode.height);
+		const auto newRefreshRate = Math::Rational<std::uint32_t>(refreshRate.Numerator, refreshRate.Denominator);
+
+		const bool changed = state.resolution != newResolution || state.refreshRate != newRefreshRate;
+
+		state.resolution = newResolution;
+		state.refreshRate = newRefreshRate;
 		state.position = Math::Vector2<LONG>(position.x, position.y);
+
+		return changed;
 	}
 
-	void DisplayService::GetDisplayTargetStates(const DisplayID& sourceId, const std::span<const DISPLAYCONFIG_PATH_INFO> displayPaths, 
+	bool DisplayService::GetDisplayTargetStates(const DisplayID& sourceId, const std::span<const DISPLAYCONFIG_PATH_INFO> displayPaths, 
 		const std::span<const DISPLAYCONFIG_MODE_INFO> displayModes, std::vector<DisplayTargetState>& states) const noexcept
 	{
 		const std::size_t sourceCount = SourceCount(displayPaths, sourceId);
+		bool changed = sourceCount != states.size();
 		try
 		{
 			states.resize(sourceCount);
@@ -485,7 +1051,7 @@ namespace PonyEngine::Display
 		catch (...)
 		{
 			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On resizing display target states.");
-			return;
+			return false;
 		}
 
 		for (std::size_t i = 0uz; i < sourceCount; ++i)
@@ -493,14 +1059,16 @@ namespace PonyEngine::Display
 			DisplayTargetState& state = states[i];
 			const std::size_t index = IndexOfSource(displayPaths, sourceId, i);
 			const DISPLAYCONFIG_PATH_INFO& displayPath = displayPaths[index];
-			GetDisplayTargetBasicInfo(displayPath, displayModes, state);
-			GetDisplayTargetName(displayPath, state);
-			GetDisplayColorInfo(displayPath, state);
-			GetDisplaySDRWhiteLevel(displayPath, state);
+			changed |= GetDisplayTargetBasicInfo(displayPath, displayModes, state);
+			changed |= GetDisplayTargetName(displayPath, state);
+			changed |= GetDisplayColorInfo(displayPath, state);
+			changed |= GetDisplaySDRWhiteLevel(displayPath, state);
 		}
+
+		return changed;
 	}
 
-	void DisplayService::GetDisplayTargetBasicInfo(const DISPLAYCONFIG_PATH_INFO& displayPath, const std::span<const DISPLAYCONFIG_MODE_INFO> displayModes, 
+	bool DisplayService::GetDisplayTargetBasicInfo(const DISPLAYCONFIG_PATH_INFO& displayPath, const std::span<const DISPLAYCONFIG_MODE_INFO> displayModes, 
 		DisplayTargetState& state) noexcept
 	{
 		const bool virtualMode = displayPath.flags & DISPLAYCONFIG_PATH_SUPPORT_VIRTUAL_MODE;
@@ -510,11 +1078,18 @@ namespace PonyEngine::Display
 		const DISPLAYCONFIG_2DREGION& resolution = signal.activeSize;
 		const DISPLAYCONFIG_RATIONAL& refreshRate = signal.vSyncFreq;
 
-		state.resolution = Math::Vector2<std::uint32_t>(resolution.cx, resolution.cy);
-		state.refreshRate = Math::Rational<std::uint32_t>(refreshRate.Numerator, refreshRate.Denominator);
+		const auto newResolution = Math::Vector2<std::uint32_t>(resolution.cx, resolution.cy);
+		const auto newRefreshRate = Math::Rational<std::uint32_t>(refreshRate.Numerator, refreshRate.Denominator);
+
+		const bool changed = state.resolution != newResolution || state.refreshRate != newRefreshRate;
+
+		state.resolution = newResolution;
+		state.refreshRate = newRefreshRate;
+
+		return changed;
 	}
 
-	void DisplayService::GetDisplayTargetName(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept
+	bool DisplayService::GetDisplayTargetName(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept
 	{
 		auto targetName = DISPLAYCONFIG_TARGET_DEVICE_NAME{};
 		targetName.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME;
@@ -524,12 +1099,14 @@ namespace PonyEngine::Display
 		if (const LONG result = DisplayConfigGetDeviceInfo(&targetName.header); result != ERROR_SUCCESS) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to get display target name. Result: '0x{:X}'.", result);
-			return;
+			return false;
 		}
+
+		bool changed = false;
 
 		try
 		{
-			GetDisplayName(targetName.monitorDevicePath, state.name);
+			changed |= GetDisplayName(targetName.monitorDevicePath, state.name);
 		}
 		catch (...)
 		{
@@ -537,15 +1114,17 @@ namespace PonyEngine::Display
 		}
 		try
 		{
-			GetDisplayName(targetName.monitorFriendlyDeviceName, state.friendlyName);
+			changed |= GetDisplayName(targetName.monitorFriendlyDeviceName, state.friendlyName);
 		}
 		catch (...)
 		{
 			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On getting display target friendly name.");
 		}
+
+		return changed;
 	}
 
-	void DisplayService::GetDisplayColorInfo(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept
+	bool DisplayService::GetDisplayColorInfo(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept
 	{
 		auto colorInfo = DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO_2{};
 		colorInfo.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2;
@@ -555,26 +1134,21 @@ namespace PonyEngine::Display
 		if (const LONG result = DisplayConfigGetDeviceInfo(&colorInfo.header); result != ERROR_SUCCESS) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to get display color info. Result: '0x{:X}'.", result);
-			return;
+			return false;
 		}
 
-		switch (colorInfo.activeColorMode)
-		{
-		case DISPLAYCONFIG_ADVANCED_COLOR_MODE_SDR:
-			state.colorMode = ColorMode::SDR;
-			break;
-		case DISPLAYCONFIG_ADVANCED_COLOR_MODE_WCG:
-			state.colorMode = ColorMode::WCG;
-			break;
-		case DISPLAYCONFIG_ADVANCED_COLOR_MODE_HDR:
-			state.colorMode = ColorMode::HDR;
-			break;
-		}
+		const ColorMode newColorMode = ToColorMode(colorInfo.activeColorMode);
+		const std::uint8_t newBitsPerColorChannel = static_cast<std::uint8_t>(colorInfo.bitsPerColorChannel);
 
-		state.bitsPerColorChannel = static_cast<std::uint8_t>(colorInfo.bitsPerColorChannel);
+		const bool changed = state.colorMode != newColorMode || state.bitsPerColorChannel != newBitsPerColorChannel;
+
+		state.colorMode = newColorMode;
+		state.bitsPerColorChannel = newBitsPerColorChannel;
+
+		return changed;
 	}
 
-	void DisplayService::GetDisplaySDRWhiteLevel(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept
+	bool DisplayService::GetDisplaySDRWhiteLevel(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept
 	{
 		auto whiteInfo = DISPLAYCONFIG_SDR_WHITE_LEVEL{};
 		whiteInfo.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL;
@@ -584,23 +1158,338 @@ namespace PonyEngine::Display
 		if (const LONG result = DisplayConfigGetDeviceInfo(&whiteInfo.header); result != ERROR_SUCCESS) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to get display SDR white level. Result: '0x{:X}'.", result);
-			return;
+			return false;
 		}
 
-		state.sdrWhiteLevel = static_cast<float>(static_cast<double>(whiteInfo.SDRWhiteLevel) / 1000. * 80.);
+		const float newWhiteLevel = static_cast<float>(static_cast<double>(whiteInfo.SDRWhiteLevel) / 1000. * 80.);
+		const bool changed = state.sdrWhiteLevel != newWhiteLevel;
+		state.sdrWhiteLevel = newWhiteLevel;
+		return changed;
 	}
 
-	void DisplayService::ObserveDisplays() const noexcept
+	void DisplayService::ApplyWindowMode(const HWND windowHandle, const WindowMode& mode) const
+	{
+		std::visit(Utility::Overload
+		{
+			[&](const FullscreenWindowMode& fullscreen)
+			{
+				ApplyWindowMode(windowHandle, fullscreen);
+			},
+			[&](const WindowedWindowMode& windowed)
+			{
+				std::visit(Utility::Overload
+				{
+					[&](const ResizableWindowMode& resizable)
+					{
+						ApplyWindowMode(windowHandle, resizable);
+					},
+					[&](const NonResizableWindowMode& nonResizable)
+					{
+						ApplyWindowMode(windowHandle, nonResizable);
+					}
+				}, windowed.resizeMode);
+			}
+		}, mode);
+	}
+
+	void DisplayService::ApplyWindowMode(const HWND windowHandle, const FullscreenWindowMode& mode) const
+	{
+		const Math::CornerRect<int> clientRect = CalculateWindowRect(windowHandle, mode.displays);
+		SetWindowRectAndStyle(windowHandle, clientRect, FullscreenStyle, WindowStyleEx, false);
+	}
+
+	void DisplayService::ApplyWindowMode(const HWND windowHandle, const ResizableWindowMode& mode) const
+	{
+		Math::CornerRect<int> clientRect = ToCornerRect(GetWindowClientRect(windowHandle));
+
+		if (mode.minSize)
+		{
+			const Math::Vector2<std::uint32_t>& size = *mode.minSize;
+			ValidateSize(size);
+			clientRect.Size(Math::Max(clientRect.Size(), static_cast<Math::Vector2<int>>(size)));
+		}
+		if (mode.maxSize)
+		{
+			const Math::Vector2<std::uint32_t>& size = *mode.maxSize;
+			ValidateSize(size);
+			clientRect.Size(Math::Min(clientRect.Size(), static_cast<Math::Vector2<int>>(size)));
+		}
+		if (mode.minSize && mode.maxSize)
+		{
+			if (mode.minSize->X() > mode.maxSize->X() || mode.minSize->Y() > mode.maxSize->Y()) [[unlikely]]
+			{
+				throw std::invalid_argument("Invalid min/max size");
+			}
+		}
+
+		SetWindowRectAndStyle(windowHandle, clientRect, WindowedStyle | ResizableStyle, WindowStyleEx, true);
+	}
+
+	void DisplayService::ApplyWindowMode(const HWND windowHandle, const NonResizableWindowMode& mode)
+	{
+		Math::CornerRect<int> clientRect = ToCornerRect(GetWindowClientRect(windowHandle));
+
+		if (mode.size)
+		{
+			const Math::Vector2<std::uint32_t>& size = *mode.size;
+			ValidateSize(size);
+			clientRect.Size(static_cast<Math::Vector2<int>>(size));
+		}
+
+		SetWindowRectAndStyle(windowHandle, clientRect, WindowedStyle, WindowStyleEx, true);
+	}
+
+	Math::CornerRect<int> DisplayService::CalculateWindowRect(const HWND windowHandle, const std::span<const DisplayHandle> displays) const
+	{
+		if (displays.empty())
+		{
+			if (const HMONITOR monitor = MonitorFromWindow(windowHandle, MONITOR_DEFAULTTONEAREST)) [[likely]]
+			{
+				MONITORINFO monitorInfo;
+				monitorInfo.cbSize = sizeof(monitorInfo);
+				if (GetMonitorInfoA(monitor, &monitorInfo)) [[likely]]
+				{
+					return ToCornerRect(monitorInfo.rcMonitor);
+				}
+			}
+
+			return Math::CornerRect<int>(Math::Vector2<int>(GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)));
+		}
+		
+		auto min = Math::Vector2<int>(std::numeric_limits<int>::max());
+		auto max = Math::Vector2<int>(std::numeric_limits<int>::min());
+		for (const DisplayHandle display : displays)
+		{
+			assert(!IsInvalid(display) && "Invalid display handle.");
+			const std::size_t index = displayContainer.IndexOf(display.id);
+			if (index >= displayContainer.Size() || !displayContainer.IsConnected(index)) [[unlikely]]
+			{
+				throw std::invalid_argument("Invalid display handle");
+			}
+
+			const DisplaySourceState& state = displayContainer.SourceState(index);
+			const auto displayMin = static_cast<Math::Vector2<int>>(state.position);
+			const auto displayMax = displayMin + static_cast<Math::Vector2<int>>(state.resolution);
+			min = Math::Min(min, displayMin);
+			max = Math::Max(max, displayMax);
+		}
+
+		return Math::CornerRect<int>(min, max - min);
+	}
+
+	Math::CornerRect<int> DisplayService::AdjustWindowRect(const Math::CornerRect<int>& rect, const DWORD style, const DWORD styleEx, const UINT dpi, const bool fixPosition)
+	{
+		RECT nativeRect = ToNativeRect(rect);
+		if (!AdjustWindowRectExForDpi(&nativeRect, style, FALSE, styleEx, dpi)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to adjust window rect: Error code = '0x{:X}'", GetLastError()));
+		}
+
+		if (fixPosition)
+		{
+			if (const HMONITOR monitor = MonitorFromPoint(ToNativePoint(rect.Position()), MONITOR_DEFAULTTONEAREST)) [[likely]]
+			{
+				MONITORINFO monitorInfo;
+				monitorInfo.cbSize = sizeof(monitorInfo);
+				if (GetMonitorInfoA(monitor, &monitorInfo)) [[likely]]
+				{
+					const Math::Vector2<LONG> offset = Math::Max(
+						Math::Vector2<LONG>(monitorInfo.rcMonitor.left - nativeRect.left, monitorInfo.rcMonitor.top - nativeRect.top),
+						Math::Vector2<LONG>::Zero());
+					nativeRect.left += offset.X();
+					nativeRect.top += offset.Y();
+					nativeRect.right += offset.X();
+					nativeRect.bottom += offset.Y();
+				}
+			}
+		}
+
+		return ToCornerRect(nativeRect);
+	}
+
+	RECT DisplayService::GetWindowRect(const HWND windowHandle)
+	{
+		RECT rect;
+		if (!::GetWindowRect(windowHandle, &rect)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to get window rect: Error code = '0x{:X}'", GetLastError()));
+		}
+
+		return rect;
+	}
+
+	void DisplayService::SetWindowRect(const HWND windowHandle, const Math::CornerRect<int>& rect)
+	{
+		if (!SetWindowPos(windowHandle, HWND_TOP, rect.Position().X(), rect.Position().Y(), rect.Size().X(), rect.Size().Y(), SWP_NOZORDER | SWP_NOSENDCHANGING)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to set window rect: Error code = '0x{:X}'", GetLastError()));
+		}
+	}
+
+	RECT DisplayService::GetWindowClientRect(const HWND windowHandle)
+	{
+		RECT rect;
+		if (!GetClientRect(windowHandle, &rect)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to get window client rect: Error code = '0x{:X}'", GetLastError()));
+		}
+
+		auto point = POINT{.x = rect.left, .y = rect.right};
+		if (!ClientToScreen(windowHandle, &point)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to convert window client position to screen position: Error code = '0x{:X}'", GetLastError()));
+		}
+
+		rect.right = point.x + (rect.right - rect.left);
+		rect.bottom = point.y + (rect.bottom - rect.top);
+		rect.left = point.x;
+		rect.right = point.y;
+
+		return rect;
+	}
+
+	UINT DisplayService::GetDPI(const HWND windowHandle)
+	{
+		const UINT dpi = GetDpiForWindow(windowHandle);
+		if (!dpi) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to get window DPI: Error code = '0x{:X}'", GetLastError()));
+		}
+
+		return dpi;
+	}
+
+	std::pair<DWORD, DWORD> DisplayService::GetWindowStyle(const HWND windowHandle)
+	{
+		SetLastError(ERROR_SUCCESS);
+
+		const LONG_PTR style = GetWindowLongPtrA(windowHandle, GWL_STYLE);
+		if (!style) [[unlikely]]
+		{
+			if (const DWORD error = GetLastError(); error != ERROR_SUCCESS) [[likely]]
+			{
+				throw std::runtime_error(std::format("Failed to get style: Error code = '0x{:X}'", error));
+			}
+		}
+
+		const LONG_PTR styleEx = GetWindowLongPtrA(windowHandle, GWL_EXSTYLE);
+		if (!styleEx) [[unlikely]]
+		{
+			if (const DWORD error = GetLastError(); error != ERROR_SUCCESS) [[likely]]
+			{
+				throw std::runtime_error(std::format("Failed to get style ex: Error code = '0x{:X}'", error));
+			}
+		}
+
+		return std::pair(static_cast<DWORD>(style), static_cast<DWORD>(styleEx));
+	}
+
+	void DisplayService::SetWindowStyle(const HWND windowHandle, const DWORD style, const DWORD styleEx)
+	{
+		SetLastError(ERROR_SUCCESS);
+
+		if (!SetWindowLongPtrA(windowHandle, GWL_STYLE, style)) [[unlikely]]
+		{
+			if (const DWORD error = GetLastError(); error != ERROR_SUCCESS) [[likely]]
+			{
+				throw std::runtime_error(std::format("Failed to set style: Error code = '0x{:X}'", error));
+			}
+		}
+
+		if (!SetWindowLongPtrA(windowHandle, GWL_EXSTYLE, styleEx)) [[unlikely]]
+		{
+			if (const DWORD error = GetLastError(); error != ERROR_SUCCESS) [[likely]]
+			{
+				throw std::runtime_error(std::format("Failed to set style ex: Error code = '0x{:X}'", error));
+			}
+		}
+	}
+
+	void DisplayService::SetWindowRectAndStyle(const HWND windowHandle, const Math::CornerRect<int>& clientRect, const DWORD style, const DWORD styleEx, const bool fixPosition)
+	{
+		const UINT dpi = GetDPI(windowHandle);
+		const Math::CornerRect<int> windowRect = AdjustWindowRect(clientRect, style, styleEx, dpi, fixPosition);
+		SetWindowStyle(windowHandle, style, styleEx);
+		SetWindowRect(windowHandle, windowRect);
+
+		if (const UINT newDpi = GetDPI(windowHandle); newDpi != dpi)
+		{
+			const Math::CornerRect<int> newWindowRect = AdjustWindowRect(clientRect, style, styleEx, newDpi, fixPosition);
+			SetWindowRect(windowHandle, newWindowRect);
+		}
+	}
+
+	void DisplayService::ObserveDisplayAdded(const DisplayHandle displayHandle) const noexcept
 	{
 		for (IDisplayObserver* const observer : observers)
 		{
 			try
 			{
-				observer->OnDisplayChanged();
+				observer->OnDisplayAdded(displayHandle);
 			}
 			catch (...)
 			{
-				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on display change.", typeid(*observer).name());
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on display added.", typeid(*observer).name());
+			}
+		}
+	}
+
+	void DisplayService::ObserveDisplayConnectionChanged(const DisplayHandle displayHandle, const bool isConnected) const noexcept
+	{
+		for (IDisplayObserver* const observer : observers)
+		{
+			try
+			{
+				observer->OnDisplayConnectionChanged(displayHandle, isConnected);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on display connection changed.", typeid(*observer).name());
+			}
+		}
+	}
+
+	void DisplayService::ObserveDisplayInfoChanged(const DisplayHandle displayHandle) const noexcept
+	{
+		for (IDisplayObserver* const observer : observers)
+		{
+			try
+			{
+				observer->OnDisplayInfoChanged(displayHandle);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on display info changed.", typeid(*observer).name());
+			}
+		}
+	}
+
+	void DisplayService::ObserveWindowCreated(const WindowHandle windowHandle) const noexcept
+	{
+		for (IDisplayObserver* const observer : observers)
+		{
+			try
+			{
+				observer->OnWindowCreated(windowHandle);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on window created.", typeid(*observer).name());
+			}
+		}
+	}
+
+	void DisplayService::ObserveWindowDestroyed(const WindowHandle windowHandle) const noexcept
+	{
+		for (IDisplayObserver* const observer : observers)
+		{
+			try
+			{
+				observer->OnWindowDestroyed(windowHandle);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on window destroyed.", typeid(*observer).name());
 			}
 		}
 	}
@@ -646,21 +1535,130 @@ namespace PonyEngine::Display
 		return count;
 	}
 
-	void DisplayService::GetDisplayName(const std::wstring_view sourceName, std::string& name)
+	bool DisplayService::GetDisplayName(const std::wstring_view sourceName, std::string& name) const
 	{
 		std::size_t nameSize = Text::GetStringSize(sourceName);
-		name.resize(nameSize);
-		nameSize = Text::ConvertToString(sourceName, name);
-		name.resize(nameSize);
+		textBuffer.resize(nameSize);
+		nameSize = Text::ConvertToString(sourceName, textBuffer);
+		textBuffer.resize(nameSize);
+
+		if (textBuffer != name)
+		{
+			name = textBuffer;
+			return true;
+		}
+
+		return false;
+	}
+
+	ColorMode DisplayService::ToColorMode(const DISPLAYCONFIG_ADVANCED_COLOR_MODE colorMode) noexcept
+	{
+		switch (colorMode)
+		{
+		case DISPLAYCONFIG_ADVANCED_COLOR_MODE_SDR:
+			return ColorMode::SDR;
+		case DISPLAYCONFIG_ADVANCED_COLOR_MODE_WCG:
+			return ColorMode::WCG;
+		case DISPLAYCONFIG_ADVANCED_COLOR_MODE_HDR:
+			return ColorMode::HDR;
+		default: [[unlikely]]
+			assert(false && "Invalid color mode");
+			return ColorMode::SDR;
+		}
+	}
+
+	Math::CornerRect<int> DisplayService::ToCornerRect(const RECT& rect) noexcept
+	{
+		const auto position = Math::Vector2<int>(static_cast<int>(rect.left), static_cast<int>(rect.top));
+		const auto size = Math::Vector2<int>(static_cast<int>(rect.right - rect.left), static_cast<int>(rect.bottom - rect.top));
+		return Math::CornerRect<int>(position, size);
+	}
+
+	RECT DisplayService::ToNativeRect(const Math::CornerRect<int>& rect) noexcept
+	{
+		const auto leftTop = static_cast<Math::Vector2<LONG>>(rect.Position());
+		const auto rightBottom = leftTop + static_cast<Math::Vector2<LONG>>(rect.Size());
+		return RECT
+		{
+			.left = leftTop.X(),
+			.top = leftTop.Y(),
+			.right = rightBottom.X(),
+			.bottom = rightBottom.Y()
+		};
+	}
+
+	Math::Vector2<int> DisplayService::ToVector(const POINT& point) noexcept
+	{
+		return Math::Vector2<int>(static_cast<int>(point.x), static_cast<int>(point.y));
+	}
+
+	POINT DisplayService::ToNativePoint(const Math::Vector2<int>& point) noexcept
+	{
+		return POINT{.x = point.X(), .y = point.Y()};
+	}
+
+	WindowState DisplayService::MakeWindowState(const WindowParams& windowParams) noexcept
+	{
+		return WindowState
+		{
+			.positionSizeMode = MakePositionSizeMode(windowParams.mode),
+			.quitOnDestroy = windowParams.quitOnDestroy
+		};
+	}
+
+	PositionSizeMode DisplayService::MakePositionSizeMode(const WindowMode& mode) noexcept
+	{
+		return std::visit<PositionSizeMode>(Utility::Overload
+		{
+			[](const FullscreenWindowMode&) noexcept
+			{
+				return FullscreenPositionSizeMode{};
+			},
+			[](const WindowedWindowMode& windowed) noexcept
+			{
+				return std::visit<PositionSizeMode>(Utility::Overload
+				{
+					[](const ResizableWindowMode& resizable) noexcept
+					{
+						return WindowedPositionSizeMode
+						{
+							.minSize = static_cast<Math::Vector2<int>>(*resizable.minSize),
+							.maxSize = static_cast<Math::Vector2<int>>(*resizable.maxSize)
+						};
+					},
+					[](const NonResizableWindowMode&) noexcept
+					{
+						return WindowedPositionSizeMode
+						{
+							.minSize = std::nullopt,
+							.maxSize = std::nullopt
+						};
+					}
+				}, windowed.resizeMode);
+			}
+		}, mode);
+	}
+
+	void DisplayService::ValidateSize(const Math::Vector2<std::uint32_t>& size) noexcept
+	{
+		if (size.X() < MinWindowSize.X() || size.X() > MaxWindowSize.X() ||
+			size.Y() < MinWindowSize.Y() || size.Y() > MaxWindowSize.Y()) [[unlikely]]
+		{
+			throw std::invalid_argument("Invalid window size");
+		}
 	}
 
 	LRESULT DisplayService::MessageProc(const HWND hwnd, const UINT msg, const WPARAM wParam, const LPARAM lParam) noexcept
 	{
 		if (msg == WM_CREATE) [[unlikely]]
 		{
-			const auto displayService = static_cast<DisplayService*>(reinterpret_cast<CREATESTRUCTA*>(lParam)->lpCreateParams);
-			SetWindowLongPtrA(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(displayService));
-			return 0;
+			if (const auto displayService = static_cast<DisplayService*>(reinterpret_cast<CREATESTRUCTA*>(lParam)->lpCreateParams)) [[likely]]
+			{
+				SetWindowLongPtrA(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(displayService));
+				return 0;
+			}
+			
+			return -1;
 		}
 
 		if (const auto displayService = reinterpret_cast<DisplayService*>(GetWindowLongPtrA(hwnd, GWLP_USERDATA))) [[likely]]
@@ -681,5 +1679,125 @@ namespace PonyEngine::Display
 	{
 		UpdateDisplays();
 		return 0;
+	}
+
+	LRESULT DisplayService::WindowProc(const HWND hwnd, const UINT msg, const WPARAM wParam, const LPARAM lParam) noexcept
+	{
+		if (msg == WM_CREATE) [[unlikely]]
+		{
+			if (const auto createParam = static_cast<const WindowCreateParam*>(reinterpret_cast<CREATESTRUCTA*>(lParam)->lpCreateParams)) [[likely]]
+			{
+				if (createParam->displayService) [[likely]]
+				{
+					SetWindowLongPtrA(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(createParam->displayService));
+					return createParam->displayService->ObserveCreate(hwnd, wParam, lParam);
+				}
+				
+			}
+			
+			return -1;
+		}
+
+		if (const auto displayService = reinterpret_cast<DisplayService*>(GetWindowLongPtrA(hwnd, GWLP_USERDATA))) [[likely]]
+		{
+			switch (msg)
+			{
+			case WM_DESTROY:
+				return displayService->ObserveDestroy(hwnd, wParam, lParam);
+			default:
+				break;
+			}
+		}
+
+		return DefWindowProcA(hwnd, msg, wParam, lParam);
+	}
+
+	LRESULT DisplayService::ObserveCreate(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) noexcept
+	{
+		const auto createParam = static_cast<const WindowCreateParam*>(reinterpret_cast<CREATESTRUCTA*>(lParam)->lpCreateParams);
+		if (IsInvalid(createParam->windowHandle) || !createParam->params) [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Error, "Failed to create window due to invalid create param.");
+			return -1;
+		}
+
+		try
+		{
+			ApplyWindowMode(hwnd, createParam->params->mode);
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On applying window mode.");
+			return -1;
+		}
+
+		try
+		{
+			windowContainer.Add(createParam->windowHandle.id, hwnd, MakeWindowState(*createParam->params));
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On window registration.");
+			return -1;
+		}
+
+		PONY_LOG(logService, Log::LogType::Info, "Window created. Handle: '0x{:X}'; Native Handle: '0x{:X}'.", createParam->windowHandle.id, reinterpret_cast<std::uintptr_t>(hwnd));
+		ObserveWindowCreated(createParam->windowHandle);
+
+		return 0;
+	}
+
+	LRESULT DisplayService::ObserveDestroy(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) noexcept
+	{
+		if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
+		{
+			const WindowHandle handle = GetWindowHandle(windowContainer.Handle(index));
+			const bool quitOnDestroy = windowContainer.State(index).quitOnDestroy;
+			PONY_LOG(logService, Log::LogType::Info, "Window destroyed. Handle: '0x{:X}'; Native Handle: '0x{:X}'.", handle.id, reinterpret_cast<std::uintptr_t>(hwnd));
+			ObserveWindowDestroyed(handle);
+			windowContainer.Remove(index);
+
+			if (quitOnDestroy)
+			{
+				PostQuitMessage(0);
+			}
+		}
+		else [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window destroyed. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
+		}
+
+		return 0;
+	}
+
+	BOOL DisplayService::MonitorProc(const HMONITOR monitor, const HDC hdc, const LPRECT rect, const LPARAM userData) noexcept
+	{
+		const auto monitorProcUserData = reinterpret_cast<const MonitorProcUserData*>(userData);
+		if (!monitorProcUserData || !monitorProcUserData->displayService || !monitorProcUserData->displayCount) [[unlikely]]
+		{
+			return FALSE;
+		}
+
+		const DisplayService& service = *monitorProcUserData->displayService;
+		const DisplayContainer& displayContainer = service.displayContainer;
+		const std::span<DisplayHandle> displays = monitorProcUserData->displays;
+		std::size_t& displayCount = *monitorProcUserData->displayCount;
+
+		MONITORINFOEXA monitorInfo;
+		monitorInfo.cbSize = sizeof(monitorInfo);
+		if (GetMonitorInfoA(monitor, &monitorInfo)) [[likely]]
+		{
+			if (const std::size_t index = displayContainer.IndexOf(monitorInfo.szDevice); index < displayContainer.Size()) [[likely]]
+			{
+				if (displays.size() > displayCount)
+				{
+					displays[displayCount] = service.GetDisplayHandle(displayContainer.Handle(index));
+				}
+
+				++displayCount;
+			}
+		}
+
+		return TRUE;
 	}
 }

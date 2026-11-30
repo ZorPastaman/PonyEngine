@@ -224,13 +224,17 @@ namespace PonyEngine::World
 	{
 		objectFreeList.push_back(handleId);
 
+		const ObjectHandleID denseIndex = objectsSparse[handleId];
 		const ObjectHandleID lastHandle = objectsDense.back();
-		objectsDense[handleId] = lastHandle;
-		std::swap(objects[handleId], objects[lastHandle]);
-		objectsSparse[lastHandle] = handleId;
 
+		objectsDense[denseIndex] = lastHandle;
+		std::swap(objects[denseIndex], objects.back());
+
+		objectsSparse[lastHandle] = denseIndex;
 		objectsSparse[handleId] = std::numeric_limits<ObjectHandleID>::max();
+
 		++handleVersions[handleId];
+
 		objectsDense.pop_back();
 		objects.pop_back();
 	}

@@ -19,9 +19,9 @@ target_sources(PonyEngine.Display.Impl PRIVATE FILE_SET CXX_MODULES FILES BASE_D
 	"Source/Display-DisplayService.cppm"
 	"Source/Display-DisplayServiceModule.cppm"
 	"Source/Display-DisplayState.cppm"
-	"Source/Display-Window.cppm"
+	"Source/Display-WindowContainer.cppm"
+	"Source/Display-WindowState.cppm"
 )
-
 pony_add_winapi_manifest("Manifests/DPIAwareness.manifest")
 
 pony_validate_module_order(PONY_ENGINE_DISPLAY_ORDER)

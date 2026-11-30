@@ -13,10 +13,15 @@ module;
 
 export module PonyEngine.Display:IDisplayService;
 
+import std;
+
+import PonyEngine.Math;
+
 import :DisplayHandle;
 import :DisplayInfo;
 import :IDisplayObserver;
-import :IWindow;
+import :SurfaceHandle;
+import :WindowHandle;
 import :WindowParams;
 import :WindowSupport;
 
@@ -49,37 +54,153 @@ export namespace PonyEngine::Display
 		/// @return @a True if it's connected; @a false otherwise.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual bool IsConnected(DisplayHandle displayHandle) const noexcept =0;
+		virtual bool IsConnected(DisplayHandle displayHandle) const noexcept = 0;
 		/// @brief Gets a display source info.
 		/// @param displayHandle Display handle. Must be valid.
 		/// @return Display source info.
+		/// @remark If the display isn't connected, the returned value is a last known info that may be not actual.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual DisplaySourceInfo DisplaySourceInfo(DisplayHandle displayHandle) const noexcept = 0;
 		/// @brief Gets a display target count.
 		/// @param displayHandle Display handle. Must be valid.
 		/// @return Display target count.
+		/// @remark If the display isn't connected, the returned value is a last known info that may be not actual.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual std::size_t DisplayTargetCount(DisplayHandle displayHandle) const noexcept = 0;
 		/// @brief Gets a display target info.
 		/// @param displayHandle Display handle. Must be valid.
-		/// @param targetIndex Target index.
+		/// @param targetIndex Target index. Must be less than @p DisplayTargetCount().
 		/// @return Display target info.
+		/// @remark If the display isn't connected, the returned value is a last known info that may be not actual.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual DisplayTargetInfo DisplayTargetInfo(DisplayHandle displayHandle, std::size_t targetIndex) const noexcept = 0;
 
 		/// @brief Gets a window support.
 		/// @return Window support.
-		[[nodiscard("Pure function")]]
-		virtual struct WindowSupport WindowSupport() const noexcept = 0;
-		/// @brief Creates a window.
-		/// @param params Window parameters. Must contain only supported features.
-		/// @return Window.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual std::shared_ptr<IWindow> CreateWindow(const WindowParams& params) = 0;
+		virtual WindowSupport WindowSupport() const noexcept = 0;
+		/// @brief Gets a window count.
+		/// @return Window count.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual std::size_t WindowCount() const noexcept = 0;
+		/// @brief Gets a window handle.
+		/// @param index Window index. Must be less than @p WindowCount().
+		/// @return Window handle.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual WindowHandle Window(std::size_t index) const noexcept = 0;
+		/// @brief Checks if the window handle is valid.
+		/// @param windowHandle Window handle to check.
+		/// @return @a True if it's valid; @a false otherwise.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual bool IsValid(WindowHandle windowHandle) const noexcept = 0;
+		/// @brief Creates a window.
+		/// @param params Window parameters. Must contain supported features only.
+		/// @return Window handle.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual WindowHandle CreateWindow(const WindowParams& params) = 0;
+		/// @brief Destroys a window.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @note The function must be called on a main thread.
+		virtual void DestroyWindow(WindowHandle windowHandle) = 0;
+		/// @brief Gets a surface handle of the window.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @return Surface handle.
+		/// @note The function must be called on a main thread.
+		/// @note The returned handle must be used only for readonly operations or as a reference for a render target.
+		///       Any other operation may provoke an undefined behavior.
+		[[nodiscard("Pure function")]]
+		virtual SurfaceHandle WindowSurface(WindowHandle windowHandle) const noexcept = 0;
+		/// @brief Gets a window size.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @return Window size in pixels.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual Math::Vector2<std::uint32_t> WindowSize(WindowHandle windowHandle) const noexcept = 0;
+		/// @brief Checks if the window is minimized.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @return @a True if it's minimized; @a false otherwise.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual bool IsWindowMinimized(WindowHandle windowHandle) const noexcept = 0;
+		/// @brief Gets displays that the window intersects.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @param displays Display handle. May be empty.
+		/// @return How many displays the window actually intersects.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual std::size_t GetWindowDisplays(WindowHandle windowHandle, std::span<DisplayHandle> displays = std::span<DisplayHandle>()) const noexcept = 0;
+		/// @brief Gets a main window display.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @return Main window display. It may be invalid if the window is out of any display.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual DisplayHandle MainWindowDisplay(WindowHandle windowHandle) const noexcept = 0;
+		/// @brief Gets a window DPI.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @return Window DPI.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual std::uint32_t WindowDPI(WindowHandle windowHandle) const noexcept = 0;
+		/// @brief Checks if the window is in fullscreen mode.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @return @a True if it's in fullscreen mode; @a false otherwise.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual bool IsInFullscreenMode(WindowHandle windowHandle) const noexcept = 0;
+		/// @brief Checks if the window is in windowed mode.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @return @a True if it's in windowed mode; @a false otherwise.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		bool IsInWindowedMode(WindowHandle windowHandle) const noexcept;
+		/// @brief Checks if the window is resizable.
+		/// @param windowHandle Window handle.
+		/// @return @a True if it's resizable; @a false otherwise.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual bool IsResizable(WindowHandle windowHandle) const noexcept = 0;
+		/// @brief Gets window size limits.
+		/// @param windowHandle Window handle.
+		/// @return Minimum and maximum size limits. Nullopt means no restriction.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual std::pair<std::optional<Math::Vector2<std::uint32_t>>, std::optional<Math::Vector2<std::uint32_t>>> SizeLimits(WindowHandle windowHandle) const noexcept = 0;
+		/// @brief Switches the window mode.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @param mode New window mode. Must contain supported features only.
+		/// @note The function must be called on a main thread.
+		virtual void SwitchWindowMode(WindowHandle windowHandle, const WindowMode& mode) = 0;
+		/// @brief Checks if quit on destroy is enabled on the window.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @return @a True if it's enabled; @a false otherwise.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual bool QuitOnWindowDestruction(WindowHandle windowHandle) const noexcept = 0;
+		/// @brief Enables or disables quit on destroy.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @param quit If it's true, the feature is enabled; it's disabled otherwise.
+		/// @note The function must be called on a main thread.
+		virtual void QuitOnWindowDestruction(WindowHandle windowHandle, bool quit) = 0;
+		/// @brief Gets the window title.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @param title Window title. May be empty.
+		/// @return How many symbols the window title actually has.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual std::size_t GetTitle(WindowHandle windowHandle, std::span<char> title = std::span<char>()) const noexcept = 0;
+		/// @brief Sets the window title.
+		/// @param windowHandle Window handle. Must be valid.
+		/// @param title Title.
+		/// @note The function must be called on a main thread.
+		virtual void SetTitle(WindowHandle windowHandle, std::string_view title) = 0;
 
 		/// @brief Adds the display observer.
 		/// @param observer Observer.
@@ -90,4 +211,12 @@ export namespace PonyEngine::Display
 		/// @note The function must be called on a main thread.
 		virtual void RemoveObserver(IDisplayObserver& observer) = 0;
 	};
+}
+
+namespace PonyEngine::Display
+{
+	bool IDisplayService::IsInWindowedMode(const WindowHandle windowHandle) const noexcept
+	{
+		return !IsInFullscreenMode(windowHandle);
+	}
 }

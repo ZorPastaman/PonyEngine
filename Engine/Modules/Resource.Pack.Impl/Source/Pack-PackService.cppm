@@ -477,13 +477,20 @@ namespace PonyEngine::Resource::Pack
 
 		auto request = CreatePackUnmountRequest(packHandle, std::move(callback));
 		AddUnmountRequest(request);
-		const auto requestKeeperScopeGuard = Utility::ScopeGuard([&]() noexcept { RemoveUnmountRequest(request.get()); }, scopeGuardFlag);
+		IncrementOngoingRequestCount();
+		const auto requestKeeperScopeGuard = Utility::ScopeGuard([&]() noexcept
+		{
+			RemoveUnmountRequest(request.get());
+			DecrementOngoingRequestCount();
+		}, scopeGuardFlag);
 		jobService->Schedule([this, req = request.get()]() noexcept
 		{
 			if (req->IsCancelRequested()) [[unlikely]]
 			{
-				const std::shared_ptr<PackUnmountRequest> unmountRequest = RemoveUnmountRequest(req);
+				std::shared_ptr<PackUnmountRequest> unmountRequest = RemoveUnmountRequest(req);
 				unmountRequest->SetCanceled();
+				unmountRequest.reset();
+				DecrementOngoingRequestCount();
 				return;
 			}
 
@@ -502,13 +509,17 @@ namespace PonyEngine::Resource::Pack
 				packContainer.Remove(index);
 				KillPackHandle(packHandle);
 
-				const std::shared_ptr<PackUnmountRequest> unmountRequest = RemoveUnmountRequest(req);
+				std::shared_ptr<PackUnmountRequest> unmountRequest = RemoveUnmountRequest(req);
 				unmountRequest->SetSuccess();
+				unmountRequest.reset();
+				DecrementOngoingRequestCount();
 			}
 			catch (...)
 			{
-				const std::shared_ptr<PackUnmountRequest> unmountRequest = RemoveUnmountRequest(req);
+				std::shared_ptr<PackUnmountRequest> unmountRequest = RemoveUnmountRequest(req);
 				unmountRequest->SetFailure(std::current_exception());
+				unmountRequest.reset();
+				DecrementOngoingRequestCount();
 			}
 		}, Job::JobParams{.priority = Job::JobPriority::Low});
 

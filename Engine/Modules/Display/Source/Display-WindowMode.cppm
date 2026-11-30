@@ -18,33 +18,31 @@ import :DisplayHandle;
 export namespace PonyEngine::Display
 {
 	/// @brief Fullscreen window mode.
-	/// @note Can be used only if @p WindowSupport::fullscreen isn't @p nullopt.
 	struct FullscreenWindowMode final
 	{
 		/// @brief Displays.
-		/// @note All the handles must be valid.
-		/// @note Must have at least one handle.
-		/// @note Multiple handles are valid only if @p FullscreenWindowFeature::MultiDisplayWindow is supported.
-		/// @note If the FullscreenWindowFeature::MultiWindowPerDisplay isn't supported and the display already has a window, the mode is invalid.
+		/// @remark If empty, the display will be chosen automatically.
+		/// @note All the handles must be valid, and the display must be connected.
 		std::span<const DisplayHandle> displays;
 	};
 
+	/// @brief Resizable window mode.
+	struct ResizableWindowMode final
+	{
+		std::optional<Math::Vector2<std::uint32_t>> minSize; ///< Window minimal size. If nullopt, the platform chooses an optimal size.
+		std::optional<Math::Vector2<std::uint32_t>> maxSize; ///< Window maximal size. If nullopt, the platform chooses an optimal size.
+	};
+	/// @brief Non-resizable mode.
+	struct NonResizableWindowMode final
+	{
+		std::optional<Math::Vector2<std::uint32_t>> size; ///< Window size. If nullopt, the platform chooses an optimal size.
+	};
+	using ResizeMode = std::variant<ResizableWindowMode, NonResizableWindowMode>; ///< Resize mode.
+
 	/// @brief Windowed window mode.
-	/// @note Can be used only if @p WindowSupport::windowed isn't @p nullopt.
 	struct WindowedWindowMode final
 	{
-		/// @brief Window size. If nullopt, the platform chooses an optimal size.
-		/// @note If @p WindowedWindowFeature::Resizable isn't supported, it must be @p nullopt.
-		std::optional<Math::Vector2<std::uint32_t>> size;
-		/// @brief Window minimal size. If nullopt, the platform chooses an optimal size.
-		/// @note If @p WindowedWindowFeature::ResizeLimits isn't supported, it must be @p nullopt.
-		std::optional<Math::Vector2<std::uint32_t>> minSize;
-		/// @brief Window maximal size. If nullopt, the platform chooses an optimal size.
-		/// @note If @p WindowedWindowFeature::ResizeLimits isn't supported, it must be @p nullopt.
-		std::optional<Math::Vector2<std::uint32_t>> maxSize;
-		/// @brief Is the window resizable?
-		/// @note If @p WindowedWindowFeature::ResizeForbiddable isn't supported, it must be @a true.
-		bool resizable = true;
+		ResizeMode resizeMode; ///< Resize mode.
 	};
 
 	using WindowMode = std::variant<FullscreenWindowMode, WindowedWindowMode>; ///< Window mode.

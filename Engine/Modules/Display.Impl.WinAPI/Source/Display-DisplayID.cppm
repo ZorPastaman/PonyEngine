@@ -17,10 +17,11 @@ export module PonyEngine.Display.Impl.WinAPI:DisplayID;
 
 export namespace PonyEngine::Display
 {
+	/// @brief Display ID.
 	struct DisplayID final
 	{
-		LUID adapterId;
-		UINT32 id;
+		LUID adapterId; ///< Adapter ID.
+		UINT32 id; ///< ID.
 
 		[[nodiscard("Pure operator")]]
 		constexpr auto operator ==(const DisplayID& other) const noexcept;

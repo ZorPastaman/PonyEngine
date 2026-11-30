@@ -13,6 +13,14 @@ module;
 
 export module PonyEngine.Display:IDisplayObserver;
 
+import std;
+
+import PonyEngine.Math;
+
+import :DisplayHandle;
+import :WindowHandle;
+import :WindowMode;
+
 export namespace PonyEngine::Display
 {
 	/// @brief Display observer.
@@ -20,8 +28,41 @@ export namespace PonyEngine::Display
 	{
 		PONY_INTERFACE_BODY(IDisplayObserver)
 
-		/// @brief Invoked on display state change.
-		/// @note It's always invoked on a main thread.
-		virtual void OnDisplayChanged() {}
+		/// @brief Invoked when a new display is added.
+		/// @param displayHandle Added display handle.
+		virtual void OnDisplayAdded(DisplayHandle displayHandle) {}
+		/// @brief Invoked when a display is removed.
+		/// @param displayHandle Removed display handle.
+		virtual void OnDisplayRemoved(DisplayHandle displayHandle) {}
+		/// @brief Invoked when a display connection status is changed.
+		/// @param displayHandle Display handle.
+		/// @param isConnected Connection status.
+		virtual void OnDisplayConnectionChanged(DisplayHandle displayHandle, bool isConnected) {}
+		/// @brief Invoked when a display info is changed.
+		/// @param displayHandle Display handle.
+		virtual void OnDisplayInfoChanged(DisplayHandle displayHandle) {}
+
+		/// @brief Invoked when a new window is created.
+		/// @param windowHandle Created window handle.
+		virtual void OnWindowCreated(WindowHandle windowHandle) {}
+		/// @brief Invoked when a window is destroyed.
+		/// @param windowHandle Destroyed window handle.
+		virtual void OnWindowDestroyed(WindowHandle windowHandle) {}
+		/// @brief Invoked when a window size is changed.
+		/// @param windowHandle Window handle.
+		/// @param size New window size.
+		virtual void OnWindowSizeChanged(WindowHandle windowHandle, const Math::Vector2<std::uint32_t>& size) {}
+		/// @brief Invoked when a window minimization status is changed.
+		/// @param windowHandle Window handle.
+		/// @param minimized @a True if the window is minimized now; @a false otherwise.
+		virtual void OnWindowMinimized(WindowHandle windowHandle, bool minimized) {}
+		/// @brief Invoked when a window DPI is changed.
+		/// @param windowHandle Window handle.
+		/// @param dpi New window dpi.
+		virtual void OnWindowDPIChanged(WindowHandle windowHandle, std::uint32_t dpi) {}
+		/// @brief Invoked when a window mode is changed.
+		/// @param windowHandle Window handle.
+		/// @param mode New window mode.
+		virtual void OnWindowModeChanged(WindowHandle windowHandle, const WindowMode& mode) {}
 	};
 }

@@ -129,6 +129,7 @@ namespace PonyEngine::WinInput
 	{
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
+		PONY_LOG(logService, Log::LogType::Info, "Registering raw input window class...");
 		const auto wc = WNDCLASSEXA
 		{
 			.cbSize = sizeof(WNDCLASSEXA),
@@ -147,21 +148,24 @@ namespace PonyEngine::WinInput
 		classHandle = RegisterClassExA(&wc);
 		if (!classHandle) [[unlikely]]
 		{
-			throw std::runtime_error(std::format("Failed to register class: ErrorCode = '0x{:X}'", GetLastError()));
+			throw std::runtime_error(std::format("Failed to register raw input window class: ErrorCode = '0x{:X}'", GetLastError()));
 		}
 		const auto classScopeGuard = Utility::ScopeGuard([&]() noexcept
 		{
 			if (!UnregisterClassA(reinterpret_cast<LPCSTR>(classHandle), moduleHandle)) [[unlikely]]
 			{
-				PONY_LOG(logService, Log::LogType::Error, "Failed to unregister class on message window creation failure. Error code: '0x{:X}'.", GetLastError());
+				PONY_LOG(logService, Log::LogType::Error, "Failed to unregister raw input window class on raw input window creation failure. Error code: '0x{:X}'.", GetLastError());
 			}
 		}, scopeGuardFlag);
+		PONY_LOG(logService, Log::LogType::Info, "Registering raw input window class done. Handle: '0x{:X}'.", classHandle);
 
+		PONY_LOG(logService, Log::LogType::Info, "Creating raw input window...");
 		hwnd = CreateWindowExA(0, reinterpret_cast<LPCSTR>(classHandle), "PonyEngineRawInput", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, moduleHandle, this);
 		if (!hwnd) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to create message window: Error code = '0x{:X}'", GetLastError()));
 		}
+		PONY_LOG(logService, Log::LogType::Info, "Creating raw input window done. Handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
 
 		scopeGuardFlag.Release();
 	}
@@ -170,14 +174,19 @@ namespace PonyEngine::WinInput
 	{
 		assert(RawInputObserverCount() == 0uz && "Some WinAPI input raw input observers weren't removed.");
 
+		PONY_LOG(logService, Log::LogType::Info, "Destroying raw input window... Handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
 		if (!DestroyWindow(hwnd)) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to destroy message window. Error code: '0x{:X}'.", GetLastError());
 		}
+		PONY_LOG(logService, Log::LogType::Info, "Destroying raw input window done.");
+
+		PONY_LOG(logService, Log::LogType::Info, "Unregistering raw input window class... Handle: '0x{:X}'.", classHandle);
 		if (!UnregisterClassA(reinterpret_cast<LPCSTR>(classHandle), moduleHandle)) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to unregister window class. Error code: '0x{:X}'.", GetLastError());
 		}
+		PONY_LOG(logService, Log::LogType::Info, "Unregistering raw input window class done.");
 	}
 
 	void InputDispatcher::AddObserver(IRawInputObserver& observer, const USHORT usagePage, const USHORT usage)
@@ -231,9 +240,13 @@ namespace PonyEngine::WinInput
 	{
 		if (msg == WM_CREATE) [[unlikely]]
 		{
-			const auto dispatcher = static_cast<InputDispatcher*>(reinterpret_cast<CREATESTRUCTA*>(lParam)->lpCreateParams);
-			SetWindowLongPtrA(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(dispatcher));
-			return 0;
+			if (const auto dispatcher = static_cast<InputDispatcher*>(reinterpret_cast<CREATESTRUCTA*>(lParam)->lpCreateParams)) [[likely]]
+			{
+				SetWindowLongPtrA(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(dispatcher));
+				return 0;
+			}
+			
+			return -1;
 		}
 
 		if (const auto dispatcher = reinterpret_cast<InputDispatcher*>(GetWindowLongPtrA(hwnd, GWLP_USERDATA))) [[likely]]

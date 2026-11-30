@@ -62,7 +62,7 @@ namespace PonyEngine::Resource::Pack
 		const std::size_t offset, const std::size_t size) noexcept :
 		worker{&worker},
 		loadedData(std::move(loadedData)),
-		buffer(&loadedData[offset], size)
+		buffer(&this->loadedData[offset], size)
 	{
 		assert(this->loadedData && "Data is nullptr.");
 	}

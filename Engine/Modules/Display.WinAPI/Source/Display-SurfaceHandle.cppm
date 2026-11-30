@@ -13,9 +13,9 @@ module;
 #define NOMINMAX
 #include <windows.h>
 
-export module PonyEngine.Display:WindowHandle;
+export module PonyEngine.Display:SurfaceHandle;
 
 export namespace PonyEngine::Display
 {
-	using WindowHandle = HWND; ///< Native window handle.
+	using SurfaceHandle = HWND; ///< Native surface handle.
 }
