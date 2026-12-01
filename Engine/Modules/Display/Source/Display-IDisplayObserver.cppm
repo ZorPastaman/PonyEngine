@@ -48,21 +48,20 @@ export namespace PonyEngine::Display
 		/// @brief Invoked when a window is destroyed.
 		/// @param windowHandle Destroyed window handle.
 		virtual void OnWindowDestroyed(WindowHandle windowHandle) {}
+		/// @brief Invoked when an active window changed.
+		/// @param windowHandle Activated window handle or @p nullopt if a window is deactivated.
+		virtual void OnActiveWindowChanged(std::optional<WindowHandle> windowHandle) {}
+		/// @brief Invoked when a focused window changed.
+		/// @param windowHandle Focused window handle or @p nullopt if a window lost focus.
+		virtual void OnFocusedWindowChanged(std::optional<WindowHandle> windowHandle) {}
 		/// @brief Invoked when a window size is changed.
 		/// @param windowHandle Window handle.
 		/// @param size New window size.
-		virtual void OnWindowSizeChanged(WindowHandle windowHandle, const Math::Vector2<std::uint32_t>& size) {}
-		/// @brief Invoked when a window minimization status is changed.
-		/// @param windowHandle Window handle.
 		/// @param minimized @a True if the window is minimized now; @a false otherwise.
-		virtual void OnWindowMinimized(WindowHandle windowHandle, bool minimized) {}
+		virtual void OnWindowResized(WindowHandle windowHandle, const Math::Vector2<std::uint32_t>& size, bool minimized) {}
 		/// @brief Invoked when a window DPI is changed.
 		/// @param windowHandle Window handle.
 		/// @param dpi New window dpi.
 		virtual void OnWindowDPIChanged(WindowHandle windowHandle, std::uint32_t dpi) {}
-		/// @brief Invoked when a window mode is changed.
-		/// @param windowHandle Window handle.
-		/// @param mode New window mode.
-		virtual void OnWindowModeChanged(WindowHandle windowHandle, const WindowMode& mode) {}
 	};
 }

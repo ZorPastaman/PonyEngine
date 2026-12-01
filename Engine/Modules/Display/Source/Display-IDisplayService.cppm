@@ -100,6 +100,16 @@ export namespace PonyEngine::Display
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual bool IsValid(WindowHandle windowHandle) const noexcept = 0;
+		/// @brief Gets an active window.
+		/// @return Active window or @p nullopt if not found.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual std::optional<WindowHandle> GetActiveWindow() const noexcept = 0;
+		/// @brief Gets a focused window.
+		/// @return Focused window or @p nullopt if not found.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual std::optional<WindowHandle> GetFocusedWindow() const noexcept = 0;
 		/// @brief Creates a window.
 		/// @param params Window parameters. Must contain supported features only.
 		/// @return Window handle.
@@ -139,10 +149,10 @@ export namespace PonyEngine::Display
 		virtual std::size_t GetWindowDisplays(WindowHandle windowHandle, std::span<DisplayHandle> displays = std::span<DisplayHandle>()) const noexcept = 0;
 		/// @brief Gets a main window display.
 		/// @param windowHandle Window handle. Must be valid.
-		/// @return Main window display. It may be invalid if the window is out of any display.
+		/// @return Main window display or @p nullopt if no main display exists for the window.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual DisplayHandle MainWindowDisplay(WindowHandle windowHandle) const noexcept = 0;
+		virtual std::optional<DisplayHandle> MainWindowDisplay(WindowHandle windowHandle) const noexcept = 0;
 		/// @brief Gets a window DPI.
 		/// @param windowHandle Window handle. Must be valid.
 		/// @return Window DPI.

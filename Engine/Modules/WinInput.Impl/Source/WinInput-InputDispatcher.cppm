@@ -240,7 +240,7 @@ namespace PonyEngine::WinInput
 	{
 		if (msg == WM_CREATE) [[unlikely]]
 		{
-			if (const auto dispatcher = static_cast<InputDispatcher*>(reinterpret_cast<CREATESTRUCTA*>(lParam)->lpCreateParams)) [[likely]]
+			if (const auto dispatcher = static_cast<InputDispatcher*>(reinterpret_cast<const CREATESTRUCTA*>(lParam)->lpCreateParams)) [[likely]]
 			{
 				SetWindowLongPtrA(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(dispatcher));
 				return 0;

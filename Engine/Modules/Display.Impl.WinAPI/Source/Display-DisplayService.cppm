@@ -68,12 +68,16 @@ export namespace PonyEngine::Display
 
 		[[nodiscard("Pure function")]]
 		virtual struct WindowSupport WindowSupport() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::size_t WindowCount() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual WindowHandle Window(std::size_t index) const noexcept override;
 		[[nodiscard("Pure function")]] 
 		virtual bool IsValid(WindowHandle windowHandle) const noexcept override;
 		[[nodiscard("Pure function")]] 
-		virtual std::size_t WindowCount() const noexcept override;
+		virtual std::optional<WindowHandle> GetActiveWindow() const noexcept override;
 		[[nodiscard("Pure function")]] 
-		virtual WindowHandle Window(std::size_t index) const noexcept override;
+		virtual std::optional<WindowHandle> GetFocusedWindow() const noexcept override;
 		[[nodiscard("Pure function")]] 
 		virtual WindowHandle CreateWindow(const WindowParams& params) override;
 		virtual void DestroyWindow(WindowHandle windowHandle) override;
@@ -86,7 +90,7 @@ export namespace PonyEngine::Display
 		[[nodiscard("Pure function")]] 
 		virtual std::size_t GetWindowDisplays(WindowHandle windowHandle, std::span<DisplayHandle> displays) const noexcept override;
 		[[nodiscard("Pure function")]] 
-		virtual DisplayHandle MainWindowDisplay(WindowHandle windowHandle) const noexcept override;
+		virtual std::optional<DisplayHandle> MainWindowDisplay(WindowHandle windowHandle) const noexcept override;
 		[[nodiscard("Pure function")]] 
 		virtual std::uint32_t WindowDPI(WindowHandle windowHandle) const noexcept override;
 		[[nodiscard("Pure function")]] 
@@ -202,6 +206,10 @@ export namespace PonyEngine::Display
 
 		void ObserveWindowCreated(WindowHandle windowHandle) const noexcept;
 		void ObserveWindowDestroyed(WindowHandle windowHandle) const noexcept;
+		void ObserveActiveWindowChanged(std::optional<WindowHandle> windowHandle) const noexcept;
+		void ObserveFocusedWindowChanged(std::optional<WindowHandle> windowHandle) const noexcept;
+		void ObserveWindowResized(WindowHandle windowHandle, const Math::Vector2<std::uint32_t>& size, bool minimized) const noexcept;
+		void ObserveWindowDPIChanged(WindowHandle windowHandle, std::uint32_t dpi) const noexcept;
 
 		[[nodiscard("Pure function")]]
 		static std::size_t IndexOfSource(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept;
@@ -228,19 +236,37 @@ export namespace PonyEngine::Display
 		static PositionSizeMode MakePositionSizeMode(const WindowMode& mode) noexcept;
 
 		[[nodiscard("Pure function")]]
-		static void ValidateSize(const Math::Vector2<std::uint32_t>& size) noexcept;
+		static void ValidateSize(const Math::Vector2<std::uint32_t>& size);
 
 		[[nodiscard("Must be returned to system")]]
 		static LRESULT CALLBACK MessageProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) noexcept;
-		[[nodiscard("Must be used")]]
+		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveDisplayChange(WPARAM wParam, LPARAM lParam) noexcept;
 
 		[[nodiscard("Must be returned to system")]]
 		static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) noexcept;
-		[[nodiscard("Must be used")]]
+		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveCreate(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
-		[[nodiscard("Must be used")]]
+		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveDestroy(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveActivate(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveSetFocus(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveKillFocus(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveFocusChanged(HWND hwnd, WPARAM wParam, LPARAM lParam, bool inFocus) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveGetMinMaxInfo(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveSize(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveDPIChanged(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		static LRESULT ObserveEraseBackground(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObservePaint(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 
 		[[nodiscard("Must be returned to system")]]
 		static BOOL CALLBACK MonitorProc(HMONITOR monitor, HDC hdc, LPRECT rect, LPARAM userData) noexcept;
@@ -487,12 +513,6 @@ namespace PonyEngine::Display
 		};
 	}
 
-	bool DisplayService::IsValid(const WindowHandle windowHandle) const noexcept
-	{
-		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
-		return !IsInvalid(windowHandle);
-	}
-
 	std::size_t DisplayService::WindowCount() const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
@@ -503,6 +523,38 @@ namespace PonyEngine::Display
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 		return GetWindowHandle(windowContainer.Handle(index));
+	}
+
+	bool DisplayService::IsValid(const WindowHandle windowHandle) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return !IsInvalid(windowHandle);
+	}
+
+	std::optional<WindowHandle> DisplayService::GetActiveWindow() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		const HWND activeWindow = ::GetActiveWindow();
+		if (const std::size_t index = windowContainer.IndexOf(activeWindow); index < windowContainer.Size())
+		{
+			return GetWindowHandle(windowContainer.Handle(index));
+		}
+
+		return std::nullopt;
+	}
+
+	std::optional<WindowHandle> DisplayService::GetFocusedWindow() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		const HWND focusedWindow = GetFocus();
+		if (const std::size_t index = windowContainer.IndexOf(focusedWindow); index < windowContainer.Size())
+		{
+			return GetWindowHandle(windowContainer.Handle(index));
+		}
+
+		return std::nullopt;
 	}
 
 	WindowHandle DisplayService::CreateWindow(const WindowParams& params)
@@ -606,7 +658,7 @@ namespace PonyEngine::Display
 		return 0uz;
 	}
 
-	DisplayHandle DisplayService::MainWindowDisplay(const WindowHandle windowHandle) const noexcept
+	std::optional<DisplayHandle> DisplayService::MainWindowDisplay(const WindowHandle windowHandle) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
@@ -634,7 +686,7 @@ namespace PonyEngine::Display
 				windowHandle.id, reinterpret_cast<std::uintptr_t>(nativeHandle), error);
 		}
 
-		return DisplayHandle{};
+		return std::nullopt;
 	}
 
 	std::uint32_t DisplayService::WindowDPI(const WindowHandle windowHandle) const noexcept
@@ -1320,7 +1372,8 @@ namespace PonyEngine::Display
 
 	void DisplayService::SetWindowRect(const HWND windowHandle, const Math::CornerRect<int>& rect)
 	{
-		if (!SetWindowPos(windowHandle, HWND_TOP, rect.Position().X(), rect.Position().Y(), rect.Size().X(), rect.Size().Y(), SWP_NOZORDER | SWP_NOSENDCHANGING)) [[unlikely]]
+		constexpr UINT flags = SWP_NOZORDER | SWP_NOSENDCHANGING;
+		if (!SetWindowPos(windowHandle, HWND_TOP, rect.Position().X(), rect.Position().Y(), rect.Size().X(), rect.Size().Y(), flags)) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to set window rect: Error code = '0x{:X}'", GetLastError()));
 		}
@@ -1334,16 +1387,18 @@ namespace PonyEngine::Display
 			throw std::runtime_error(std::format("Failed to get window client rect: Error code = '0x{:X}'", GetLastError()));
 		}
 
-		auto point = POINT{.x = rect.left, .y = rect.right};
+		auto point = POINT{.x = rect.left, .y = rect.top};
 		if (!ClientToScreen(windowHandle, &point)) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to convert window client position to screen position: Error code = '0x{:X}'", GetLastError()));
 		}
 
-		rect.right = point.x + (rect.right - rect.left);
-		rect.bottom = point.y + (rect.bottom - rect.top);
+		const LONG width = rect.right - rect.left;
+		const LONG height = rect.bottom - rect.top;
 		rect.left = point.x;
-		rect.right = point.y;
+		rect.top = point.y;
+		rect.right = point.x + width;
+		rect.bottom = point.y + height;
 
 		return rect;
 	}
@@ -1494,6 +1549,66 @@ namespace PonyEngine::Display
 		}
 	}
 
+	void DisplayService::ObserveActiveWindowChanged(const std::optional<WindowHandle> windowHandle) const noexcept
+	{
+		for (IDisplayObserver* const observer : observers)
+		{
+			try
+			{
+				observer->OnActiveWindowChanged(windowHandle);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on active window changed.", typeid(*observer).name());
+			}
+		}
+	}
+
+	void DisplayService::ObserveFocusedWindowChanged(const std::optional<WindowHandle> windowHandle) const noexcept
+	{
+		for (IDisplayObserver* const observer : observers)
+		{
+			try
+			{
+				observer->OnFocusedWindowChanged(windowHandle);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on focused window changed.", typeid(*observer).name());
+			}
+		}
+	}
+
+	void DisplayService::ObserveWindowResized(const WindowHandle windowHandle, const Math::Vector2<std::uint32_t>& size, const bool minimized) const noexcept
+	{
+		for (IDisplayObserver* const observer : observers)
+		{
+			try
+			{
+				observer->OnWindowResized(windowHandle, size, minimized);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on window resized.", typeid(*observer).name());
+			}
+		}
+	}
+
+	void DisplayService::ObserveWindowDPIChanged(const WindowHandle windowHandle, const std::uint32_t dpi) const noexcept
+	{
+		for (IDisplayObserver* const observer : observers)
+		{
+			try
+			{
+				observer->OnWindowDPIChanged(windowHandle, dpi);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on window dpi changed.", typeid(*observer).name());
+			}
+		}
+	}
+
 	std::size_t DisplayService::IndexOfSource(const std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept
 	{
 		for (std::size_t i = 0uz; i < paths.size(); ++i)
@@ -1622,8 +1737,8 @@ namespace PonyEngine::Display
 					{
 						return WindowedPositionSizeMode
 						{
-							.minSize = static_cast<Math::Vector2<int>>(*resizable.minSize),
-							.maxSize = static_cast<Math::Vector2<int>>(*resizable.maxSize)
+							.minSize = resizable.minSize ? static_cast<Math::Vector2<int>>(*resizable.minSize) : std::optional<Math::Vector2<int>>(),
+							.maxSize = resizable.maxSize ? static_cast<Math::Vector2<int>>(*resizable.maxSize) : std::optional<Math::Vector2<int>>()
 						};
 					},
 					[](const NonResizableWindowMode&) noexcept
@@ -1639,7 +1754,7 @@ namespace PonyEngine::Display
 		}, mode);
 	}
 
-	void DisplayService::ValidateSize(const Math::Vector2<std::uint32_t>& size) noexcept
+	void DisplayService::ValidateSize(const Math::Vector2<std::uint32_t>& size)
 	{
 		if (size.X() < MinWindowSize.X() || size.X() > MaxWindowSize.X() ||
 			size.Y() < MinWindowSize.Y() || size.Y() > MaxWindowSize.Y()) [[unlikely]]
@@ -1652,7 +1767,7 @@ namespace PonyEngine::Display
 	{
 		if (msg == WM_CREATE) [[unlikely]]
 		{
-			if (const auto displayService = static_cast<DisplayService*>(reinterpret_cast<CREATESTRUCTA*>(lParam)->lpCreateParams)) [[likely]]
+			if (const auto displayService = static_cast<DisplayService*>(reinterpret_cast<const CREATESTRUCTA*>(lParam)->lpCreateParams)) [[likely]]
 			{
 				SetWindowLongPtrA(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(displayService));
 				return 0;
@@ -1685,7 +1800,7 @@ namespace PonyEngine::Display
 	{
 		if (msg == WM_CREATE) [[unlikely]]
 		{
-			if (const auto createParam = static_cast<const WindowCreateParam*>(reinterpret_cast<CREATESTRUCTA*>(lParam)->lpCreateParams)) [[likely]]
+			if (const auto createParam = static_cast<const WindowCreateParam*>(reinterpret_cast<const CREATESTRUCTA*>(lParam)->lpCreateParams)) [[likely]]
 			{
 				if (createParam->displayService) [[likely]]
 				{
@@ -1704,6 +1819,22 @@ namespace PonyEngine::Display
 			{
 			case WM_DESTROY:
 				return displayService->ObserveDestroy(hwnd, wParam, lParam);
+			case WM_ACTIVATE:
+				return displayService->ObserveActivate(hwnd, wParam, lParam);
+			case WM_SETFOCUS:
+				return displayService->ObserveSetFocus(hwnd, wParam, lParam);
+			case WM_KILLFOCUS:
+				return displayService->ObserveKillFocus(hwnd, wParam, lParam);
+			case WM_GETMINMAXINFO:
+				return displayService->ObserveGetMinMaxInfo(hwnd, wParam, lParam);
+			case WM_SIZE:
+				return displayService->ObserveSize(hwnd, wParam, lParam);
+			case WM_DPICHANGED:
+				return displayService->ObserveDPIChanged(hwnd, wParam, lParam);
+			case WM_ERASEBKGND:
+				return displayService->ObserveEraseBackground(hwnd, wParam, lParam);
+			case WM_PAINT:
+				return displayService->ObservePaint(hwnd, wParam, lParam);
 			default:
 				break;
 			}
@@ -1714,20 +1845,10 @@ namespace PonyEngine::Display
 
 	LRESULT DisplayService::ObserveCreate(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) noexcept
 	{
-		const auto createParam = static_cast<const WindowCreateParam*>(reinterpret_cast<CREATESTRUCTA*>(lParam)->lpCreateParams);
+		const auto createParam = static_cast<const WindowCreateParam*>(reinterpret_cast<const CREATESTRUCTA*>(lParam)->lpCreateParams);
 		if (IsInvalid(createParam->windowHandle) || !createParam->params) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to create window due to invalid create param.");
-			return -1;
-		}
-
-		try
-		{
-			ApplyWindowMode(hwnd, createParam->params->mode);
-		}
-		catch (...)
-		{
-			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On applying window mode.");
 			return -1;
 		}
 
@@ -1738,6 +1859,17 @@ namespace PonyEngine::Display
 		catch (...)
 		{
 			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On window registration.");
+			return -1;
+		}
+
+		try
+		{
+			ApplyWindowMode(hwnd, createParam->params->mode);
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On applying window mode.");
+			windowContainer.Remove(windowContainer.IndexOf(hwnd));
 			return -1;
 		}
 
@@ -1765,6 +1897,140 @@ namespace PonyEngine::Display
 		else [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window destroyed. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
+		}
+
+		return 0;
+	}
+
+	LRESULT DisplayService::ObserveActivate(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	{
+		if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
+		{
+			const WindowHandle handle = GetWindowHandle(windowContainer.Handle(index));
+			const bool active = wParam != WA_INACTIVE;
+			PONY_LOG(logService, Log::LogType::Info, "Window active status changed. Handle: '0x{:X}'; Native Handle: '0x{:X}'; Active: '{}'.",
+				handle.id, reinterpret_cast<std::uintptr_t>(hwnd), active);
+			ObserveActiveWindowChanged(active ? handle : std::optional<WindowHandle>());
+		}
+		else [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window active status changed. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
+		}
+
+		return 0;
+	}
+
+	LRESULT DisplayService::ObserveSetFocus(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	{
+		return ObserveFocusChanged(hwnd, wParam, lParam, true);
+	}
+
+	LRESULT DisplayService::ObserveKillFocus(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	{
+		return ObserveFocusChanged(hwnd, wParam, lParam, false);
+	}
+
+	LRESULT DisplayService::ObserveFocusChanged(const HWND hwnd, const WPARAM wParam, const LPARAM lParam, const bool inFocus) const noexcept
+	{
+		if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
+		{
+			const WindowHandle handle = GetWindowHandle(windowContainer.Handle(index));
+			PONY_LOG(logService, Log::LogType::Info, "Window focus status changed. Handle: '0x{:X}'; Native Handle: '0x{:X}'; HasFocus: '{}'.",
+				handle.id, reinterpret_cast<std::uintptr_t>(hwnd), inFocus);
+			ObserveFocusedWindowChanged(inFocus ? handle : std::optional<WindowHandle>());
+		}
+		else [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window focus status changed. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
+		}
+
+		return 0;
+	}
+
+	LRESULT DisplayService::ObserveGetMinMaxInfo(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	{
+		if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
+		{
+			const WindowState& state = windowContainer.State(index);
+			if (std::holds_alternative<WindowedPositionSizeMode>(state.positionSizeMode))
+			{
+				const WindowedPositionSizeMode& mode = std::get<WindowedPositionSizeMode>(state.positionSizeMode);
+				const auto minMaxInfo = reinterpret_cast<MINMAXINFO*>(lParam);
+
+				if (mode.minSize)
+				{
+					minMaxInfo->ptMinTrackSize = ToNativePoint(*mode.minSize);
+				}
+
+				if (mode.maxSize)
+				{
+					const Math::Vector2<int>& size = *mode.maxSize;
+					minMaxInfo->ptMaxTrackSize = ToNativePoint(size);
+					const Math::Vector2<int> maxPos = ToVector(minMaxInfo->ptMaxPosition);
+					const Math::Vector2<int> maxSize = ToVector(minMaxInfo->ptMaxSize);
+					const Math::Vector2<int> newSize = Math::Min(maxSize, size);
+					minMaxInfo->ptMaxPosition = ToNativePoint(maxPos + (maxSize - newSize) / 2);
+					minMaxInfo->ptMaxSize = ToNativePoint(newSize);
+				}
+			}
+		}
+		else [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window processed on GetMinMaxInfo. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
+		}
+
+		return 0;
+	}
+
+	LRESULT DisplayService::ObserveSize(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	{
+		if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
+		{
+			const WindowHandle handle = GetWindowHandle(windowContainer.Handle(index));
+			const UINT width = LOWORD(lParam);
+			const UINT height = HIWORD(lParam);
+			const auto size = Math::Vector2<std::uint32_t>(width, height);
+			const bool isMinimized = wParam == SIZE_MINIMIZED;
+			PONY_LOG(logService, Log::LogType::Info, "Window size changed. Handle: '0x{:X}'; Native Handle: '0x{:X}'; Size: '{}'; Minimized: '{}'.", 
+				handle.id, reinterpret_cast<std::uintptr_t>(hwnd), size, isMinimized);
+			ObserveWindowResized(handle, size, isMinimized);
+		}
+		else [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window processed on Size. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
+		}
+
+		return 0;
+	}
+
+	LRESULT DisplayService::ObserveDPIChanged(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	{
+		if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
+		{
+			const WindowHandle handle = GetWindowHandle(windowContainer.Handle(index));
+			const UINT dpi = LOWORD(wParam);
+			PONY_LOG(logService, Log::LogType::Info, "Window DPI changed. Handle: '0x{:X}'; Native Handle: '0x{:X}'; DPI: '{}'.",
+				handle.id, reinterpret_cast<std::uintptr_t>(hwnd), dpi);
+			ObserveWindowDPIChanged(handle, dpi);
+		}
+		else [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window processed on DPIChanged. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
+		}
+
+		return 0;
+	}
+
+	LRESULT DisplayService::ObserveEraseBackground(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) noexcept
+	{
+		return 1;
+	}
+
+	LRESULT DisplayService::ObservePaint(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	{
+		if (!ValidateRect(hwnd, nullptr)) [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Error, "Failed to validate rect. Error code: '0x{:X}'.", GetLastError());
 		}
 
 		return 0;
