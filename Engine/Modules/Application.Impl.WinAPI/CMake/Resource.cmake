@@ -1,3 +1,5 @@
+option(PONY_ENGINE_APPLICATION_ADD_DEFAULT_ICON "Add default icon." ON)
+
 set(PONY_RESOURCE_FILE_PATH_DIR "${CMAKE_CURRENT_BINARY_DIR}/Generated/Data")
 set(PONY_RESOURCE_FILE_PATH "${PONY_RESOURCE_FILE_PATH_DIR}/Resources.rc")
 file(MAKE_DIRECTORY "${PONY_RESOURCE_FILE_PATH_DIR}")
@@ -26,3 +28,7 @@ endfunction()
 function(pony_add_winapi_cursor id path)
 	pony_add_winapi_resource("${id}" "${path}" "CURSOR")
 endfunction()
+
+if(PONY_ENGINE_APPLICATION_ADD_DEFAULT_ICON)
+	pony_add_winapi_icon("MAIN_ICON" "${PONY_ENGINE_APPLICATION_ICON_COLLECTION_PATH}/Windows/Logo.ico")
+endif()

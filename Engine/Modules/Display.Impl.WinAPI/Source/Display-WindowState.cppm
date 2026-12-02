@@ -31,6 +31,7 @@ export namespace PonyEngine::Display
 	struct WindowState final
 	{
 		PositionSizeMode positionSizeMode; ///< Position size mode.
+		std::optional<std::string> icon; ///< Icon.
 		bool quitOnDestroy = false; ///< Is quit on destroy enabled?
 	};
 }

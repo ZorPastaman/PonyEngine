@@ -12,6 +12,7 @@ module;
 #include <cassert>
 
 #include "PonyEngine/Log/Log.h"
+#include "PonyEngine/Macro/Text.h"
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -22,7 +23,7 @@ export module PonyEngine.Display.Impl.WinAPI:DisplayService;
 
 import std;
 
-import PonyEngine.Application;
+import PonyEngine.Application.WinAPI;
 import PonyEngine.Display;
 import PonyEngine.FileSystem.WinAPI;
 import PonyEngine.Log;
@@ -34,6 +35,7 @@ import PonyEngine.Utility;
 import :DisplayContainer;
 import :DisplayState;
 import :WindowContainer;
+import :WindowIconContainer;
 import :WindowState;
 
 export namespace PonyEngine::Display
@@ -68,6 +70,8 @@ export namespace PonyEngine::Display
 
 		[[nodiscard("Pure function")]]
 		virtual struct WindowSupport WindowSupport() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::span<const std::string_view> WindowIcons() const noexcept override;
 		[[nodiscard("Pure function")]]
 		virtual std::size_t WindowCount() const noexcept override;
 		[[nodiscard("Pure function")]]
@@ -106,6 +110,9 @@ export namespace PonyEngine::Display
 		[[nodiscard("Pure function")]] 
 		virtual std::size_t GetTitle(WindowHandle windowHandle, std::span<char> title) const noexcept override;
 		virtual void SetTitle(WindowHandle windowHandle, std::string_view title) override;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> GetIcon(WindowHandle windowHandle, std::span<char> icon) const noexcept override;
+		virtual void SetIcon(WindowHandle windowHandle, const std::optional<std::string_view>& icon) override;
 
 		virtual void AddObserver(IDisplayObserver& observer) override;
 		virtual void RemoveObserver(IDisplayObserver& observer) override;
@@ -282,13 +289,15 @@ export namespace PonyEngine::Display
 		Application::IApplication* application;
 		Log::ILogService* logService;
 
-		DisplayContainer displayContainer;
-		WindowContainer windowContainer;
-
-		HMODULE moduleHandle; ///< Module instance handle.
+		HMODULE serviceModule; ///< Service module handle.
+		HMODULE applicationModule; ///< Application module handle.
 		ATOM messageClass; /// Message class handle.
 		ATOM windowClass; ///< Window class handle.
 		HWND messageWindow; ///< Message window.
+
+		DisplayContainer displayContainer;
+		WindowContainer windowContainer;
+		WindowIconContainer windowIconContainer;
 
 		std::vector<WindowHandleVersion> windowHandleVersions; ///< Window handle versions.
 		std::vector<WindowHandleID> deadWindowHandleIds; ///< Window handle IDs.
@@ -304,7 +313,9 @@ namespace PonyEngine::Display
 	DisplayService::DisplayService(Application::IApplication& application) :
 		application{&application},
 		logService{this->application->FindInterface<Log::ILogService>()},
-		moduleHandle{FileSystem::GetModule()}
+		serviceModule{FileSystem::GetModule()},
+		applicationModule{GetModuleHandleA(nullptr)},
+		windowIconContainer(applicationModule, logService)
 	{
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
@@ -316,7 +327,7 @@ namespace PonyEngine::Display
 			.lpfnWndProc = &MessageProc,
 			.cbClsExtra = 0,
 			.cbWndExtra = 0,
-			.hInstance = moduleHandle,
+			.hInstance = serviceModule,
 			.hIcon = nullptr,
 			.hCursor = nullptr,
 			.hbrBackground = nullptr,
@@ -331,7 +342,7 @@ namespace PonyEngine::Display
 		}
 		const auto messageClassScopeGuard = Utility::ScopeGuard([&]() noexcept
 		{
-			if (!UnregisterClassA(reinterpret_cast<LPCSTR>(messageClass), moduleHandle)) [[unlikely]]
+			if (!UnregisterClassA(reinterpret_cast<LPCSTR>(messageClass), serviceModule)) [[unlikely]]
 			{
 				PONY_LOG(logService, Log::LogType::Error, "Failed to unregister message class on constructor failure. Error code: '0x{:X}'.", GetLastError());
 			}
@@ -339,7 +350,7 @@ namespace PonyEngine::Display
 		PONY_LOG(logService, Log::LogType::Info, "Registering display message window class done. Handle: '0x{:X}'.", messageClass);
 
 		PONY_LOG(logService, Log::LogType::Info, "Creating display message window...");
-		messageWindow = CreateWindowExA(0, reinterpret_cast<LPCSTR>(messageClass), "PonyEngineDisplayMessage", 0, 0, 0, 0, 0, HWND_DESKTOP, nullptr, moduleHandle, this);
+		messageWindow = CreateWindowExA(0, reinterpret_cast<LPCSTR>(messageClass), "PonyEngineDisplayMessage", 0, 0, 0, 0, 0, HWND_DESKTOP, nullptr, serviceModule, this);
 		if (!messageWindow) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to create message window: Error code = '0x{:X}'", GetLastError()));
@@ -361,14 +372,14 @@ namespace PonyEngine::Display
 			.lpfnWndProc = &WindowProc,
 			.cbClsExtra = 0,
 			.cbWndExtra = 0,
-			.hInstance = moduleHandle,
-			.hIcon = nullptr,
+			.hInstance = serviceModule,
+			.hIcon = WindowIconContainer::GetIcon(applicationModule, logService, PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_WINDOW_ICON)),
 			.hCursor = nullptr,
 			.hbrBackground = nullptr,
 			.lpszMenuName = nullptr,
 			.lpszClassName = "PonyEngineWindow",
-			.hIconSm = nullptr
-		};;
+			.hIconSm = WindowIconContainer::GetIcon(applicationModule, logService, PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_WINDOW_SMALL_ICON))
+		};
 		windowClass = RegisterClassExA(&windowClassDesc);
 		if (!windowClass) [[unlikely]]
 		{
@@ -399,7 +410,7 @@ namespace PonyEngine::Display
 		}
 
 		PONY_LOG(logService, Log::LogType::Info, "Unregistering display window class... Handle: '0x{:X}'.", windowClass);
-		if (!UnregisterClassA(reinterpret_cast<LPCSTR>(windowClass), moduleHandle)) [[unlikely]]
+		if (!UnregisterClassA(reinterpret_cast<LPCSTR>(windowClass), serviceModule)) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to unregister window class. Error code: '0x{:X}'.", GetLastError());
 		}
@@ -413,7 +424,7 @@ namespace PonyEngine::Display
 		PONY_LOG(logService, Log::LogType::Info, "Destroying display message window done.");
 
 		PONY_LOG(logService, Log::LogType::Info, "Unregistering display message window class... Handle: '0x{:X}'.", messageClass);
-		if (!UnregisterClassA(reinterpret_cast<LPCSTR>(messageClass), moduleHandle)) [[unlikely]]
+		if (!UnregisterClassA(reinterpret_cast<LPCSTR>(messageClass), serviceModule)) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to unregister message class. Error code: '0x{:X}'.", GetLastError());
 		}
@@ -513,6 +524,12 @@ namespace PonyEngine::Display
 		};
 	}
 
+	std::span<const std::string_view> DisplayService::WindowIcons() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return windowIconContainer.IconIds();
+	}
+
 	std::size_t DisplayService::WindowCount() const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
@@ -563,21 +580,33 @@ namespace PonyEngine::Display
 
 		textBuffer = params.title ? *params.title : application->ProjectTitle();
 
+		std::optional<std::string> icon = params.icon ? std::string (*params.icon) : std::optional<std::string>();
+		if (!windowIconContainer.IsValid(icon)) [[unlikely]]
+		{
+			throw std::invalid_argument("Invalid icon");
+		}
+
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
 		const WindowHandle handle = CreateWindowHandle();
 		const auto handleScopeGuard = Utility::ScopeGuard([&]() noexcept { KillWindowHandle(handle); }, scopeGuardFlag);
 		auto createParam = WindowCreateParam{.displayService = this, .windowHandle = handle, .params = &params};
 		const HWND window = CreateWindowExA(WindowStyleEx, MAKEINTATOM(windowClass), textBuffer.c_str(), WindowedStyle,
-			CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, HWND_DESKTOP, nullptr, moduleHandle, &createParam);
+			CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, HWND_DESKTOP, nullptr, serviceModule, &createParam);
 		if (!window) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to create window: Error code = '0x{:X}'", GetLastError()));
 		}
 
-		ShowWindow(window, SW_NORMAL);
-
 		scopeGuardFlag.Release();
+
+		windowIconContainer.SetIcon(window, icon);
+
+		const std::size_t index = windowContainer.IndexOf(handle.id);
+		WindowState& state = windowContainer.State(index);
+		state.icon = std::move(icon);
+
+		ShowWindow(window, SW_NORMAL);
 
 		return handle;
 	}
@@ -843,6 +872,44 @@ namespace PonyEngine::Display
 		{
 			throw std::runtime_error(std::format("Failed to set window title: ErrorCode = '0x{:X}'", GetLastError()));
 		}
+	}
+
+	std::optional<std::size_t> DisplayService::GetIcon(const WindowHandle windowHandle, const std::span<char> icon) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const WindowState& state = windowContainer.State(index);
+		if (state.icon)
+		{
+			if (const std::size_t copySize = std::min(state.icon->size(), icon.size()); copySize > 0uz)
+			{
+				std::memcpy(icon.data(), state.icon->data(), copySize);
+			}
+
+			return state.icon->size();
+		}
+
+		return std::nullopt;
+	}
+
+	void DisplayService::SetIcon(const WindowHandle windowHandle, const std::optional<std::string_view>& icon)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		std::optional<std::string> targetIcon = icon ? std::string(*icon) : std::optional<std::string>();
+		if (!windowIconContainer.IsValid(targetIcon)) [[unlikely]]
+		{
+			throw std::invalid_argument("Invalid icon");
+		}
+
+		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+		const HWND nativeHandle = windowContainer.NativeHandle(index);
+		WindowState& state = windowContainer.State(index);
+		windowIconContainer.SetIcon(nativeHandle, targetIcon);
+		state.icon = std::move(targetIcon);
 	}
 
 	void DisplayService::AddObserver(IDisplayObserver& observer)

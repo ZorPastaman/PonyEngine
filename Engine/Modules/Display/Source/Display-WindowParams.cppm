@@ -20,6 +20,7 @@ export namespace PonyEngine::Display
 	{
 		WindowMode mode; ///< Window mode.
 		std::optional<std::string_view> title; ///< Window title. If nullopt, the default name will be set.
+		std::optional<std::string_view> icon; ///< Window icon. If nullopt, the default icon will be set.
 		bool quitOnDestroy = false; ///< Should the window submits a quit request on its destruction?
 	};
 }

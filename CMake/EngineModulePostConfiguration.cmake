@@ -101,10 +101,6 @@ pony_add_to_module_list(PonyEngine.World.Hierarchy.Impl PONY_LOGIC_MODULES)
 pony_apply_flags(PonyEngine.Application)
 pony_apply_flags(PonyEngine.Application.Impl)
 
-if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
-	include("CMake/EngineModulePostConfigurationWindows.cmake")
-endif()
-
 set(PONY_INSTALL_TARGETS PonyEngine.Application.Impl)
 if(PONY_MAKE_GROUPS)
 	pony_manage_module_group(PONY_LOG_MODULES PonyModule.Log PONY_INSTALL_TARGETS)
