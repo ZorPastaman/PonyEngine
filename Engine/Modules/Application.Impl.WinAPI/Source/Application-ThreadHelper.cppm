@@ -11,6 +11,8 @@ module;
 
 #include <cassert>
 
+#include "PonyEngine/Log/Log.h"
+
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -21,6 +23,8 @@ export module PonyEngine.Application.Impl.WinAPI:ThreadHelper;
 import std;
 
 import PonyEngine.Hash;
+import PonyEngine.Log;
+import PonyEngine.Utility;
 
 import :ThreadRole;
 import :ThreadRoleList;
@@ -123,27 +127,45 @@ namespace PonyEngine::Application
 		return indexMap;
 	}
 
+	/// @brief Makes a zero array.
+	/// @tparam T Element type.
+	/// @tparam Size Array size.
+	/// @return Zero array.
+	template<Utility::Arithmetic T, std::size_t Size> [[nodiscard("Pure function")]]
+	static constexpr std::array<T, Size> MakeZeroArray()
+	{
+		std::array<T, Size> array;
+		std::ranges::fill(array, T{0});
+		return array;
+	}
+
 	static constexpr std::size_t UniqueMMCSSTaskNameCount = CalculateUniqueMMCSSTaskNameCount(); ///< Unique mmcss task name count.
 
 	static constexpr std::array<std::uint32_t, ThreadRoles.size()> ThreadRoleNameHashes = GetThreadRoleNameHashes(); ///< Thread role name hashes.
 	static_assert(AreHashesUnique(ThreadRoleNameHashes), "Same thread role is added twice or hash collision occured");
 
 	static constexpr std::array<std::size_t, ThreadRoles.size()> MMCSSTaskIndexMap = GetTaskIndexMap(); ///< MMCSS task index map.
-	static std::array<std::atomic<DWORD>, UniqueMMCSSTaskNameCount> MMCSSTaskIndices; ///< MMCSS task indices.
+	static std::array<DWORD, UniqueMMCSSTaskNameCount> MMCSSTaskIndices = MakeZeroArray<DWORD, UniqueMMCSSTaskNameCount>(); ///< MMCSS task indices.
+	static std::array<std::mutex, UniqueMMCSSTaskNameCount> MMCSSTaskMutexes; ///< MMCSS task mutexes.
 }
 
 export namespace PonyEngine::Application
 {
-	/// @brief Gets a list of thread roles.
-	/// @return Thread roles.
-	[[nodiscard("Pure function")]]
-	std::vector<std::string_view> GetThreadRoles();
+	constexpr std::size_t ThreadRoleCount = ThreadRoles.size(); ///< Thread role count.
 
+	/// @brief Gets a thread role ID.
+	/// @param index Thread role index.
+	/// @return Thread role ID.
+	[[nodiscard("Pure function")]]
+	std::string_view GetThreadRoleID(std::size_t index) noexcept;
 	/// @brief Gets thread role index.
 	/// @param role Thread role.
 	/// @return Thread role index.
 	[[nodiscard("Pure function")]]
-	std::size_t GetThreadRoleIndex(std::string_view role);
+	std::optional<std::size_t> GetThreadRoleIndex(std::string_view role) noexcept;
+	/// @brief Logs thread roles.
+	/// @param logService Log service.
+	void LogThreadRoles(const Log::ILogService* logService) noexcept;
 
 	/// @brief Sets thread priority.
 	/// @param thread Thread.
@@ -162,32 +184,31 @@ export namespace PonyEngine::Application
 	/// @brief Reverts the mmcss task.
 	/// @param mmcssHandle MMCSS task handle.
 	void RevertThreadMMCSS(HANDLE mmcssHandle);
-
-	/// @brief Gets a thread role log.
-	/// @param roleIndex Thread role index.
-	/// @return Thread role log.
-	[[nodiscard("Pure function")]]
-	std::string GetThreadRoleLog(std::size_t roleIndex);
 }
 
 namespace PonyEngine::Application
 {
-	std::vector<std::string_view> GetThreadRoles()
+	std::string_view GetThreadRoleID(const std::size_t index) noexcept
 	{
-		constexpr auto roleView = std::views::keys(ThreadRoles);
-		return std::vector<std::string_view>(roleView.cbegin(), roleView.cend());
+		return ThreadRoles[index].first;
 	}
 
-	std::size_t GetThreadRoleIndex(const std::string_view role)
+	std::optional<std::size_t> GetThreadRoleIndex(const std::string_view role) noexcept
 	{
 		const std::uint32_t roleHash = Hash::FNV1a32(role);
 		const std::size_t index = std::ranges::find(ThreadRoleNameHashes, roleHash) - ThreadRoleNameHashes.cbegin();
-		if (index >= ThreadRoleNameHashes.size() || ThreadRoles[index].first != role) [[unlikely]]
-		{
-			throw std::invalid_argument("Invalid thread role");
-		}
+		return index < ThreadRoleNameHashes.size() && ThreadRoles[index].first == role ? index : std::optional<std::size_t>();
+	}
 
-		return index;
+	void LogThreadRoles(const Log::ILogService* const logService) noexcept
+	{
+		PONY_LOG(logService, Log::LogType::Info, "Thread roles:");
+		for (std::size_t i = 0uz; i < ThreadRoles.size(); ++i)
+		{
+			const auto& [roleId, role] = ThreadRoles[i];
+			PONY_LOG(logService, Log::LogType::Info, "Role: '{}'; Priority: '{}'; MMCSS: '{}'; MMCSS Priority: '{}'.",
+				roleId, role.threadPriority, role.mmcssTask, std::to_underlying(role.mmcssPriority));
+		}
 	}
 
 	void SetThreadPriority(const HANDLE thread, const std::size_t roleIndex)
@@ -207,14 +228,14 @@ namespace PonyEngine::Application
 			return nullptr;
 		}
 
-		std::atomic<DWORD>& taskIndex = MMCSSTaskIndices[MMCSSTaskIndexMap[roleIndex]];
-		DWORD index = taskIndex.load(std::memory_order::relaxed);
-		const HANDLE mmcssHandle = AvSetMmThreadCharacteristicsA(mmcssTask.data(), &index);
+		const std::size_t mmcssTaskIndex = MMCSSTaskIndexMap[roleIndex];
+		DWORD& taskIndex = MMCSSTaskIndices[mmcssTaskIndex];
+		const auto lock = std::lock_guard(MMCSSTaskMutexes[mmcssTaskIndex]);
+		const HANDLE mmcssHandle = AvSetMmThreadCharacteristicsA(mmcssTask.data(), &taskIndex);
 		if (!mmcssHandle) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to set mmcss thread task: Task = '{}'; Error code = '0x{:X}'", mmcssTask, GetLastError()));
 		}
-		taskIndex.store(index, std::memory_order::relaxed);
 
 		return mmcssHandle;
 	}
@@ -239,11 +260,5 @@ namespace PonyEngine::Application
 		{
 			throw std::runtime_error(std::format("Failed to revert mmcss task: Error code = '0x{:X}'", GetLastError()));
 		}
-	}
-
-	std::string GetThreadRoleLog(const std::size_t roleIndex)
-	{
-		const ThreadRole& role = ThreadRoles[roleIndex].second;
-		return std::format("Priority: '{}'; MMCSS task: '{}'; MMCSS task priority: '{}'", role.threadPriority, role.mmcssTask, std::to_underlying(role.mmcssPriority));
 	}
 }

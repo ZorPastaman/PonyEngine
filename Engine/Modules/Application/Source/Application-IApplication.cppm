@@ -303,11 +303,23 @@ export namespace PonyEngine::Application
 		[[nodiscard("Pure function")]]
 		virtual std::shared_ptr<IBuffer> CreateBuffer(std::size_t size, std::size_t alignment = alignof(std::max_align_t)) = 0;
 
-		/// @brief Gets thread roles.
-		/// @return Thread roles.
+		/// @brief Gets a thread role count.
+		/// @return Thread role count.
 		/// @note The function is thread-safe.
 		[[nodiscard("Pure function")]]
-		virtual std::span<const std::string_view> ThreadRoles() const noexcept = 0;
+		virtual std::size_t ThreadRoleCount() const noexcept = 0;
+		/// @brief Gets a thread role.
+		/// @param index Thread role index.
+		/// @return Thread role.
+		/// @note The function is thread-safe.
+		[[nodiscard("Pure function")]]
+		virtual std::string_view ThreadRole(std::size_t index) const noexcept = 0;
+		/// @brief Tries to find a thread role index.
+		/// @param role Thread role.
+		/// @return Thread role index or @p nullopt if not found.
+		/// @note The function is thread-safe.
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> FindThreadRole(std::string_view role) const noexcept = 0;
 		/// @brief Creates a thread.
 		/// @param func Thread function.
 		/// @param params Thread parameters.

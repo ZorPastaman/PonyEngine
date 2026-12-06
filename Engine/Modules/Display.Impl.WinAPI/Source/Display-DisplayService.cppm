@@ -26,16 +26,22 @@ import std;
 import PonyEngine.Application.WinAPI;
 import PonyEngine.Display;
 import PonyEngine.FileSystem.WinAPI;
+import PonyEngine.Hash;
 import PonyEngine.Log;
 import PonyEngine.Math;
 import PonyEngine.Memory;
 import PonyEngine.Text.WinAPI;
 import PonyEngine.Utility;
 
+import :CursorContainer;
+import :CursorList;
 import :DisplayContainer;
 import :DisplayState;
 import :WindowContainer;
+import :WindowIcon;
 import :WindowIconContainer;
+import :WindowIconList;
+import :WindowIconSet;
 import :WindowState;
 
 export namespace PonyEngine::Display
@@ -70,8 +76,6 @@ export namespace PonyEngine::Display
 
 		[[nodiscard("Pure function")]]
 		virtual struct WindowSupport WindowSupport() const noexcept override;
-		[[nodiscard("Pure function")]]
-		virtual std::span<const std::string_view> WindowIcons() const noexcept override;
 		[[nodiscard("Pure function")]]
 		virtual std::size_t WindowCount() const noexcept override;
 		[[nodiscard("Pure function")]]
@@ -111,8 +115,26 @@ export namespace PonyEngine::Display
 		virtual std::size_t GetTitle(WindowHandle windowHandle, std::span<char> title) const noexcept override;
 		virtual void SetTitle(WindowHandle windowHandle, std::string_view title) override;
 		[[nodiscard("Pure function")]]
-		virtual std::optional<std::size_t> GetIcon(WindowHandle windowHandle, std::span<char> icon) const noexcept override;
-		virtual void SetIcon(WindowHandle windowHandle, const std::optional<std::string_view>& icon) override;
+		virtual std::optional<std::size_t> GetIcon(WindowHandle windowHandle) const noexcept override;
+		virtual void SetIcon(WindowHandle windowHandle, std::optional<std::size_t> icon) override;
+		[[nodiscard("Pure function")]]
+		virtual std::size_t IconCount() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::string_view IconID(std::size_t index) const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> FindIcon(std::string_view iconId) const noexcept override;
+
+		[[nodiscard("Pure function")]] 
+		virtual std::optional<struct CursorSupport> CursorSupport() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::size_t CursorCount() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::string_view CursorID(std::size_t index) const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> FindCursor(std::string_view cursorId) const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> GetCursor() const noexcept override;
+		virtual void SetCursor(std::optional<std::size_t> cursorIndex) override;
 
 		virtual void AddObserver(IDisplayObserver& observer) override;
 		virtual void RemoveObserver(IDisplayObserver& observer) override;
@@ -169,6 +191,26 @@ export namespace PonyEngine::Display
 		void KillWindowHandle(WindowHandle handle) noexcept;
 		[[nodiscard("Pure function")]]
 		WindowHandle GetWindowHandle(WindowHandleID windowHandleId) const noexcept;
+
+		[[nodiscard("Pure function")]]
+		HICON GetIcon(std::string_view icon) const noexcept;
+		[[nodiscard("Pure function")]]
+		HCURSOR GetCursor(std::string_view cursor) const noexcept;
+		[[nodiscard("Pure function")]]
+		static HCURSOR GetDefaultCursor() noexcept;
+
+		[[nodiscard("Pure function")]]
+		static constexpr bool AreHashesUnique(std::span<const std::uint32_t> hashes) noexcept;
+
+		[[nodiscard("Pure function")]]
+		static constexpr std::array<std::uint32_t, Icons.size()> GetCustomIconHashes() noexcept;
+		void LoadCustomIcons();
+		void SetIcon(HWND window, const std::optional<std::size_t>& iconIndex) const noexcept;
+
+		[[nodiscard("Pure function")]]
+		static constexpr std::array<std::uint32_t, Cursors.size()> GetCustomCursorHashes() noexcept;
+		void LoadCustomCursors();
+		void UpdateCursor() const noexcept;
 
 		void UpdateDisplays() noexcept;
 		[[nodiscard("Pure function")]]
@@ -274,6 +316,8 @@ export namespace PonyEngine::Display
 		static LRESULT ObserveEraseBackground(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObservePaint(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveCursor(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 
 		[[nodiscard("Must be returned to system")]]
 		static BOOL CALLBACK MonitorProc(HMONITOR monitor, HDC hdc, LPRECT rect, LPARAM userData) noexcept;
@@ -298,6 +342,10 @@ export namespace PonyEngine::Display
 		DisplayContainer displayContainer;
 		WindowContainer windowContainer;
 		WindowIconContainer windowIconContainer;
+		CursorContainer cursorContainer;
+
+		HCURSOR defaultCursor;
+		std::optional<std::size_t> currentCursor;
 
 		std::vector<WindowHandleVersion> windowHandleVersions; ///< Window handle versions.
 		std::vector<WindowHandleID> deadWindowHandleIds; ///< Window handle IDs.
@@ -315,7 +363,7 @@ namespace PonyEngine::Display
 		logService{this->application->FindInterface<Log::ILogService>()},
 		serviceModule{FileSystem::GetModule()},
 		applicationModule{GetModuleHandleA(nullptr)},
-		windowIconContainer(applicationModule, logService)
+		defaultCursor(GetCursor(PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_CURSOR_SHAPE)))
 	{
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
@@ -373,12 +421,12 @@ namespace PonyEngine::Display
 			.cbClsExtra = 0,
 			.cbWndExtra = 0,
 			.hInstance = serviceModule,
-			.hIcon = WindowIconContainer::GetIcon(applicationModule, logService, PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_WINDOW_ICON)),
+			.hIcon = GetIcon(PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_WINDOW_ICON)),
 			.hCursor = nullptr,
 			.hbrBackground = nullptr,
 			.lpszMenuName = nullptr,
 			.lpszClassName = "PonyEngineWindow",
-			.hIconSm = WindowIconContainer::GetIcon(applicationModule, logService, PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_WINDOW_SMALL_ICON))
+			.hIconSm = GetIcon(PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_WINDOW_SMALL_ICON))
 		};
 		windowClass = RegisterClassExA(&windowClassDesc);
 		if (!windowClass) [[unlikely]]
@@ -386,6 +434,13 @@ namespace PonyEngine::Display
 			throw std::runtime_error(std::format("Failed to register window class: ErrorCode = '0x{:X}'", GetLastError()));
 		}
 		PONY_LOG(logService, Log::LogType::Info, "Registering display window class done. Handle: '0x{:X}'.", windowClass);
+
+		PONY_LOG(logService, Log::LogType::Info, "Loading custom window icons...");
+		LoadCustomIcons();
+		PONY_LOG(logService, Log::LogType::Info, "Loading custom window icons done.");
+		PONY_LOG(logService, Log::LogType::Info, "Loading custom cursors...");
+		LoadCustomCursors();
+		PONY_LOG(logService, Log::LogType::Info, "Loading custom cursors done.");
 
 		UpdateDisplays();
 
@@ -524,12 +579,6 @@ namespace PonyEngine::Display
 		};
 	}
 
-	std::span<const std::string_view> DisplayService::WindowIcons() const noexcept
-	{
-		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
-		return windowIconContainer.IconIds();
-	}
-
 	std::size_t DisplayService::WindowCount() const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
@@ -580,8 +629,7 @@ namespace PonyEngine::Display
 
 		textBuffer = params.title ? *params.title : application->ProjectTitle();
 
-		std::optional<std::string> icon = params.icon ? std::string (*params.icon) : std::optional<std::string>();
-		if (!windowIconContainer.IsValid(icon)) [[unlikely]]
+		if (params.iconIndex && *params.iconIndex >= windowIconContainer.Size()) [[unlikely]]
 		{
 			throw std::invalid_argument("Invalid icon");
 		}
@@ -600,11 +648,11 @@ namespace PonyEngine::Display
 
 		scopeGuardFlag.Release();
 
-		windowIconContainer.SetIcon(window, icon);
+		SetIcon(window, params.iconIndex);
 
 		const std::size_t index = windowContainer.IndexOf(handle.id);
 		WindowState& state = windowContainer.State(index);
-		state.icon = std::move(icon);
+		state.iconIndex = params.iconIndex;
 
 		ShowWindow(window, SW_NORMAL);
 
@@ -874,33 +922,22 @@ namespace PonyEngine::Display
 		}
 	}
 
-	std::optional<std::size_t> DisplayService::GetIcon(const WindowHandle windowHandle, const std::span<char> icon) const noexcept
+	std::optional<std::size_t> DisplayService::GetIcon(const WindowHandle windowHandle) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
 
 		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
 		const WindowState& state = windowContainer.State(index);
-		if (state.icon)
-		{
-			if (const std::size_t copySize = std::min(state.icon->size(), icon.size()); copySize > 0uz)
-			{
-				std::memcpy(icon.data(), state.icon->data(), copySize);
-			}
-
-			return state.icon->size();
-		}
-
-		return std::nullopt;
+		return state.iconIndex;
 	}
 
-	void DisplayService::SetIcon(const WindowHandle windowHandle, const std::optional<std::string_view>& icon)
+	void DisplayService::SetIcon(const WindowHandle windowHandle, const std::optional<std::size_t> icon)
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
 
-		std::optional<std::string> targetIcon = icon ? std::string(*icon) : std::optional<std::string>();
-		if (!windowIconContainer.IsValid(targetIcon)) [[unlikely]]
+		if (icon && icon >= windowIconContainer.Size()) [[unlikely]]
 		{
 			throw std::invalid_argument("Invalid icon");
 		}
@@ -908,8 +945,107 @@ namespace PonyEngine::Display
 		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
 		const HWND nativeHandle = windowContainer.NativeHandle(index);
 		WindowState& state = windowContainer.State(index);
-		windowIconContainer.SetIcon(nativeHandle, targetIcon);
-		state.icon = std::move(targetIcon);
+		SetIcon(nativeHandle, icon);
+		state.iconIndex = icon;
+	}
+
+	std::size_t DisplayService::IconCount() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return windowIconContainer.Size();
+	}
+
+	std::string_view DisplayService::IconID(const std::size_t index) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return windowIconContainer.IconID(index);
+	}
+
+	std::optional<std::size_t> DisplayService::FindIcon(const std::string_view iconId) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		const std::uint32_t hash = Hash::FNV1a32(iconId);
+		const std::size_t index = windowIconContainer.IndexOf(hash);
+		return index < windowIconContainer.Size() && iconId == windowIconContainer.IconID(index) ? index : std::optional<std::size_t>();
+	}
+
+	std::size_t DisplayService::CursorCount() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return cursorContainer.Size();
+	}
+
+	std::string_view DisplayService::CursorID(const std::size_t index) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return cursorContainer.CursorID(index);
+	}
+
+	std::optional<std::size_t> DisplayService::FindCursor(const std::string_view cursorId) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		const std::uint32_t hash = Hash::FNV1a32(cursorId);
+		const std::size_t index = cursorContainer.IndexOf(hash);
+		return index < cursorContainer.Size() && cursorId == cursorContainer.CursorID(index) ? index : std::optional<std::size_t>();
+	}
+
+	std::optional<std::size_t> DisplayService::GetCursor() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return currentCursor;
+	}
+
+	void DisplayService::SetCursor(const std::optional<std::size_t> cursorIndex)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		if (currentCursor == cursorIndex)
+		{
+			return;
+		}
+
+		if (cursorIndex && *cursorIndex >= cursorContainer.Size()) [[unlikely]]
+		{
+			throw std::invalid_argument("Invalid cursor");
+		}
+
+		currentCursor = cursorIndex;
+
+		POINT cursorPoint;
+		if (!GetCursorPos(&cursorPoint)) [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Error, "Failed to get cursor position. Error code: '0x{:X}'.", GetLastError());
+			return;
+		}
+
+		const HWND windowUnderCursor = WindowFromPoint(cursorPoint);
+		if (!windowUnderCursor || windowContainer.IndexOf(windowUnderCursor) >= windowContainer.Size())
+		{
+			return;
+		}
+
+		try
+		{
+			const RECT windowClientRect = GetWindowClientRect(windowUnderCursor);
+			if (PtInRect(&windowClientRect, cursorPoint))
+			{
+				UpdateCursor();
+			}
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On updating cursor shape.");
+		}
+	}
+
+	std::optional<struct CursorSupport> DisplayService::CursorSupport() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		return Display::CursorSupport
+		{
+			.features = CursorFeature::Shape | CursorFeature::Visibility | CursorFeature::ClippingInWindow | CursorFeature::ClippingInArea
+		};
 	}
 
 	void DisplayService::AddObserver(IDisplayObserver& observer)
@@ -1001,6 +1137,145 @@ namespace PonyEngine::Display
 		return WindowHandle{.id = windowHandleId, .version = windowHandleVersions[windowHandleId]};
 	}
 
+	HICON DisplayService::GetIcon(const std::string_view icon) const noexcept
+	{
+		if (icon.empty())
+		{
+			return nullptr;
+		}
+
+		const HICON loadedIcon = LoadIconA(applicationModule, icon.data());
+		PONY_LOG_IF(!loadedIcon, logService, Log::LogType::Warning, "Invalid icon: '{}'.", icon);
+		return loadedIcon;
+	}
+
+	HCURSOR DisplayService::GetCursor(const std::string_view cursor) const noexcept
+	{
+		if (cursor.empty())
+		{
+			return GetDefaultCursor();
+		}
+
+		const HCURSOR loadedCursor = LoadCursorA(applicationModule, cursor.data());
+		PONY_LOG_IF(!loadedCursor, logService, Log::LogType::Warning, "Invalid cursor: '{}'.", cursor);
+		return loadedCursor ? loadedCursor : GetDefaultCursor();
+	}
+
+	HCURSOR DisplayService::GetDefaultCursor() noexcept
+	{
+		return LoadCursorA(nullptr, IDC_ARROW);
+	}
+
+	constexpr bool DisplayService::AreHashesUnique(const std::span<const std::uint32_t> hashes) noexcept
+	{
+		for (std::size_t i = 1uz; i < hashes.size(); ++i)
+		{
+			for (std::size_t j = 0uz; j < i; ++j)
+			{
+				if (hashes[i] == hashes[j])
+				{
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
+	constexpr std::array<std::uint32_t, Icons.size()> DisplayService::GetCustomIconHashes() noexcept
+	{
+		std::array<std::uint32_t, Icons.size()> hashes;
+		for (std::size_t i = 0uz; i < hashes.size(); ++i)
+		{
+			hashes[i] = Hash::FNV1a32(Icons[i].first);
+		}
+
+		return hashes;
+	}
+
+	void DisplayService::LoadCustomIcons()
+	{
+		static constexpr std::array<std::uint32_t, Icons.size()> IconHashes = GetCustomIconHashes();
+		static_assert(AreHashesUnique(IconHashes), "Hashes of icon IDs are not unique");
+		windowIconContainer.Reserve(Icons.size());
+
+		for (std::size_t i = 0uz; i < Icons.size(); ++i)
+		{
+			const auto& [iconId, icon] = Icons[i];
+			const std::string_view bigIconId = icon.bigIcon;
+			const std::string_view smallIconId = icon.smallIcon;
+			const HICON bigIcon = bigIconId.empty() ? nullptr : LoadIconA(applicationModule, bigIconId.data());
+			const HICON smallIcon = smallIconId.empty() ? nullptr : LoadIconA(applicationModule, smallIconId.data());
+
+			if ((!bigIconId.empty() && !bigIcon) || (!smallIconId.empty() && !smallIcon)) [[unlikely]]
+			{
+				PONY_LOG(logService, Log::LogType::Warning, "Invalid icon: '{}'.", iconId);
+				continue;
+			}
+
+			PONY_LOG(logService, Log::LogType::Info, "Icon ID: '{}'; Big Icon: '0x{:X}'; Small Icon: '0x{:X}'.",
+				iconId, reinterpret_cast<std::uintptr_t>(bigIcon), reinterpret_cast<std::uintptr_t>(smallIcon));
+			windowIconContainer.AddIcon(IconHashes[i], iconId, WindowIconSet{.bigIcon = bigIcon, .smallIcon = smallIcon});
+		}
+	}
+
+	void DisplayService::SetIcon(const HWND window, const std::optional<std::size_t>& iconIndex) const noexcept
+	{
+		if (iconIndex)
+		{
+			const auto& [bigIcon, smallIcon] = windowIconContainer.IconSet(*iconIndex);
+			SendMessageA(window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(bigIcon));
+			SendMessageA(window, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(smallIcon));
+		}
+		else
+		{
+			SendMessageA(window, WM_SETICON, ICON_BIG, LPARAM{0});
+			SendMessageA(window, WM_SETICON, ICON_SMALL, LPARAM{0});
+		}
+	}
+
+	constexpr std::array<std::uint32_t, Cursors.size()> DisplayService::GetCustomCursorHashes() noexcept
+	{
+		std::array<std::uint32_t, Cursors.size()> hashes;
+		for (std::size_t i = 0uz; i < hashes.size(); ++i)
+		{
+			hashes[i] = Hash::FNV1a32(Cursors[i].first);
+		}
+
+		return hashes;
+	}
+
+	void DisplayService::LoadCustomCursors()
+	{
+		static constexpr std::array<std::uint32_t, Cursors.size()> CursorHashes = GetCustomCursorHashes();
+		static_assert(AreHashesUnique(CursorHashes), "Hashes of cursor IDs are not unique");
+		cursorContainer.Reserve(Cursors.size());
+
+		for (std::size_t i = 0uz; i < Cursors.size(); ++i)
+		{
+			const auto [cursorId, cursorName] = Cursors[i];
+			const HCURSOR cursor = cursorName.empty() ? nullptr : LoadCursorA(applicationModule, cursorName.data());
+
+			if (!cursorName.empty() && !cursor) [[unlikely]]
+			{
+				PONY_LOG(logService, Log::LogType::Warning, "Invalid cursor: '{}'.", cursorId);
+				continue;
+			}
+
+			PONY_LOG(logService, Log::LogType::Info, "Cursor ID: '{}'; Cursor: '0x{:X}'.", cursorId, reinterpret_cast<std::uintptr_t>(cursor));
+			cursorContainer.AddCursor(CursorHashes[i], cursorId, cursor);
+		}
+	}
+
+	void DisplayService::UpdateCursor() const noexcept
+	{
+		const HCURSOR cursor = currentCursor ? cursorContainer.Cursor(*currentCursor) : defaultCursor;
+		if (!::SetCursor(cursor))
+		{
+			PONY_LOG(logService, Log::LogType::Error, "Failed to update cursor shape.");
+		}
+	}
+
 	void DisplayService::UpdateDisplays() noexcept
 	{
 		try
@@ -1086,9 +1361,13 @@ namespace PonyEngine::Display
 
 			try
 			{
-				const std::size_t candidateIndex = displayContainer.IndexOf(displayId);
-				const bool found = candidateIndex < displayContainer.Size();
-				const std::size_t index = found ? candidateIndex : displayContainer.Add(CreateDisplayHandle().id, displayId, true);
+				const std::size_t index = displayContainer.IndexOf(displayId);
+				const bool found = index < displayContainer.Size();
+				if (!found)
+				{
+					displayContainer.Add(CreateDisplayHandle().id, displayId, true);
+				}
+
 				const DisplayHandle displayHandle = GetDisplayHandle(displayContainer.Handle(index));
 				bool changed = GetDisplaySourceName(displayPath, displayContainer.SourceName(index));
 				changed |= GetDisplaySourceState(displayPath, displayModes, displayContainer.SourceState(index));
@@ -1884,7 +2163,7 @@ namespace PonyEngine::Display
 		{
 			switch (msg)
 			{
-			case WM_DESTROY:
+			case WM_DESTROY: [[unlikely]]
 				return displayService->ObserveDestroy(hwnd, wParam, lParam);
 			case WM_ACTIVATE:
 				return displayService->ObserveActivate(hwnd, wParam, lParam);
@@ -1902,6 +2181,8 @@ namespace PonyEngine::Display
 				return displayService->ObserveEraseBackground(hwnd, wParam, lParam);
 			case WM_PAINT:
 				return displayService->ObservePaint(hwnd, wParam, lParam);
+			case WM_SETCURSOR:
+				return displayService->ObserveCursor(hwnd, wParam, lParam);
 			default:
 				break;
 			}
@@ -2101,6 +2382,17 @@ namespace PonyEngine::Display
 		}
 
 		return 0;
+	}
+
+	LRESULT DisplayService::ObserveCursor(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	{
+		if (LOWORD(lParam) == HTCLIENT)
+		{
+			UpdateCursor();
+			return TRUE;
+		}
+
+		return DefWindowProcW(hwnd, WM_SETCURSOR, wParam, lParam);
 	}
 
 	BOOL DisplayService::MonitorProc(const HMONITOR monitor, const HDC hdc, const LPRECT rect, const LPARAM userData) noexcept

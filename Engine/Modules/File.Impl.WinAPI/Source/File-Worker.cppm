@@ -135,9 +135,11 @@ namespace PonyEngine::File
 
 		constexpr std::string_view role = PONY_STRINGIFY_VALUE(PONY_ENGINE_FILE_THREAD_ROLE);
 		PONY_LOG(logService, Log::LogType::Info, "Creating io work thread... Role: '{}'.", role);
+		const std::optional<std::size_t> threadRoleIndex = role.empty() ? std::optional<std::size_t>() : application.FindThreadRole(role);
+		PONY_LOG_IF(!role.empty() && !threadRoleIndex, logService, Log::LogType::Warning, "Failed to find thread role index.");
 		thread = application.CreateThread([this] { Work(); }, Application::ThreadParams
 		{
-			.role = role,
+			.roleIndex = threadRoleIndex,
 			.onBeginException = [ls = logService](const std::exception_ptr& exception) noexcept
 			{
 				PONY_LOG(ls, Log::LogType::Error, exception, "On beginning IO thread. ID: '{}'.", std::this_thread::get_id());

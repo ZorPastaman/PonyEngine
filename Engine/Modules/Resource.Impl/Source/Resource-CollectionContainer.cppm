@@ -58,7 +58,7 @@ export namespace PonyEngine::Resource
 		/// @param collection Collection to add.
 		/// @param provider Provider.
 		/// @param resources Resources.
-		void Add(ResourceCollectionID collection, IResourceProvider& provider, std::vector<ResourceID>&& resources);
+		void Add(ResourceCollectionID collection, IResourceProvider& provider, std::vector<ResourceID> resources);
 		/// @brief Removes a collection.
 		/// @param index Collection index.
 		void Remove(std::size_t index) noexcept;
@@ -84,13 +84,7 @@ namespace PonyEngine::Resource
 
 	std::size_t CollectionContainer::IndexOf(const ResourceCollectionID collection) const noexcept
 	{
-		auto position = std::ranges::lower_bound(collections, collection);
-		if (position != collections.cend() && *position != collection)
-		{
-			position = collections.cend();
-		}
-
-		return position - collections.cbegin();
+		return std::ranges::find(collections, collection) - collections.cbegin();
 	}
 
 	ResourceCollectionID CollectionContainer::Collection(const std::size_t index) const noexcept
@@ -108,16 +102,15 @@ namespace PonyEngine::Resource
 		return resources[index];
 	}
 
-	void CollectionContainer::Add(const ResourceCollectionID collection, IResourceProvider& provider, std::vector<ResourceID>&& resources)
+	void CollectionContainer::Add(const ResourceCollectionID collection, IResourceProvider& provider, std::vector<ResourceID> resources)
 	{
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
-		const std::size_t index = std::ranges::lower_bound(collections, collection) - collections.cbegin();
-		collections.insert(collections.cbegin() + index, collection);
-		const auto collectionsScopeGuard = Utility::ScopeGuard([&]() noexcept { collections.erase(collections.cbegin() + index); }, scopeGuardFlag);
-		providers.insert(providers.cbegin() + index, &provider);
-		const auto providersScopeGuard = Utility::ScopeGuard([&]() noexcept { providers.erase(providers.cbegin() + index); }, scopeGuardFlag);
-		this->resources.insert(this->resources.cbegin() + index, std::move(resources));
+		collections.push_back(collection);
+		const auto collectionsScopeGuard = Utility::ScopeGuard([&]() noexcept { collections.pop_back(); }, scopeGuardFlag);
+		providers.push_back(&provider);
+		const auto providersScopeGuard = Utility::ScopeGuard([&]() noexcept { providers.pop_back(); }, scopeGuardFlag);
+		this->resources.push_back(std::move(resources));
 
 		scopeGuardFlag.Release();
 	}

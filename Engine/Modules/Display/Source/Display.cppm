@@ -10,6 +10,7 @@
 export module PonyEngine.Display;
 
 export import :ColorMode;
+export import :CursorSupport;
 export import :DisplayHandle;
 export import :DisplayInfo;
 export import :IDisplayObserver;

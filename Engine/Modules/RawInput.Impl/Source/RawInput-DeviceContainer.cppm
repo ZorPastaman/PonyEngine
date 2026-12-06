@@ -149,13 +149,7 @@ namespace PonyEngine::RawInput
 
 	std::size_t DeviceContainer::IndexOf(const DeviceHandleID handle) const noexcept
 	{
-		auto position = std::ranges::lower_bound(handles, handle);
-		if (position != handles.cend() && *position != handle)
-		{
-			position = handles.cend();
-		}
-
-		return position - handles.cbegin();
+		return std::ranges::find(handles, handle) - handles.cbegin();
 	}
 
 	DeviceHandleID DeviceContainer::Handle(const std::size_t index) const noexcept
@@ -238,12 +232,11 @@ namespace PonyEngine::RawInput
 	{
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
-		const std::size_t index = std::ranges::lower_bound(handles, handle) - handles.cbegin();
-		handles.insert(handles.cbegin() + index, handle);
-		const auto handlesScopeGuard = Utility::ScopeGuard([&]() noexcept { handles.erase(handles.cbegin() + index); }, scopeGuardFlag);
-		controllers.insert(controllers.cbegin() + index, &controller);
-		const auto controllersScopeGuard = Utility::ScopeGuard([&]() noexcept { controllers.erase(controllers.cbegin() + index); }, scopeGuardFlag);
-		properties.insert(properties.cbegin() + index, DeviceProperties
+		handles.push_back(handle);
+		const auto handlesScopeGuard = Utility::ScopeGuard([&]() noexcept { handles.pop_back(); }, scopeGuardFlag);
+		controllers.push_back(&controller);
+		const auto controllersScopeGuard = Utility::ScopeGuard([&]() noexcept { controllers.pop_back(); }, scopeGuardFlag);
+		properties.push_back(DeviceProperties
 		{
 			.name = std::string(params.name),
 			.friendlyName = std::string(params.friendlyName),
@@ -252,10 +245,10 @@ namespace PonyEngine::RawInput
 			.style = params.style,
 			.features = std::vector(params.features.cbegin(), params.features.cend())
 		});
-		const auto propertiesScopeGuard = Utility::ScopeGuard([&]() noexcept { properties.erase(properties.cbegin() + index); }, scopeGuardFlag);
-		connections.insert(connections.cbegin() + index, isConnected);
-		const auto connectionsScopeGuard = Utility::ScopeGuard([&]() noexcept { connections.erase(connections.cbegin() + index); }, scopeGuardFlag);
-		axisIndices.insert(axisIndices.cbegin() + index, std::vector<std::size_t>());
+		const auto propertiesScopeGuard = Utility::ScopeGuard([&]() noexcept { properties.pop_back(); }, scopeGuardFlag);
+		connections.push_back(isConnected);
+		const auto connectionsScopeGuard = Utility::ScopeGuard([&]() noexcept { connections.pop_back(); }, scopeGuardFlag);
+		axisIndices.push_back(std::vector<std::size_t>());
 
 		scopeGuardFlag.Release();
 	}

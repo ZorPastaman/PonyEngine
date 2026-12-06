@@ -107,8 +107,7 @@ export namespace PonyEngine::Display
 		/// @param handle Display handle.
 		/// @param id Display ID.
 		/// @param isConnected Is the display connected?
-		/// @return Display index.
-		std::size_t Add(DisplayHandleID handle, const struct DisplayID& id, bool isConnected);
+		void Add(DisplayHandleID handle, const struct DisplayID& id, bool isConnected);
 		/// @brief Removes a display at the @p index.
 		/// @param index Display index.
 		void Remove(std::size_t index) noexcept;
@@ -137,8 +136,7 @@ namespace PonyEngine::Display
 
 	std::size_t DisplayContainer::IndexOf(const DisplayHandleID handle) const noexcept
 	{
-		const std::size_t index = std::ranges::lower_bound(handleIds, handle) - handleIds.cbegin();
-		return index < handleIds.size() && handleIds[index] == handle ? index : handleIds.size();
+		return std::ranges::find(handleIds, handle) - handleIds.cbegin();
 	}
 
 	std::size_t DisplayContainer::IndexOf(const struct DisplayID& id) const noexcept
@@ -201,27 +199,23 @@ namespace PonyEngine::Display
 		return ids[index];
 	}
 
-	std::size_t DisplayContainer::Add(const DisplayHandleID handle, const struct DisplayID& id, const bool isConnected)
+	void DisplayContainer::Add(const DisplayHandleID handle, const struct DisplayID& id, const bool isConnected)
 	{
-		const std::size_t index = std::ranges::lower_bound(handleIds, handle) - handleIds.cbegin();
-
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
-		handleIds.insert(handleIds.cbegin() + index, handle);
-		const auto handlesIdsScopeGuard = Utility::ScopeGuard([&]() noexcept { handleIds.erase(handleIds.cbegin() + index); }, scopeGuardFlag);
-		ids.insert(ids.cbegin() + index, id);
-		const auto idsScopeGuard = Utility::ScopeGuard([&]() noexcept { ids.erase(ids.cbegin() + index); }, scopeGuardFlag);
-		sourceNames.insert(sourceNames.cbegin() + index, std::string());
-		const auto sourceNamesScopeGuard = Utility::ScopeGuard([&]() noexcept { sourceNames.erase(sourceNames.cbegin() + index); }, scopeGuardFlag);
-		connections.insert(connections.cbegin() + index, isConnected);
-		const auto connectionsScopeGuard = Utility::ScopeGuard([&]() noexcept { connections.erase(connections.cbegin() + index); }, scopeGuardFlag);
-		sourceStates.insert(sourceStates.cbegin() + index, DisplaySourceState{});
-		const auto sourceStatesScopeGuard = Utility::ScopeGuard([&]() noexcept { sourceStates.erase(sourceStates.cbegin() + index); }, scopeGuardFlag);
-		targetStates.insert(targetStates.cbegin() + index, std::vector<DisplayTargetState>());
+		handleIds.push_back(handle);
+		const auto handlesIdsScopeGuard = Utility::ScopeGuard([&]() noexcept { handleIds.pop_back(); }, scopeGuardFlag);
+		ids.push_back(id);
+		const auto idsScopeGuard = Utility::ScopeGuard([&]() noexcept { ids.pop_back(); }, scopeGuardFlag);
+		sourceNames.push_back(std::string());
+		const auto sourceNamesScopeGuard = Utility::ScopeGuard([&]() noexcept { sourceNames.pop_back(); }, scopeGuardFlag);
+		connections.push_back(isConnected);
+		const auto connectionsScopeGuard = Utility::ScopeGuard([&]() noexcept { connections.pop_back(); }, scopeGuardFlag);
+		sourceStates.push_back(DisplaySourceState{});
+		const auto sourceStatesScopeGuard = Utility::ScopeGuard([&]() noexcept { sourceStates.pop_back(); }, scopeGuardFlag);
+		targetStates.push_back(std::vector<DisplayTargetState>());
 
 		scopeGuardFlag.Release();
-
-		return index;
 	}
 
 	void DisplayContainer::Remove(const std::size_t index) noexcept

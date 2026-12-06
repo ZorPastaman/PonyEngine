@@ -7,24 +7,13 @@
  * Repo: https://github.com/ZorPastaman/PonyEngine *
  ***************************************************/
 
-module;
-
-#include <cassert>
-
-#include "PonyEngine/Log/Log.h"
-
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-
 export module PonyEngine.Display.Impl.WinAPI:WindowIconContainer;
 
 import std;
 
-import PonyEngine.Log;
+import PonyEngine.Utility;
 
-import :WindowIcon;
-import :WindowIconList;
+import :WindowIconSet;
 
 export namespace PonyEngine::Display
 {
@@ -32,7 +21,7 @@ export namespace PonyEngine::Display
 	{
 	public:
 		[[nodiscard("Pure constructor")]]
-		WindowIconContainer(HMODULE applicationModule, const Log::ILogService* logService);
+		WindowIconContainer() noexcept = default;
 		[[nodiscard("Pure constructor")]]
 		WindowIconContainer(const WindowIconContainer& other) = default;
 		[[nodiscard("Pure constructor")]]
@@ -41,91 +30,92 @@ export namespace PonyEngine::Display
 		~WindowIconContainer() noexcept = default;
 
 		[[nodiscard("Pure function")]]
-		static HICON GetIcon(HMODULE applicationModule, const Log::ILogService* logService, const char* icon) noexcept;
+		std::size_t Size() const noexcept;
 
 		[[nodiscard("Pure function")]]
-		std::span<const std::string_view> IconIds() const noexcept;
+		std::size_t IndexOf(std::uint32_t iconHash) const noexcept;
 
 		[[nodiscard("Pure function")]]
-		bool IsValid(const std::optional<std::string_view>& icon) const noexcept;
-		void SetIcon(HWND windowHandle, const std::optional<std::string_view>& icon) const noexcept;
+		std::uint32_t IconHash(std::size_t index) const noexcept;
+		[[nodiscard("Pure function")]]
+		std::string_view IconID(std::size_t index) const noexcept;
+		[[nodiscard("Pure function")]]
+		const WindowIconSet& IconSet(std::size_t index) const noexcept;
+
+		void Reserve(std::size_t count);
+
+		void AddIcon(std::uint32_t iconHash, std::string_view iconId, const WindowIconSet& iconSet);
+		void Remove(std::size_t index) noexcept;
+		void Clear() noexcept;
 
 		WindowIconContainer& operator =(const WindowIconContainer&) = delete;
 		WindowIconContainer& operator =(WindowIconContainer&& other) noexcept = default;
 
 	private:
-		struct IconSet final
-		{
-			HICON bigIcon;
-			HICON smallIcon;
-		};
-
+		std::vector<std::uint32_t> iconHashes;
 		std::vector<std::string_view> iconIds;
-		std::vector<IconSet> icons;
+		std::vector<WindowIconSet> icons;
 	};
 }
 
 namespace PonyEngine::Display
 {
-	WindowIconContainer::WindowIconContainer(const HMODULE applicationModule, const Log::ILogService* const logService)
+	std::size_t WindowIconContainer::Size() const noexcept
 	{
-		iconIds.reserve(Icons.size());
-		icons.reserve(Icons.size());
-
-		for (const auto& [iconId, icon] : Icons)
-		{
-			const std::string_view bigIconId = icon.bigIcon;
-			const std::string_view smallIconId = icon.smallIcon;
-			const HICON bigIcon = bigIconId.empty() ? nullptr : LoadIconA(applicationModule, bigIconId.data());
-			const HICON smallIcon = smallIconId.empty() ? nullptr : LoadIconA(applicationModule, smallIconId.data());
-
-			if ((!bigIconId.empty() && !bigIcon) || (!smallIconId.empty() && !smallIcon)) [[unlikely]]
-			{
-				PONY_LOG(logService, Log::LogType::Warning, "Invalid icon: '{}'.", iconId);
-				continue;
-			}
-
-			iconIds.push_back(iconId);
-			icons.push_back(IconSet{.bigIcon = bigIcon, .smallIcon = smallIcon});
-		}
+		return iconHashes.size();
 	}
 
-	HICON WindowIconContainer::GetIcon(const HMODULE applicationModule, const Log::ILogService* const logService, const char* const icon) noexcept
+	std::size_t WindowIconContainer::IndexOf(const std::uint32_t iconHash) const noexcept
 	{
-		if (!icon)
-		{
-			return nullptr;
-		}
-
-		const HICON loadedIcon = LoadIconA(applicationModule, icon);
-		PONY_LOG_IF(!loadedIcon, logService, Log::LogType::Warning, "Invalid icon: '{}'.", icon);
-		return loadedIcon;
+		return std::ranges::find(iconHashes, iconHash) - iconHashes.cbegin(); 
 	}
 
-	std::span<const std::string_view> WindowIconContainer::IconIds() const noexcept
+	std::uint32_t WindowIconContainer::IconHash(const std::size_t index) const noexcept
 	{
-		return iconIds;
+		return iconHashes[index];
 	}
 
-	bool WindowIconContainer::IsValid(const std::optional<std::string_view>& icon) const noexcept
+	std::string_view WindowIconContainer::IconID(const std::size_t index) const noexcept
 	{
-		return !icon || std::ranges::contains(iconIds, *icon);
+		return iconIds[index];
 	}
 
-	void WindowIconContainer::SetIcon(const HWND windowHandle, const std::optional<std::string_view>& icon) const noexcept
+	const WindowIconSet& WindowIconContainer::IconSet(const std::size_t index) const noexcept
 	{
-		if (icon)
-		{
-			const std::size_t index = std::ranges::find(iconIds, *icon) - iconIds.cbegin();
-			assert(index < iconIds.size() && "Invalid icon");
-			const auto& [bigIcon, smallIcon] = icons[index];
-			SendMessageA(windowHandle, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(bigIcon));
-			SendMessageA(windowHandle, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(smallIcon));
-		}
-		else
-		{
-			SendMessageA(windowHandle, WM_SETICON, ICON_BIG, LPARAM{0});
-			SendMessageA(windowHandle, WM_SETICON, ICON_SMALL, LPARAM{0});
-		}
+		return icons[index];
+	}
+
+	void WindowIconContainer::Reserve(const std::size_t count)
+	{
+		iconHashes.reserve(count);
+		iconIds.reserve(count);
+		icons.reserve(count);
+	}
+
+	void WindowIconContainer::AddIcon(const std::uint32_t iconHash, const std::string_view iconId, const WindowIconSet& iconSet)
+	{
+		auto scopeGuardFlag = Utility::ScopeGuardFlag();
+
+		iconHashes.push_back(iconHash);
+		const auto iconHashesScopeGuard = Utility::ScopeGuard([&]() noexcept { iconHashes.pop_back(); }, scopeGuardFlag);
+		iconIds.push_back(iconId);
+		const auto iconIdsScopeGuard = Utility::ScopeGuard([&]() noexcept { iconIds.pop_back(); }, scopeGuardFlag);
+		icons.push_back(iconSet);
+
+		scopeGuardFlag.Release();
+	}
+
+	void WindowIconContainer::Remove(const std::size_t index) noexcept
+	{
+		iconHashes.erase(iconHashes.cbegin() + index);
+		iconIds.erase(iconIds.cbegin() + index);
+		icons.erase(icons.cbegin() + index);
+	}
+
+	void WindowIconContainer::Clear() noexcept
+	{
+		iconHashes.clear();
+		iconIds.clear();
+		icons.clear();
 	}
 }

@@ -17,6 +17,7 @@ import std;
 
 import PonyEngine.Math;
 
+import :CursorSupport;
 import :DisplayHandle;
 import :DisplayInfo;
 import :IDisplayObserver;
@@ -83,11 +84,6 @@ export namespace PonyEngine::Display
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual WindowSupport WindowSupport() const noexcept = 0;
-		/// @brief Gets window icons.
-		/// @return Window icons.
-		/// @note The function must be called on a main thread.
-		[[nodiscard("Pure function")]]
-		virtual std::span<const std::string_view> WindowIcons() const noexcept = 0;
 		/// @brief Gets a window count.
 		/// @return Window count.
 		/// @note The function must be called on a main thread.
@@ -218,16 +214,33 @@ export namespace PonyEngine::Display
 		virtual void SetTitle(WindowHandle windowHandle, std::string_view title) = 0;
 		/// @brief Gets the window icon.
 		/// @param windowHandle Window handle. Must be valid.
-		/// @param icon Window icon. May be empty.
-		/// @return How many symbols the window icon actually has or @p nullopt if the default icon is used.
+		/// @return Window icon index.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual std::optional<std::size_t> GetIcon(WindowHandle windowHandle, std::span<char> icon = std::span<char>()) const noexcept = 0;
+		virtual std::optional<std::size_t> GetIcon(WindowHandle windowHandle) const noexcept = 0;
 		/// @brief Sets the window icon.
 		/// @param windowHandle Window handle. Must be valid.
-		/// @param icon Icon or @p nullopt for a default icon.
+		/// @param icon Icon index or @p nullopt for a default icon.
 		/// @note The function must be called on a main thread.
-		virtual void SetIcon(WindowHandle windowHandle, const std::optional<std::string_view>& icon) = 0;
+		virtual void SetIcon(WindowHandle windowHandle, std::optional<std::size_t> icon) = 0;
+		[[nodiscard("Pure function")]]
+		virtual std::size_t IconCount() const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual std::string_view IconID(std::size_t index) const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> FindIcon(std::string_view iconId) const noexcept = 0;
+
+		[[nodiscard("Pure function")]]
+		virtual std::optional<CursorSupport> CursorSupport() const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual std::size_t CursorCount() const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual std::string_view CursorID(std::size_t index) const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> FindCursor(std::string_view cursorId) const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> GetCursor() const noexcept = 0;
+		virtual void SetCursor(std::optional<std::size_t> cursorIndex) = 0;
 
 		/// @brief Adds the display observer.
 		/// @param observer Observer.

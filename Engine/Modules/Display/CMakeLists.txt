@@ -5,6 +5,7 @@ add_library(PonyEngine.Display STATIC)
 target_sources(PonyEngine.Display PUBLIC FILE_SET CXX_MODULES FILES 
 	"Source/Display.cppm"
 	"Source/Display-ColorMode.cppm"
+	"Source/Display-CursorSupport.cppm"
 	"Source/Display-DisplayHandle.cppm"
 	"Source/Display-DisplayInfo.cppm"
 	"Source/Display-IDisplayObserver.cppm"

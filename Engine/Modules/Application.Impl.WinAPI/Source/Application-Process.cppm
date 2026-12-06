@@ -85,7 +85,13 @@ export namespace PonyEngine::Application
 		virtual MemoryStatus GetMemoryStatus() const override;
 
 		[[nodiscard("Pure function")]]
-		virtual std::string GetThreadRoleLog(std::string_view role) const override;
+		virtual void LogThreadRoles() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::size_t ThreadRoleCount() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::string_view ThreadRole(std::size_t index) const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> FindThreadRole(std::string_view role) const noexcept override;
 		[[nodiscard("Pure function")]] 
 		virtual std::thread CreateThread(std::move_only_function<void()> func, ThreadParams params) override final;
 
@@ -122,7 +128,7 @@ export namespace PonyEngine::Application
 		int RunMainLoop();
 
 		/// @brief Sets the main thread role.
-		void SetMainThreadRole();
+		void SetMainThreadRole() noexcept;
 		/// @brief Reverts the main thread mmcss if it's set.
 		void RevertMainThreadMmcss() noexcept;
 
@@ -139,8 +145,7 @@ namespace PonyEngine::Application
 {
 	Process::Process(const std::span<const std::string_view> commandLine) :
 		mainThreadMmcss{nullptr},
-		application(std::make_unique<App>(commandLine, GetThreadRoles(), GetExecutablePath(), GetLocalDataDirectory(), GetUserDataDirectory(), GetTempDataDirectory(), 
-			static_cast<IProcess&>(*this)))
+		application(std::make_unique<App>(commandLine, GetExecutablePath(), GetLocalDataDirectory(), GetUserDataDirectory(), GetTempDataDirectory(), static_cast<IProcess&>(*this)))
 	{
 	}
 
@@ -186,20 +191,40 @@ namespace PonyEngine::Application
 		};
 	}
 
-	std::string Process::GetThreadRoleLog(const std::string_view role) const
+	void Process::LogThreadRoles() const noexcept
 	{
-		return Application::GetThreadRoleLog(GetThreadRoleIndex(role));
+		Application::LogThreadRoles(application->LogService());
+	}
+
+	std::size_t Process::ThreadRoleCount() const noexcept
+	{
+		return Application::ThreadRoleCount;
+	}
+
+	std::string_view Process::ThreadRole(const std::size_t index) const noexcept
+	{
+		return GetThreadRoleID(index);
+	}
+
+	std::optional<std::size_t> Process::FindThreadRole(const std::string_view role) const noexcept
+	{
+		return GetThreadRoleIndex(role);
 	}
 
 	std::thread Process::CreateThread(std::move_only_function<void()> func, ThreadParams params)
 	{
-		if (params.role.empty())
+		if (!params.roleIndex)
 		{
 			return std::thread(std::move(func));
 		}
 
+		if (*params.roleIndex > Application::ThreadRoleCount) [[unlikely]]
+		{
+			throw std::invalid_argument("Invalid role index");
+		}
+
 		return std::thread([f = std::move(func), beginError = std::move(params.onBeginException), endError = std::move(params.onEndException), 
-			roleIndex = GetThreadRoleIndex(params.role)]() mutable
+			roleIndex = *params.roleIndex]() mutable
 		{
 			HANDLE mmcssHandle = nullptr;
 			bool execute = true;
@@ -337,7 +362,7 @@ namespace PonyEngine::Application
 		return *exitCode;
 	}
 
-	void Process::SetMainThreadRole()
+	void Process::SetMainThreadRole() noexcept
 	{
 		constexpr std::string_view mainThreadRole = PONY_STRINGIFY_VALUE(PONY_ENGINE_APPLICATION_MAIN_THREAD_ROLE);
 		PONY_LOG(application->LogService(), Log::LogType::Info, "Setting main thread role. Role: '{}'.", mainThreadRole);
@@ -347,15 +372,21 @@ namespace PonyEngine::Application
 			return;
 		}
 
+		const std::optional<std::size_t> threadRoleIndex = GetThreadRoleIndex(mainThreadRole);
+		if (!threadRoleIndex) [[unlikely]]
+		{
+			PONY_LOG(application->LogService(), Log::LogType::Warning, "Failed to find thread role index.");
+			return;
+		}
+
 		try
 		{
 			const HANDLE threadHandle = GetCurrentThread();
-			const std::size_t roleIndex = GetThreadRoleIndex(mainThreadRole);
-			SetThreadPriority(threadHandle, roleIndex);
-			mainThreadMmcss = SetThreadMMCSS(roleIndex);
+			SetThreadPriority(threadHandle, *threadRoleIndex);
+			mainThreadMmcss = SetThreadMMCSS(*threadRoleIndex);
 			if (mainThreadMmcss)
 			{
-				SetThreadMMCSSPriority(mainThreadMmcss, roleIndex);
+				SetThreadMMCSSPriority(mainThreadMmcss, *threadRoleIndex);
 			}
 		}
 		catch (...)

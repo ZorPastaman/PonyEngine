@@ -11,6 +11,7 @@ export module PonyEngine.Display.Impl.WinAPI:WindowState;
 
 import std;
 
+import PonyEngine.Display;
 import PonyEngine.Math;
 
 export namespace PonyEngine::Display
@@ -31,7 +32,7 @@ export namespace PonyEngine::Display
 	struct WindowState final
 	{
 		PositionSizeMode positionSizeMode; ///< Position size mode.
-		std::optional<std::string> icon; ///< Icon.
+		std::optional<std::size_t> iconIndex; ///< Icon index.
 		bool quitOnDestroy = false; ///< Is quit on destroy enabled?
 	};
 }

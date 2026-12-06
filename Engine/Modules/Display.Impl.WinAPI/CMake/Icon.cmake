@@ -16,7 +16,7 @@ function(pony_add_window_icon id big_icon small_icon)
 
 	get_target_property(window_icons PonyEngine.Display.Impl PONY_WINDOW_ICONS)
 	string(APPEND window_icons
-		"std::pair(std::string_view(\"${id}\"), WindowIcon{.bigIcon = ${big_icon}, .smallIcon = ${small_icon}}),\n"
+		"std::pair(std::string_view(\"${id}\"), WindowIcon{.bigIcon = \"${big_icon}\", .smallIcon = \"${small_icon}\"}),\n"
 	)
 	set_target_properties(PonyEngine.Display.Impl PROPERTIES PONY_WINDOW_ICONS "${window_icons}")
 

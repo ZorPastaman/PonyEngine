@@ -16,8 +16,8 @@ export namespace PonyEngine::Application
 	/// @brief Thread parameters.
 	struct ThreadParams final
 	{
-		std::string_view role = ""; ///< Thread role. Must be valid. Empty role means a default role.
-		std::move_only_function<bool(std::exception_ptr) noexcept> onBeginException; ///< Called if the thread start failed. If the return value is @a false, the thread is terminated.
-		std::move_only_function<void(std::exception_ptr) noexcept> onEndException; ///< Called if the thread end failed.
+		std::optional<std::size_t> roleIndex; ///< Thread role index. If @p nullopt, a default role will be applied.
+		std::move_only_function<bool(std::exception_ptr) noexcept> onBeginException; ///< Called if an exception is thrown before a main thread function. If it returns @a false, the thread won't execute its main function. Optional.
+		std::move_only_function<void(std::exception_ptr) noexcept> onEndException; ///< Called if an exception is thrown after a main thread function. Optional.
 	};
 }

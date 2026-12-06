@@ -76,8 +76,7 @@ namespace PonyEngine::Display
 
 	std::size_t WindowContainer::IndexOf(const WindowHandleID handleId) const noexcept
 	{
-		const std::size_t index = std::ranges::lower_bound(handleIds, handleId) - handleIds.cbegin();
-		return index < handleIds.size() && handleIds[index] == handleId ? index : handleIds.size();
+		return std::ranges::find(handleIds, handleId) - handleIds.cbegin();
 	}
 
 	std::size_t WindowContainer::IndexOf(const HWND handle) const noexcept
@@ -107,15 +106,13 @@ namespace PonyEngine::Display
 
 	void WindowContainer::Add(const WindowHandleID handleId, const HWND nativeHandle, const WindowState& state)
 	{
-		const std::size_t index = std::ranges::lower_bound(handleIds, handleId) - handleIds.cbegin();
-
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
-		handleIds.insert(handleIds.cbegin() + index, handleId);
-		const auto handleIdsScopeGuard = Utility::ScopeGuard([&]() noexcept { handleIds.erase(handleIds.cbegin() + index); }, scopeGuardFlag);
-		nativeHandles.insert(nativeHandles.cbegin() + index, nativeHandle);
-		const auto nativeHandlesScopeGuard = Utility::ScopeGuard([&]() noexcept { nativeHandles.erase(nativeHandles.cbegin() + index); }, scopeGuardFlag);
-		states.insert(states.cbegin() + index, state);
+		handleIds.push_back(handleId);
+		const auto handleIdsScopeGuard = Utility::ScopeGuard([&]() noexcept { handleIds.pop_back(); }, scopeGuardFlag);
+		nativeHandles.push_back(nativeHandle);
+		const auto nativeHandlesScopeGuard = Utility::ScopeGuard([&]() noexcept { nativeHandles.pop_back(); }, scopeGuardFlag);
+		states.push_back(state);
 
 		scopeGuardFlag.Release();
 	}

@@ -40,7 +40,6 @@ export namespace PonyEngine::Application
 	{
 	public:
 		/// @brief Creates an application.
-		/// @param threadRoles Thread roles.
 		/// @param commandLine Command line.
 		/// @param executableFile Executable file path.
 		/// @param localDataDirectory Local data directory.
@@ -48,7 +47,7 @@ export namespace PonyEngine::Application
 		/// @param tempDataDirectory Temporary data directory.
 		/// @param process Process.
 		[[nodiscard("Pure constructor")]]
-		App(std::span<const std::string_view> commandLine, std::span<const std::string_view> threadRoles, std::filesystem::path executableFile,
+		App(std::span<const std::string_view> commandLine, std::filesystem::path executableFile,
 			std::filesystem::path localDataDirectory, std::filesystem::path userDataDirectory, std::filesystem::path tempDataDirectory, IProcess& process);
 		App(const App&) = delete;
 		App(App&&) = delete;
@@ -134,8 +133,12 @@ export namespace PonyEngine::Application
 		[[nodiscard("Pure function")]] 
 		virtual std::shared_ptr<IBuffer> CreateBuffer(std::size_t size, std::size_t alignment) override;
 
-		[[nodiscard("Pure function")]] 
-		virtual std::span<const std::string_view> ThreadRoles() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::size_t ThreadRoleCount() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::string_view ThreadRole(std::size_t index) const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> FindThreadRole(std::string_view role) const noexcept override;
 		[[nodiscard("Pure function")]] 
 		virtual std::thread CreateThread(std::move_only_function<void()> func, ThreadParams params) override;
 
@@ -355,7 +358,6 @@ export namespace PonyEngine::Application
 
 		std::thread::id mainThreadId; ///< Main thread ID. It's a thread on which this class was created.
 		std::vector<std::string_view> commandLine; ///< Command line.
-		std::vector<std::string_view> threadRoles; ///< Thread roles.
 
 		std::filesystem::path executableFile; ///< Path to the executable.
 		std::filesystem::path executableDirectory; ///< Executable directory.
@@ -402,11 +404,10 @@ export namespace PonyEngine::Application
 
 namespace PonyEngine::Application
 {
-	App::App(const std::span<const std::string_view> commandLine, const std::span<const std::string_view> threadRoles, std::filesystem::path executableFile,
+	App::App(const std::span<const std::string_view> commandLine, std::filesystem::path executableFile,
 		std::filesystem::path localDataDirectory, std::filesystem::path userDataDirectory, std::filesystem::path tempDataDirectory, IProcess& process) :
 		mainThreadId(std::this_thread::get_id()),
 		commandLine(commandLine.cbegin(), commandLine.cend()),
-		threadRoles(threadRoles.cbegin(), threadRoles.cend()),
 		executableFile(std::move(executableFile)),
 		executableDirectory(this->executableFile.parent_path()),
 		rootDirectory((this->executableDirectory / PONY_STRINGIFY_VALUE(PONY_ENGINE_APPLICATION_ROOT_PATH)).lexically_normal()),
@@ -678,9 +679,19 @@ namespace PonyEngine::Application
 		}, bufferControlAllocator);
 	}
 
-	std::span<const std::string_view> App::ThreadRoles() const noexcept
+	std::size_t App::ThreadRoleCount() const noexcept
 	{
-		return threadRoles;
+		return process->ThreadRoleCount();
+	}
+
+	std::string_view App::ThreadRole(const std::size_t index) const noexcept
+	{
+		return process->ThreadRole(index);
+	}
+
+	std::optional<std::size_t> App::FindThreadRole(const std::string_view role) const noexcept
+	{
+		return process->FindThreadRole(role);
 	}
 
 	std::thread App::CreateThread(std::move_only_function<void()> func, ThreadParams params)
@@ -936,11 +947,7 @@ namespace PonyEngine::Application
 				localDataDirectory.string(), userDataDirectory.string(), tempDataDirectory.string());
 			PONY_LOG(logService, Log::LogType::Info, "Working directory: '{}'.", std::filesystem::current_path().string());
 
-			PONY_LOG(logService, Log::LogType::Info, "Thread roles:");
-			for (const std::string_view threadRole : threadRoles)
-			{
-				PONY_LOG(logService, Log::LogType::Info, "Role: '{}'; {}.", threadRole, process->GetThreadRoleLog(threadRole));
-			}
+			process->LogThreadRoles();
 
 			PONY_LOG(logService, Log::LogType::Info, "Engine start time point: '{}'.", startTimePoint.time_since_epoch());
 		}
