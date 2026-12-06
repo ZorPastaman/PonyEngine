@@ -239,8 +239,19 @@ export namespace PonyEngine::Display
 		[[nodiscard("Pure function")]]
 		virtual std::optional<std::size_t> FindCursor(std::string_view cursorId) const noexcept = 0;
 		[[nodiscard("Pure function")]]
-		virtual std::optional<std::size_t> GetCursor() const noexcept = 0;
-		virtual void SetCursor(std::optional<std::size_t> cursorIndex) = 0;
+		virtual std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> GetCursorPosition() const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> GetCursorShape() const noexcept = 0;
+		virtual void SetCursorShape(std::optional<std::size_t> cursorIndex) = 0;
+		[[nodiscard("Pure function")]]
+		virtual bool IsCursorVisible() const noexcept = 0;
+		virtual void SetCursorVisibility(bool visible) = 0;
+		void ShowCursor();
+		void HideCursor();
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::pair<WindowHandle, Math::CornerRect<float>>> GetCursorClipping() const noexcept = 0;
+		virtual void SetCursorClipping(WindowHandle windowHandle, const Math::CornerRect<float>& rect = Math::CornerRect<float>(Math::Vector2<float>::One())) = 0;
+		virtual void UnsetCursorClipping() = 0;
 
 		/// @brief Adds the display observer.
 		/// @param observer Observer.
@@ -258,5 +269,15 @@ namespace PonyEngine::Display
 	bool IDisplayService::IsInWindowedMode(const WindowHandle windowHandle) const noexcept
 	{
 		return !IsInFullscreenMode(windowHandle);
+	}
+
+	void IDisplayService::ShowCursor()
+	{
+		SetCursorVisibility(true);
+	}
+
+	void IDisplayService::HideCursor()
+	{
+		SetCursorVisibility(false);
 	}
 }

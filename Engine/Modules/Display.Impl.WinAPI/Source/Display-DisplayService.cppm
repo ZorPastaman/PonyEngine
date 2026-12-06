@@ -133,8 +133,17 @@ export namespace PonyEngine::Display
 		[[nodiscard("Pure function")]]
 		virtual std::optional<std::size_t> FindCursor(std::string_view cursorId) const noexcept override;
 		[[nodiscard("Pure function")]]
-		virtual std::optional<std::size_t> GetCursor() const noexcept override;
-		virtual void SetCursor(std::optional<std::size_t> cursorIndex) override;
+		virtual std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> GetCursorPosition() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> GetCursorShape() const noexcept override;
+		virtual void SetCursorShape(std::optional<std::size_t> cursorIndex) override;
+		[[nodiscard("Pure function")]]
+		virtual bool IsCursorVisible() const noexcept override;
+		virtual void SetCursorVisibility(bool visible) override;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::pair<WindowHandle, Math::CornerRect<float>>> GetCursorClipping() const noexcept override;
+		virtual void SetCursorClipping(WindowHandle windowHandle, const Math::CornerRect<float>& rect) override;
+		virtual void UnsetCursorClipping() override;
 
 		virtual void AddObserver(IDisplayObserver& observer) override;
 		virtual void RemoveObserver(IDisplayObserver& observer) override;
@@ -211,6 +220,7 @@ export namespace PonyEngine::Display
 		static constexpr std::array<std::uint32_t, Cursors.size()> GetCustomCursorHashes() noexcept;
 		void LoadCustomCursors();
 		void UpdateCursor() const noexcept;
+		void UpdateCursorClipping() const noexcept;
 
 		void UpdateDisplays() noexcept;
 		[[nodiscard("Pure function")]]
@@ -299,6 +309,8 @@ export namespace PonyEngine::Display
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveDestroy(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
 		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveActivateApplication(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveActivate(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveSetFocus(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
@@ -309,6 +321,8 @@ export namespace PonyEngine::Display
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveGetMinMaxInfo(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveMove(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveSize(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveDPIChanged(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
@@ -317,13 +331,15 @@ export namespace PonyEngine::Display
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObservePaint(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 		[[nodiscard("Must be returned to system")]]
-		LRESULT ObserveCursor(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		LRESULT ObserveSetCursor(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveNonClientLeftMouseButtonDown(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 
 		[[nodiscard("Must be returned to system")]]
 		static BOOL CALLBACK MonitorProc(HMONITOR monitor, HDC hdc, LPRECT rect, LPARAM userData) noexcept;
 
 		static constexpr auto MinWindowSize = Math::Vector2<std::uint32_t>::Zero();
-		static constexpr auto MaxWindowSize = Math::Vector2<std::uint32_t>(std::numeric_limits<int>::max());
+		static constexpr auto MaxWindowSize = Math::Vector2<std::uint32_t>(std::numeric_limits<WORD>::max());
 
 		static constexpr DWORD FullscreenStyle = WS_POPUP;
 		static constexpr DWORD WindowedStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
@@ -346,6 +362,8 @@ export namespace PonyEngine::Display
 
 		HCURSOR defaultCursor;
 		std::optional<std::size_t> currentCursor;
+		bool isCursorVisible;
+		std::optional<std::pair<HWND, Math::CornerRect<float>>> cursorClipping;
 
 		std::vector<WindowHandleVersion> windowHandleVersions; ///< Window handle versions.
 		std::vector<WindowHandleID> deadWindowHandleIds; ///< Window handle IDs.
@@ -363,7 +381,8 @@ namespace PonyEngine::Display
 		logService{this->application->FindInterface<Log::ILogService>()},
 		serviceModule{FileSystem::GetModule()},
 		applicationModule{GetModuleHandleA(nullptr)},
-		defaultCursor(GetCursor(PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_CURSOR_SHAPE)))
+		defaultCursor(GetCursor(PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_CURSOR_SHAPE))),
+		isCursorVisible{true}
 	{
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
@@ -989,13 +1008,55 @@ namespace PonyEngine::Display
 		return index < cursorContainer.Size() && cursorId == cursorContainer.CursorID(index) ? index : std::optional<std::size_t>();
 	}
 
-	std::optional<std::size_t> DisplayService::GetCursor() const noexcept
+	std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> DisplayService::GetCursorPosition() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		POINT cursorPoint;
+		if (!GetCursorPos(&cursorPoint)) [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Error, "Failed to get cursor position. Error code: '0x{:X}'.", GetLastError());
+			return std::nullopt;
+		}
+
+		const HWND windowUnderCursor = WindowFromPoint(cursorPoint);
+		if (!windowUnderCursor)
+		{
+			return std::nullopt;
+		}
+		const std::size_t windowIndex = windowContainer.IndexOf(windowUnderCursor);
+		if (windowIndex >= windowContainer.Size())
+		{
+			return std::nullopt;
+		}
+
+		try
+		{
+			const RECT windowClientRect = GetWindowClientRect(windowUnderCursor);
+			if (PtInRect(&windowClientRect, cursorPoint))
+			{
+				const WindowHandle windowHandle = GetWindowHandle(windowContainer.Handle(windowIndex));
+				const auto cursorPosition = Math::Vector2<std::uint32_t>(
+					static_cast<std::uint32_t>(cursorPoint.x - windowClientRect.left),
+					static_cast<std::uint32_t>(cursorPoint.y - windowClientRect.top));
+				return std::pair(windowHandle, cursorPosition);
+			}
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On getting cursor position.");
+		}
+
+		return std::nullopt;
+	}
+
+	std::optional<std::size_t> DisplayService::GetCursorShape() const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 		return currentCursor;
 	}
 
-	void DisplayService::SetCursor(const std::optional<std::size_t> cursorIndex)
+	void DisplayService::SetCursorShape(const std::optional<std::size_t> cursorIndex)
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 
@@ -1036,6 +1097,62 @@ namespace PonyEngine::Display
 		{
 			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On updating cursor shape.");
 		}
+	}
+
+	bool DisplayService::IsCursorVisible() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return isCursorVisible;
+	}
+
+	void DisplayService::SetCursorVisibility(const bool visible)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		if (isCursorVisible == visible)
+		{
+			return;
+		}
+
+		isCursorVisible = visible;
+		::ShowCursor(isCursorVisible);
+	}
+
+	std::optional<std::pair<WindowHandle, Math::CornerRect<float>>> DisplayService::GetCursorClipping() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		if (cursorClipping)
+		{
+			const WindowHandle windowHandle = GetWindowHandle(windowContainer.Handle(windowContainer.IndexOf(cursorClipping->first)));
+			const Math::CornerRect<float>& rect = cursorClipping->second;
+			return std::pair(windowHandle, rect);
+		}
+
+		return std::nullopt;
+	}
+
+	void DisplayService::SetCursorClipping(const WindowHandle windowHandle, const Math::CornerRect<float>& rect)
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
+
+		if (rect.Position().X() < 0.f || rect.Position().X() > 1.f || rect.Size().X() < 0.f || rect.Size().X() > 1.f || rect.Position().X() + rect.Size().X() > 1.f ||
+			rect.Position().Y() < 0.f || rect.Position().Y() > 1.f || rect.Size().Y() < 0.f || rect.Size().Y() > 1.f || rect.Position().Y() + rect.Size().Y() > 1.f) [[unlikely]]
+		{
+			throw std::invalid_argument("Invalid clipping rect");
+		}
+
+		cursorClipping = std::pair(windowContainer.NativeHandle(windowContainer.IndexOf(windowHandle.id)), rect);
+		UpdateCursorClipping();
+	}
+
+	void DisplayService::UnsetCursorClipping()
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+
+		cursorClipping = std::nullopt;
+		UpdateCursorClipping();
 	}
 
 	std::optional<struct CursorSupport> DisplayService::CursorSupport() const noexcept
@@ -1270,9 +1387,46 @@ namespace PonyEngine::Display
 	void DisplayService::UpdateCursor() const noexcept
 	{
 		const HCURSOR cursor = currentCursor ? cursorContainer.Cursor(*currentCursor) : defaultCursor;
-		if (!::SetCursor(cursor))
+		if (!SetCursor(cursor))
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to update cursor shape.");
+		}
+	}
+
+	void DisplayService::UpdateCursorClipping() const noexcept
+	{
+		try
+		{
+			if (const HWND activeWindow = ::GetActiveWindow())
+			{
+				if (cursorClipping && cursorClipping->first == activeWindow)
+				{
+					const RECT windowClientRect = GetWindowClientRect(cursorClipping->first);
+					const LONG clientWidth = windowClientRect.right - windowClientRect.left;
+					const LONG clientHeight = windowClientRect.bottom - windowClientRect.top;
+					const Math::CornerRect<float>& clipping = cursorClipping->second;
+					RECT clippingRect;
+					clippingRect.left = static_cast<LONG>(clientWidth * clipping.Position().X()) + windowClientRect.left;
+					clippingRect.top = static_cast<LONG>(clientHeight * clipping.Position().Y()) + windowClientRect.top;
+					clippingRect.right = static_cast<LONG>(clientWidth * clipping.Size().X()) + clippingRect.left;
+					clippingRect.bottom = static_cast<LONG>(clientHeight * clipping.Size().Y()) + clippingRect.top;
+					if (!ClipCursor(&clippingRect)) [[unlikely]]
+					{
+						PONY_LOG(logService, Log::LogType::Error, "Failed to set cursor clipping. Error code: '0x{:X}'.", GetLastError());
+					}
+				}
+				else
+				{
+					if (!ClipCursor(nullptr)) [[unlikely]]
+					{
+						PONY_LOG(logService, Log::LogType::Error, "Failed to remove cursor clipping. Error code: '0x{:X}'.", GetLastError());
+					}
+				}
+			}
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On updating cursor clipping.");
 		}
 	}
 
@@ -2165,6 +2319,8 @@ namespace PonyEngine::Display
 			{
 			case WM_DESTROY: [[unlikely]]
 				return displayService->ObserveDestroy(hwnd, wParam, lParam);
+			case WM_ACTIVATEAPP:
+				return displayService->ObserveActivateApplication(hwnd, wParam, lParam);
 			case WM_ACTIVATE:
 				return displayService->ObserveActivate(hwnd, wParam, lParam);
 			case WM_SETFOCUS:
@@ -2173,6 +2329,8 @@ namespace PonyEngine::Display
 				return displayService->ObserveKillFocus(hwnd, wParam, lParam);
 			case WM_GETMINMAXINFO:
 				return displayService->ObserveGetMinMaxInfo(hwnd, wParam, lParam);
+			case WM_MOVE:
+				return displayService->ObserveMove(hwnd, wParam, lParam);
 			case WM_SIZE:
 				return displayService->ObserveSize(hwnd, wParam, lParam);
 			case WM_DPICHANGED:
@@ -2182,7 +2340,9 @@ namespace PonyEngine::Display
 			case WM_PAINT:
 				return displayService->ObservePaint(hwnd, wParam, lParam);
 			case WM_SETCURSOR:
-				return displayService->ObserveCursor(hwnd, wParam, lParam);
+				return displayService->ObserveSetCursor(hwnd, wParam, lParam);
+			case WM_NCLBUTTONDOWN:
+				return displayService->ObserveNonClientLeftMouseButtonDown(hwnd, wParam, lParam);
 			default:
 				break;
 			}
@@ -2247,11 +2407,35 @@ namespace PonyEngine::Display
 			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window destroyed. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
 		}
 
+		if (cursorClipping && cursorClipping->first == hwnd)
+		{
+			cursorClipping = std::nullopt;
+			UpdateCursorClipping();
+		}
+
+		return 0;
+	}
+
+	LRESULT DisplayService::ObserveActivateApplication(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	{
+		if (!wParam)
+		{
+			if (!ClipCursor(nullptr)) [[unlikely]]
+			{
+				PONY_LOG(logService, Log::LogType::Error, "Failed to remove cursor clipping on application deactivation. Error code: '0x{:X}'.", GetLastError());
+			}
+		}
+
 		return 0;
 	}
 
 	LRESULT DisplayService::ObserveActivate(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
 	{
+		if (cursorClipping && cursorClipping->first == hwnd)
+		{
+			UpdateCursorClipping();
+		}
+
 		if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
 		{
 			const WindowHandle handle = GetWindowHandle(windowContainer.Handle(index));
@@ -2330,8 +2514,23 @@ namespace PonyEngine::Display
 		return 0;
 	}
 
+	LRESULT DisplayService::ObserveMove(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	{
+		if (cursorClipping && cursorClipping->first == hwnd)
+		{
+			UpdateCursorClipping();
+		}
+
+		return 0;
+	}
+
 	LRESULT DisplayService::ObserveSize(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
 	{
+		if (cursorClipping && cursorClipping->first == hwnd)
+		{
+			UpdateCursorClipping();
+		}
+
 		if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
 		{
 			const WindowHandle handle = GetWindowHandle(windowContainer.Handle(index));
@@ -2384,7 +2583,7 @@ namespace PonyEngine::Display
 		return 0;
 	}
 
-	LRESULT DisplayService::ObserveCursor(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	LRESULT DisplayService::ObserveSetCursor(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
 	{
 		if (LOWORD(lParam) == HTCLIENT)
 		{
@@ -2393,6 +2592,17 @@ namespace PonyEngine::Display
 		}
 
 		return DefWindowProcW(hwnd, WM_SETCURSOR, wParam, lParam);
+	}
+
+	LRESULT DisplayService::ObserveNonClientLeftMouseButtonDown(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	{
+		if (cursorClipping && cursorClipping->first == hwnd)
+		{
+			SetActiveWindow(hwnd);
+			return 0;
+		}
+
+		return DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
 	}
 
 	BOOL DisplayService::MonitorProc(const HMONITOR monitor, const HDC hdc, const LPRECT rect, const LPARAM userData) noexcept
