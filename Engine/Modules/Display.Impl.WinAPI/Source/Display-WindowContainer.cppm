@@ -21,6 +21,7 @@ import PonyEngine.Display;
 import PonyEngine.Utility;
 
 import :WindowState;
+import :WindowStatus;
 
 export namespace PonyEngine::Display
 {
@@ -52,6 +53,10 @@ export namespace PonyEngine::Display
 		WindowState& State(std::size_t index) noexcept;
 		[[nodiscard("Pure function")]]
 		const WindowState& State(std::size_t index) const noexcept;
+		[[nodiscard("Pure function")]]
+		WindowStatus& Status(std::size_t index) noexcept;
+		[[nodiscard("Pure function")]]
+		const WindowStatus& Status(std::size_t index) const noexcept;
 
 		void Add(WindowHandleID handleId, HWND nativeHandle, const WindowState& state);
 		void Remove(std::size_t index) noexcept;
@@ -64,6 +69,7 @@ export namespace PonyEngine::Display
 		std::vector<WindowHandleID> handleIds;
 		std::vector<HWND> nativeHandles;
 		std::vector<WindowState> states;
+		std::vector<WindowStatus> statuses;
 	};
 }
 
@@ -104,6 +110,16 @@ namespace PonyEngine::Display
 		return states[index];
 	}
 
+	WindowStatus& WindowContainer::Status(const std::size_t index) noexcept
+	{
+		return statuses[index];
+	}
+
+	const WindowStatus& WindowContainer::Status(const std::size_t index) const noexcept
+	{
+		return statuses[index];
+	}
+
 	void WindowContainer::Add(const WindowHandleID handleId, const HWND nativeHandle, const WindowState& state)
 	{
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
@@ -113,6 +129,8 @@ namespace PonyEngine::Display
 		nativeHandles.push_back(nativeHandle);
 		const auto nativeHandlesScopeGuard = Utility::ScopeGuard([&]() noexcept { nativeHandles.pop_back(); }, scopeGuardFlag);
 		states.push_back(state);
+		const auto statesScopeGuard = Utility::ScopeGuard([&]() noexcept { states.pop_back(); }, scopeGuardFlag);
+		statuses.push_back(WindowStatus{});
 
 		scopeGuardFlag.Release();
 	}
@@ -122,6 +140,7 @@ namespace PonyEngine::Display
 		handleIds.erase(handleIds.cbegin() + index);
 		nativeHandles.erase(nativeHandles.cbegin() + index);
 		states.erase(states.cbegin() + index);
+		statuses.erase(statuses.cbegin() + index);
 	}
 
 	void WindowContainer::Clear() noexcept
@@ -129,5 +148,6 @@ namespace PonyEngine::Display
 		handleIds.clear();
 		nativeHandles.clear();
 		states.clear();
+		statuses.clear();
 	}
 }

@@ -31,6 +31,7 @@ target_sources(PonyEngine.Display.Impl PRIVATE FILE_SET CXX_MODULES FILES BASE_D
 	"Source/Display-WindowIconContainer.cppm"
 	"Source/Display-WindowIconSet.cppm"
 	"Source/Display-WindowState.cppm"
+	"Source/Display-WindowStatus.cppm"
 )
 pony_add_winapi_manifest("Manifests/DPIAwareness.manifest")
 

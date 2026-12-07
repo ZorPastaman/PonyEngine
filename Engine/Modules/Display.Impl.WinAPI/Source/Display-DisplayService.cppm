@@ -43,6 +43,7 @@ import :WindowIconContainer;
 import :WindowIconList;
 import :WindowIconSet;
 import :WindowState;
+import :WindowStatus;
 
 export namespace PonyEngine::Display
 {
@@ -270,6 +271,8 @@ export namespace PonyEngine::Display
 		void ObserveWindowResized(WindowHandle windowHandle, const Math::Vector2<std::uint32_t>& size, bool minimized) const noexcept;
 		void ObserveWindowDPIChanged(WindowHandle windowHandle, std::uint32_t dpi) const noexcept;
 
+		void ObserveCharacterInput(WindowHandle windowHandle, std::string_view character) const noexcept;
+
 		[[nodiscard("Pure function")]]
 		static std::size_t IndexOfSource(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept;
 		[[nodiscard("Pure function")]]
@@ -334,6 +337,8 @@ export namespace PonyEngine::Display
 		LRESULT ObserveSetCursor(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveNonClientLeftMouseButtonDown(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveChar(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
 
 		[[nodiscard("Must be returned to system")]]
 		static BOOL CALLBACK MonitorProc(HMONITOR monitor, HDC hdc, LPRECT rect, LPARAM userData) noexcept;
@@ -371,6 +376,7 @@ export namespace PonyEngine::Display
 		std::vector<IDisplayObserver*> observers;
 
 		mutable std::string textBuffer;
+		mutable std::wstring wideTextBuffer;
 	};
 }
 
@@ -432,9 +438,9 @@ namespace PonyEngine::Display
 		PONY_LOG(logService, Log::LogType::Info, "Creating display message window done. Handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(messageWindow));
 
 		PONY_LOG(logService, Log::LogType::Info, "Registering display window class...");
-		const auto windowClassDesc = WNDCLASSEXA
+		const auto windowClassDesc = WNDCLASSEXW
 		{
-			.cbSize = sizeof(WNDCLASSEXA),
+			.cbSize = sizeof(WNDCLASSEXW),
 			.style = 0u,
 			.lpfnWndProc = &WindowProc,
 			.cbClsExtra = 0,
@@ -444,10 +450,10 @@ namespace PonyEngine::Display
 			.hCursor = nullptr,
 			.hbrBackground = nullptr,
 			.lpszMenuName = nullptr,
-			.lpszClassName = "PonyEngineWindow",
+			.lpszClassName = L"PonyEngineWindow",
 			.hIconSm = GetIcon(PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_WINDOW_SMALL_ICON))
 		};
-		windowClass = RegisterClassExA(&windowClassDesc);
+		windowClass = RegisterClassExW(&windowClassDesc);
 		if (!windowClass) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to register window class: ErrorCode = '0x{:X}'", GetLastError()));
@@ -484,7 +490,7 @@ namespace PonyEngine::Display
 		}
 
 		PONY_LOG(logService, Log::LogType::Info, "Unregistering display window class... Handle: '0x{:X}'.", windowClass);
-		if (!UnregisterClassA(reinterpret_cast<LPCSTR>(windowClass), serviceModule)) [[unlikely]]
+		if (!UnregisterClassW(reinterpret_cast<LPCWSTR>(windowClass), serviceModule)) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to unregister window class. Error code: '0x{:X}'.", GetLastError());
 		}
@@ -498,7 +504,7 @@ namespace PonyEngine::Display
 		PONY_LOG(logService, Log::LogType::Info, "Destroying display message window done.");
 
 		PONY_LOG(logService, Log::LogType::Info, "Unregistering display message window class... Handle: '0x{:X}'.", messageClass);
-		if (!UnregisterClassA(reinterpret_cast<LPCSTR>(messageClass), serviceModule)) [[unlikely]]
+		if (!UnregisterClassA(MAKEINTATOM(messageClass), serviceModule)) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to unregister message class. Error code: '0x{:X}'.", GetLastError());
 		}
@@ -646,7 +652,11 @@ namespace PonyEngine::Display
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 
-		textBuffer = params.title ? *params.title : application->ProjectTitle();
+		const std::string_view title = params.title ? *params.title : application->ProjectTitle();
+		const std::size_t wideLength = Text::GetWideStringSize(title);
+		wideTextBuffer.resize(wideLength);
+		const std::size_t actualWideLength = Text::ConvertToWideString(title, wideTextBuffer);
+		wideTextBuffer.resize(actualWideLength);
 
 		if (params.iconIndex && *params.iconIndex >= windowIconContainer.Size()) [[unlikely]]
 		{
@@ -658,7 +668,7 @@ namespace PonyEngine::Display
 		const WindowHandle handle = CreateWindowHandle();
 		const auto handleScopeGuard = Utility::ScopeGuard([&]() noexcept { KillWindowHandle(handle); }, scopeGuardFlag);
 		auto createParam = WindowCreateParam{.displayService = this, .windowHandle = handle, .params = &params};
-		const HWND window = CreateWindowExA(WindowStyleEx, MAKEINTATOM(windowClass), textBuffer.c_str(), WindowedStyle,
+		const HWND window = CreateWindowExW(WindowStyleEx, reinterpret_cast<LPCWSTR>(windowClass), wideTextBuffer.c_str(), WindowedStyle,
 			CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, HWND_DESKTOP, nullptr, serviceModule, &createParam);
 		if (!window) [[unlikely]]
 		{
@@ -2109,6 +2119,21 @@ namespace PonyEngine::Display
 		}
 	}
 
+	void DisplayService::ObserveCharacterInput(const WindowHandle windowHandle, const std::string_view character) const noexcept
+	{
+		for (IDisplayObserver* const observer : observers)
+		{
+			try
+			{
+				observer->OnCharacterInput(windowHandle, character);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on character input.", typeid(*observer).name());
+			}
+		}
+	}
+
 	std::size_t DisplayService::IndexOfSource(const std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept
 	{
 		for (std::size_t i = 0uz; i < paths.size(); ++i)
@@ -2343,12 +2368,14 @@ namespace PonyEngine::Display
 				return displayService->ObserveSetCursor(hwnd, wParam, lParam);
 			case WM_NCLBUTTONDOWN:
 				return displayService->ObserveNonClientLeftMouseButtonDown(hwnd, wParam, lParam);
+			case WM_CHAR:
+				return displayService->ObserveChar(hwnd, wParam, lParam);
 			default:
 				break;
 			}
 		}
 
-		return DefWindowProcA(hwnd, msg, wParam, lParam);
+		return DefWindowProcW(hwnd, msg, wParam, lParam);
 	}
 
 	LRESULT DisplayService::ObserveCreate(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) noexcept
@@ -2602,7 +2629,48 @@ namespace PonyEngine::Display
 			return 0;
 		}
 
-		return DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+		return DefWindowProcW(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+	}
+
+	LRESULT DisplayService::ObserveChar(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) noexcept
+	{
+		if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
+		{
+			WindowStatus& status = windowContainer.Status(index);
+
+			if (const wchar_t symbol = static_cast<wchar_t>(wParam); IS_HIGH_SURROGATE(symbol))
+			{
+				status.highSurrogateInput = symbol;
+			}
+			else
+			{
+				try
+				{
+					std::array<wchar_t, 2> input;
+					input[0] = status.highSurrogateInput;
+					status.highSurrogateInput = L'\0';
+					const bool isSurrogatePair = IS_SURROGATE_PAIR(input[0], symbol);
+					input[isSurrogatePair] = symbol;
+
+					std::array<char, 4> processedInput;
+					const auto inputView = std::wstring_view(input.data(), isSurrogatePair + 1uz);
+					const std::size_t length = Text::ConvertToString(inputView, processedInput);
+					const WindowHandle windowHandle = GetWindowHandle(windowContainer.Handle(index));
+					const auto processedInputView = std::string_view(processedInput.data(), length);
+					ObserveCharacterInput(windowHandle, processedInputView);
+				}
+				catch (...)
+				{
+					PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On processing Char.");
+				}
+			}
+		}
+		else [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window processed on Char. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
+		}
+
+		return 0;
 	}
 
 	BOOL DisplayService::MonitorProc(const HMONITOR monitor, const HDC hdc, const LPRECT rect, const LPARAM userData) noexcept
