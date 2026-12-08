@@ -26,7 +26,8 @@ export namespace PonyEngine::Display
 		Title = 1 << 0, ///< Do windows support titles?
 		Icon = 1 << 1, ///< Do windows support icons?
 		QuitOnDestroy = 1 << 2, ///< Can windows submit a quit request on their destruction?
-		All = (1 << 3) - 1
+		Input = 1 << 3,
+		All = (1 << 4) - 1
 	};
 
 	/// @brief Fullscreen window features.
@@ -78,11 +79,12 @@ export namespace PonyEngine::Display
 namespace PonyEngine::Display
 {
 	/// @brief Common window feature names.
-	constexpr std::array<std::string_view, 3> CommonWindowFeatureNames
+	constexpr std::array<std::string_view, 4> CommonWindowFeatureNames
 	{
 		"Title",
 		"Icon",
-		"QuitOnDestroy"
+		"QuitOnDestroy",
+		"Input"
 	};
 
 	/// @brief Fullscreen window feature names.

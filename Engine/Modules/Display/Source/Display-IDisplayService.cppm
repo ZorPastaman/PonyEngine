@@ -21,6 +21,9 @@ import :CursorSupport;
 import :DisplayHandle;
 import :DisplayInfo;
 import :IDisplayObserver;
+import :KeyCode;
+import :KeyModifier;
+import :ToggleKey;
 import :SurfaceHandle;
 import :WindowHandle;
 import :WindowParams;
@@ -252,6 +255,17 @@ export namespace PonyEngine::Display
 		virtual std::optional<std::pair<WindowHandle, Math::CornerRect<float>>> GetCursorClipping() const noexcept = 0;
 		virtual void SetCursorClipping(WindowHandle windowHandle, const Math::CornerRect<float>& rect = Math::CornerRect<float>(Math::Vector2<float>::One())) = 0;
 		virtual void UnsetCursorClipping() = 0;
+
+		[[nodiscard("Pure function")]]
+		virtual bool IsKeyPressed(KeyCode keyCode) const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual bool GetModifierState(KeyModifier modifier) const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual KeyModifierMask GetModifierState() const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual bool GetToggleState(ToggleKey toggle) const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual ToggleKeyMask GetToggleState() const noexcept = 0;
 
 		/// @brief Adds the display observer.
 		/// @param observer Observer.

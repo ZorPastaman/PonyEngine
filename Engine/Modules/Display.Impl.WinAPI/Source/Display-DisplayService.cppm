@@ -146,6 +146,17 @@ export namespace PonyEngine::Display
 		virtual void SetCursorClipping(WindowHandle windowHandle, const Math::CornerRect<float>& rect) override;
 		virtual void UnsetCursorClipping() override;
 
+		[[nodiscard("Pure function")]] 
+		virtual bool IsKeyPressed(KeyCode keyCode) const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual bool GetModifierState(KeyModifier modifier) const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual KeyModifierMask GetModifierState() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual bool GetToggleState(ToggleKey toggle) const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual ToggleKeyMask GetToggleState() const noexcept override;
+
 		virtual void AddObserver(IDisplayObserver& observer) override;
 		virtual void RemoveObserver(IDisplayObserver& observer) override;
 
@@ -260,6 +271,15 @@ export namespace PonyEngine::Display
 
 		static void SetWindowRectAndStyle(HWND windowHandle, const Math::CornerRect<int>& clientRect, DWORD style, DWORD styleEx, bool fixPosition);
 
+		[[nodiscard("Pure function")]]
+		static SHORT GetKeyState(KeyCode keyCode) noexcept;
+		[[nodiscard("Pure function")]]
+		static KeyModifierMask GetCurrentModifierMask() noexcept;
+		[[nodiscard("Pure function")]]
+		static ToggleKeyMask GetCurrentToggleMask() noexcept;
+		[[nodiscard("Pure function")]]
+		static std::optional<KeyCode> ToEngineKeyCode(WPARAM keyCode) noexcept;
+
 		void ObserveDisplayAdded(DisplayHandle displayHandle) const noexcept;
 		void ObserveDisplayConnectionChanged(DisplayHandle displayHandle, bool isConnected) const noexcept;
 		void ObserveDisplayInfoChanged(DisplayHandle displayHandle) const noexcept;
@@ -271,6 +291,7 @@ export namespace PonyEngine::Display
 		void ObserveWindowResized(WindowHandle windowHandle, const Math::Vector2<std::uint32_t>& size, bool minimized) const noexcept;
 		void ObserveWindowDPIChanged(WindowHandle windowHandle, std::uint32_t dpi) const noexcept;
 
+		void ObserveKeyInput(WindowHandle windowHandle, KeyInput keyInput) const noexcept;
 		void ObserveCharacterInput(WindowHandle windowHandle, std::string_view character) const noexcept;
 
 		[[nodiscard("Pure function")]]
@@ -337,6 +358,8 @@ export namespace PonyEngine::Display
 		LRESULT ObserveSetCursor(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveNonClientLeftMouseButtonDown(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveKey(HWND hwnd, WPARAM wParam, LPARAM lParam, bool down) const noexcept;
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveChar(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
 
@@ -1165,6 +1188,36 @@ namespace PonyEngine::Display
 		UpdateCursorClipping();
 	}
 
+	bool DisplayService::IsKeyPressed(const KeyCode keyCode) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return HIBYTE(GetKeyState(keyCode));
+	}
+
+	bool DisplayService::GetModifierState(const KeyModifier modifier) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return HIBYTE(GetKeyState(ToKeyCode(modifier)));
+	}
+
+	KeyModifierMask DisplayService::GetModifierState() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return GetCurrentModifierMask();
+	}
+
+	bool DisplayService::GetToggleState(const ToggleKey toggle) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return LOBYTE(GetKeyState(ToKeyCode(toggle)));
+	}
+
+	ToggleKeyMask DisplayService::GetToggleState() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return GetCurrentToggleMask();
+	}
+
 	std::optional<struct CursorSupport> DisplayService::CursorSupport() const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
@@ -1984,6 +2037,373 @@ namespace PonyEngine::Display
 		}
 	}
 
+	SHORT DisplayService::GetKeyState(const KeyCode keyCode) noexcept
+	{
+		switch (keyCode)
+		{
+		case KeyCode::A:
+		case KeyCode::B:
+		case KeyCode::C:
+		case KeyCode::D:
+		case KeyCode::E:
+		case KeyCode::F:
+		case KeyCode::G:
+		case KeyCode::H:
+		case KeyCode::I:
+		case KeyCode::J:
+		case KeyCode::K:
+		case KeyCode::L:
+		case KeyCode::M:
+		case KeyCode::N:
+		case KeyCode::O:
+		case KeyCode::P:
+		case KeyCode::Q:
+		case KeyCode::R:
+		case KeyCode::S:
+		case KeyCode::T:
+		case KeyCode::U:
+		case KeyCode::V:
+		case KeyCode::W:
+		case KeyCode::X:
+		case KeyCode::Y:
+		case KeyCode::Z:
+			return ::GetKeyState(int{'A'} + (static_cast<int>(keyCode) - static_cast<int>(KeyCode::A)));
+		case KeyCode::Number0:
+		case KeyCode::Number1:
+		case KeyCode::Number2:
+		case KeyCode::Number3:
+		case KeyCode::Number4:
+		case KeyCode::Number5:
+		case KeyCode::Number6:
+		case KeyCode::Number7:
+		case KeyCode::Number8:
+		case KeyCode::Number9:
+			return ::GetKeyState(int{'0'} + (static_cast<int>(keyCode) - static_cast<int>(KeyCode::Number0)));
+		case KeyCode::Enter:
+			return ::GetKeyState(VK_RETURN);
+		case KeyCode::Escape:
+			return ::GetKeyState(VK_ESCAPE);
+		case KeyCode::Backspace:
+			return ::GetKeyState(VK_BACK);
+		case KeyCode::Tab:
+			return ::GetKeyState(VK_TAB);
+		case KeyCode::Space:
+			return ::GetKeyState(VK_SPACE);
+		case KeyCode::Dash:
+			return ::GetKeyState(VK_OEM_MINUS);
+		case KeyCode::Equals:
+			return ::GetKeyState(VK_OEM_PLUS);
+		case KeyCode::LeftBrace:
+			return ::GetKeyState(VK_OEM_4);
+		case KeyCode::RightBrace:
+			return ::GetKeyState(VK_OEM_6);
+		case KeyCode::Backslash:
+			return ::GetKeyState(VK_OEM_5);
+		case KeyCode::Colon:
+			return ::GetKeyState(VK_OEM_1);
+		case KeyCode::Apostrophe:
+			return ::GetKeyState(VK_OEM_7);
+		case KeyCode::Tilde:
+			return ::GetKeyState(VK_OEM_3);
+		case KeyCode::Comma:
+			return ::GetKeyState(VK_OEM_COMMA);
+		case KeyCode::Period:
+			return ::GetKeyState(VK_OEM_PERIOD);
+		case KeyCode::Slash:
+			return ::GetKeyState(VK_OEM_2);
+		case KeyCode::Pipe:
+			return ::GetKeyState(VK_OEM_102);
+		case KeyCode::F1:
+		case KeyCode::F2:
+		case KeyCode::F3:
+		case KeyCode::F4:
+		case KeyCode::F5:
+		case KeyCode::F6:
+		case KeyCode::F7:
+		case KeyCode::F8:
+		case KeyCode::F9:
+		case KeyCode::F10:
+		case KeyCode::F11:
+		case KeyCode::F12:
+		case KeyCode::F13:
+		case KeyCode::F14:
+		case KeyCode::F15:
+		case KeyCode::F16:
+		case KeyCode::F17:
+		case KeyCode::F18:
+		case KeyCode::F19:
+		case KeyCode::F20:
+		case KeyCode::F21:
+		case KeyCode::F22:
+		case KeyCode::F23:
+		case KeyCode::F24:
+			return ::GetKeyState(VK_F1 + (static_cast<int>(keyCode) - static_cast<int>(KeyCode::F1)));
+		case KeyCode::Insert:
+			return ::GetKeyState(VK_INSERT);
+		case KeyCode::Delete:
+			return ::GetKeyState(VK_DELETE);
+		case KeyCode::Home:
+			return ::GetKeyState(VK_HOME);
+		case KeyCode::End:
+			return ::GetKeyState(VK_END);
+		case KeyCode::PageUp:
+			return ::GetKeyState(VK_PRIOR);
+		case KeyCode::PageDown:
+			return ::GetKeyState(VK_NEXT);
+		case KeyCode::Ctrl:
+			return ::GetKeyState(VK_CONTROL);
+		case KeyCode::Alt:
+			return ::GetKeyState(VK_MENU);
+		case KeyCode::Shift:
+			return ::GetKeyState(VK_SHIFT);
+		case KeyCode::CapsLock:
+			return ::GetKeyState(VK_CAPITAL);
+		case KeyCode::ScrollLock:
+			return ::GetKeyState(VK_SCROLL);
+		case KeyCode::NumLock:
+			return ::GetKeyState(VK_NUMLOCK);
+		case KeyCode::ArrowLeft:
+			return ::GetKeyState(VK_LEFT);
+		case KeyCode::ArrowRight:
+			return ::GetKeyState(VK_RIGHT);
+		case KeyCode::ArrowDown:
+			return ::GetKeyState(VK_DOWN);
+		case KeyCode::ArrowUp:
+			return ::GetKeyState(VK_UP);
+		case KeyCode::Divide:
+			return ::GetKeyState(VK_DIVIDE);
+		case KeyCode::Multiply:
+			return ::GetKeyState(VK_MULTIPLY);
+		case KeyCode::Subtract:
+			return ::GetKeyState(VK_SUBTRACT);
+		case KeyCode::Add:
+			return ::GetKeyState(VK_ADD);
+		case KeyCode::Numpad0:
+		case KeyCode::Numpad1:
+		case KeyCode::Numpad2:
+		case KeyCode::Numpad3:
+		case KeyCode::Numpad4:
+		case KeyCode::Numpad5:
+		case KeyCode::Numpad6:
+		case KeyCode::Numpad7:
+		case KeyCode::Numpad8:
+		case KeyCode::Numpad9:
+			return ::GetKeyState(VK_NUMPAD0 + (static_cast<int>(keyCode) - static_cast<int>(KeyCode::Numpad0)));
+		case KeyCode::Decimal:
+			return ::GetKeyState(VK_DECIMAL);
+		case KeyCode::Separator:
+			return ::GetKeyState(VK_SEPARATOR);
+		case KeyCode::Clear:
+			return ::GetKeyState(VK_CLEAR);
+		case KeyCode::Print:
+			return ::GetKeyState(VK_SNAPSHOT);
+		case KeyCode::Pause:
+			return ::GetKeyState(VK_PAUSE);
+		case KeyCode::Break:
+			return ::GetKeyState(VK_CANCEL);
+		default: [[unlikely]]
+			assert(false && "Invalid key code.");
+			return 0;
+		}
+	}
+
+	KeyModifierMask DisplayService::GetCurrentModifierMask() noexcept
+	{
+		constexpr std::underlying_type_t<KeyModifierMask> modifierCount = std::countr_one(std::to_underlying(KeyModifierMask::All));
+
+		auto modifiers = KeyModifierMask::None;
+		for (std::underlying_type_t<KeyModifierMask> i = 0u; i < modifierCount; ++i)
+		{
+			const bool modifierState = HIBYTE(GetKeyState(ToKeyCode(static_cast<KeyModifier>(i))));
+			modifiers |= static_cast<KeyModifierMask>(static_cast<std::underlying_type_t<KeyModifierMask>>(modifierState) << i);
+		}
+
+		return modifiers;
+	}
+
+	ToggleKeyMask DisplayService::GetCurrentToggleMask() noexcept
+	{
+		constexpr std::underlying_type_t<ToggleKeyMask> toggleCount = std::countr_one(std::to_underlying(ToggleKeyMask::All));
+
+		auto toggles = ToggleKeyMask::None;
+		for (std::underlying_type_t<ToggleKeyMask> i = 0u; i < toggleCount; ++i)
+		{
+			const bool toggleState = LOBYTE(GetKeyState(ToKeyCode(static_cast<ToggleKey>(i))));
+			toggles |= static_cast<ToggleKeyMask>(static_cast<std::underlying_type_t<ToggleKeyMask>>(toggleState) << i);
+		}
+
+		return toggles;
+	}
+
+	std::optional<KeyCode> DisplayService::ToEngineKeyCode(const WPARAM keyCode) noexcept
+	{
+		switch (keyCode)
+		{
+		case VK_CANCEL:
+			return KeyCode::Break;
+		case VK_BACK:
+			return KeyCode::Backspace;
+		case VK_TAB:
+			return KeyCode::Tab;
+		case VK_CLEAR:
+			return KeyCode::Clear;
+		case VK_RETURN:
+			return KeyCode::Enter;
+		case VK_SHIFT:
+			return KeyCode::Shift;
+		case VK_CONTROL:
+			return KeyCode::Ctrl;
+		case VK_MENU:
+			return KeyCode::Alt;
+		case VK_PAUSE:
+			return KeyCode::Pause;
+		case VK_CAPITAL:
+			return KeyCode::CapsLock;
+		case VK_ESCAPE:
+			return KeyCode::Escape;
+		case VK_SPACE:
+			return KeyCode::Space;
+		case VK_PRIOR:
+			return KeyCode::PageUp;
+		case VK_NEXT:
+			return KeyCode::PageDown;
+		case VK_END:
+			return KeyCode::End;
+		case VK_HOME:
+			return KeyCode::Home;
+		case VK_LEFT:
+			return KeyCode::ArrowLeft;
+		case VK_UP:
+			return KeyCode::ArrowUp;
+		case VK_RIGHT:
+			return KeyCode::ArrowRight;
+		case VK_DOWN:
+			return KeyCode::ArrowDown;
+		case VK_SNAPSHOT:
+			return KeyCode::Print;
+		case VK_INSERT:
+			return KeyCode::Insert;
+		case VK_DELETE:
+			return KeyCode::Delete;
+		case 0x30:
+		case 0x31:
+		case 0x32:
+		case 0x33:
+		case 0x34:
+		case 0x35:
+		case 0x36:
+		case 0x37:
+		case 0x38:
+		case 0x39:
+			return static_cast<KeyCode>(static_cast<WPARAM>(KeyCode::Number0) + (keyCode - 0x30));
+		case 0x41:
+		case 0x42:
+		case 0x43:
+		case 0x44:
+		case 0x45:
+		case 0x46:
+		case 0x47:
+		case 0x48:
+		case 0x49:
+		case 0x4A:
+		case 0x4B:
+		case 0x4C:
+		case 0x4D:
+		case 0x4E:
+		case 0x4F:
+		case 0x50:
+		case 0x51:
+		case 0x52:
+		case 0x53:
+		case 0x54:
+		case 0x55:
+		case 0x56:
+		case 0x57:
+		case 0x58:
+		case 0x59:
+		case 0x5A:
+			return static_cast<KeyCode>(static_cast<WPARAM>(KeyCode::A) + (keyCode - 0x41));
+		case VK_NUMPAD0:
+		case VK_NUMPAD1:
+		case VK_NUMPAD2:
+		case VK_NUMPAD3:
+		case VK_NUMPAD4:
+		case VK_NUMPAD5:
+		case VK_NUMPAD6:
+		case VK_NUMPAD7:
+		case VK_NUMPAD8:
+		case VK_NUMPAD9:
+			return static_cast<KeyCode>(static_cast<WPARAM>(KeyCode::Numpad0) + (keyCode - VK_NUMPAD0));
+		case VK_MULTIPLY:
+			return KeyCode::Multiply;
+		case VK_ADD:
+			return KeyCode::Add;
+		case VK_SEPARATOR:
+			return KeyCode::Separator;
+		case VK_SUBTRACT:
+			return KeyCode::Subtract;
+		case VK_DECIMAL:
+			return KeyCode::Decimal;
+		case VK_DIVIDE:
+			return KeyCode::Divide;
+		case VK_F1:
+		case VK_F2:
+		case VK_F3:
+		case VK_F4:
+		case VK_F5:
+		case VK_F6:
+		case VK_F7:
+		case VK_F8:
+		case VK_F9:
+		case VK_F10:
+		case VK_F11:
+		case VK_F12:
+		case VK_F13:
+		case VK_F14:
+		case VK_F15:
+		case VK_F16:
+		case VK_F17:
+		case VK_F18:
+		case VK_F19:
+		case VK_F20:
+		case VK_F21:
+		case VK_F22:
+		case VK_F23:
+		case VK_F24:
+			return static_cast<KeyCode>(static_cast<WPARAM>(KeyCode::F1) + (keyCode - VK_F1));
+		case VK_NUMLOCK:
+			return KeyCode::NumLock;
+		case VK_SCROLL:
+			return KeyCode::ScrollLock;
+		case VK_OEM_1:
+			return KeyCode::Colon;
+		case VK_OEM_PLUS:
+			return KeyCode::Equals;
+		case VK_OEM_COMMA:
+			return KeyCode::Comma;
+		case VK_OEM_MINUS:
+			return KeyCode::Dash;
+		case VK_OEM_PERIOD:
+			return KeyCode::Period;
+		case VK_OEM_2:
+			return KeyCode::Slash;
+		case VK_OEM_3:
+			return KeyCode::Tilde;
+		case VK_OEM_4:
+			return KeyCode::LeftBrace;
+		case VK_OEM_5:
+			return KeyCode::Backslash;
+		case VK_OEM_6:
+			return KeyCode::RightBrace;
+		case VK_OEM_7:
+			return KeyCode::Apostrophe;
+		case VK_OEM_102:
+			return KeyCode::Pipe;
+		default: [[unlikely]]
+			return std::nullopt;
+		}
+	}
+
 	void DisplayService::ObserveDisplayAdded(const DisplayHandle displayHandle) const noexcept
 	{
 		for (IDisplayObserver* const observer : observers)
@@ -2115,6 +2535,21 @@ namespace PonyEngine::Display
 			catch (...)
 			{
 				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on window dpi changed.", typeid(*observer).name());
+			}
+		}
+	}
+
+	void DisplayService::ObserveKeyInput(const WindowHandle windowHandle, const KeyInput keyInput) const noexcept
+	{
+		for (IDisplayObserver* const observer : observers)
+		{
+			try
+			{
+				observer->OnKeyInput(windowHandle, keyInput);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on key input.", typeid(*observer).name());
 			}
 		}
 	}
@@ -2368,6 +2803,12 @@ namespace PonyEngine::Display
 				return displayService->ObserveSetCursor(hwnd, wParam, lParam);
 			case WM_NCLBUTTONDOWN:
 				return displayService->ObserveNonClientLeftMouseButtonDown(hwnd, wParam, lParam);
+			case WM_KEYDOWN:
+			case WM_SYSKEYDOWN:
+				return displayService->ObserveKey(hwnd, wParam, lParam, true);
+			case WM_KEYUP:
+			case WM_SYSKEYUP:
+				return displayService->ObserveKey(hwnd, wParam, lParam, false);
 			case WM_CHAR:
 				return displayService->ObserveChar(hwnd, wParam, lParam);
 			default:
@@ -2630,6 +3071,35 @@ namespace PonyEngine::Display
 		}
 
 		return DefWindowProcW(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+	}
+
+	LRESULT DisplayService::ObserveKey(const HWND hwnd, const WPARAM wParam, const LPARAM lParam, const bool down) const noexcept
+	{
+		if (const std::optional<KeyCode> keyCode = ToEngineKeyCode(wParam)) [[likely]]
+		{
+			if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
+			{
+				const WindowHandle windowHandle = GetWindowHandle(windowContainer.Handle(index));
+				const bool wasDown = lParam & (1 << 30);
+
+				ObserveKeyInput(windowHandle, KeyInput
+				{
+					.keyCode = *keyCode,
+					.pressed = down,
+					.repeat = down && wasDown,
+					.modifiers = GetCurrentModifierMask(),
+					.toggles = GetCurrentToggleMask()
+				});
+
+				PONY_LOG(logService, Log::LogType::Info, "{} {}", *keyCode, down);
+			}
+			else [[unlikely]]
+			{
+				PONY_LOG(logService, Log::LogType::Warning, "Unregistered window processed on Key. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
+			}
+		}
+
+		return 0;
 	}
 
 	LRESULT DisplayService::ObserveChar(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) noexcept

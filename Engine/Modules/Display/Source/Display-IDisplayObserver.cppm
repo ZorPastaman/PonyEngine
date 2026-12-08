@@ -18,6 +18,8 @@ import std;
 import PonyEngine.Math;
 
 import :DisplayHandle;
+import :KeyInput;
+import :ToggleKey;
 import :WindowHandle;
 
 export namespace PonyEngine::Display
@@ -63,6 +65,7 @@ export namespace PonyEngine::Display
 		/// @param dpi New window dpi.
 		virtual void OnWindowDPIChanged(WindowHandle windowHandle, std::uint32_t dpi) {}
 
+		virtual void OnKeyInput(WindowHandle windowHandle, KeyInput keyInput) {}
 		virtual void OnCharacterInput(WindowHandle windowHandle, std::string_view character) {}
 	};
 }
