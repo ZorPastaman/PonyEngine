@@ -26,7 +26,7 @@ export namespace PonyEngine::Display
 		Title = 1 << 0, ///< Do windows support titles?
 		Icon = 1 << 1, ///< Do windows support icons?
 		QuitOnDestroy = 1 << 2, ///< Can windows submit a quit request on their destruction?
-		Input = 1 << 3,
+		Input = 1 << 3, ///< Do windows provide keyboard and mouse input?
 		All = (1 << 4) - 1
 	};
 

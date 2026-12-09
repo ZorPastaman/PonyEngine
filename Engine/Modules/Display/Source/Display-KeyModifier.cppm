@@ -21,6 +21,7 @@ import :KeyCode;
 
 export namespace PonyEngine::Display
 {
+	/// @brief Key modifier.
 	enum class KeyModifier : std::uint8_t
 	{
 		Shift,
@@ -28,6 +29,7 @@ export namespace PonyEngine::Display
 		Alt
 	};
 
+	/// @brief Key modifier mask.
 	enum class KeyModifierMask : std::uint8_t
 	{
 		None = 0,
@@ -39,14 +41,21 @@ export namespace PonyEngine::Display
 
 	PONY_ENUM_VALUE_MASK_FEATURES(KeyModifier, KeyModifierMask)
 
+	/// @brief Converts the modifer to a key code.
+	/// @param modifier Key modifier.
+	/// @return Key code.
 	[[nodiscard("Pure function")]]
 	constexpr KeyCode ToKeyCode(KeyModifier modifier) noexcept;
+	/// @brief Converts the key code to a key modifier.
+	/// @param keyCode Key code.
+	/// @return Key modifier or @p nullopt if the key is not a modifier.
 	[[nodiscard("Pure function")]]
 	constexpr std::optional<KeyModifier> ToKeyModifier(KeyCode keyCode) noexcept;
 }
 
 namespace PonyEngine::Display
 {
+	/// @brief Key modifier names.
 	constexpr std::array<std::string_view, 3> KeyModifierNames
 	{
 		"Shift",

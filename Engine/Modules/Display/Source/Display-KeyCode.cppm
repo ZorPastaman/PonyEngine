@@ -17,6 +17,7 @@ import std;
 
 export namespace PonyEngine::Display
 {
+	/// @brief Key code.
 	enum class KeyCode : std::uint8_t
 	{
 		A,
@@ -137,6 +138,7 @@ export namespace PonyEngine::Display
 
 namespace PonyEngine::Display
 {
+	/// @brief Key code names.
 	constexpr std::array<std::string_view, 113> KeyCodeNames
 	{
 		"A",

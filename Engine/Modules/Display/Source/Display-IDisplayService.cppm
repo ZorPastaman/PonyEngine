@@ -23,6 +23,7 @@ import :DisplayInfo;
 import :IDisplayObserver;
 import :KeyCode;
 import :KeyModifier;
+import :MouseButton;
 import :ToggleKey;
 import :SurfaceHandle;
 import :WindowHandle;
@@ -226,46 +227,123 @@ export namespace PonyEngine::Display
 		/// @param icon Icon index or @p nullopt for a default icon.
 		/// @note The function must be called on a main thread.
 		virtual void SetIcon(WindowHandle windowHandle, std::optional<std::size_t> icon) = 0;
+		/// @brief Gets custom icon count.
+		/// @return Custom icon count.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual std::size_t IconCount() const noexcept = 0;
+		/// @brief Gets a custom icon ID.
+		/// @param index Icon index. Must be less than @p IconCount().
+		/// @return Custom icon ID.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual std::string_view IconID(std::size_t index) const noexcept = 0;
+		/// @brief Tries to find a custom icon index.
+		/// @param iconId Icon ID.
+		/// @return Custom icon index or @p nullopt if not found.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual std::optional<std::size_t> FindIcon(std::string_view iconId) const noexcept = 0;
 
+		/// @brief Gets a cursor support.
+		/// @return Cursor support or @p nullopt if the cursor isn't supported at all.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual std::optional<CursorSupport> CursorSupport() const noexcept = 0;
+		/// @brief Gets a custom cursor shape count.
+		/// @return Custom cursor shape count.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual std::size_t CursorCount() const noexcept = 0;
+		virtual std::size_t CursorShapeCount() const noexcept = 0;
+		/// @brief Gets a custom cursor shape ID.
+		/// @param index Cursor shape index. Must be less than @p CursorShapeCount().
+		/// @return Cursor shape ID.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual std::string_view CursorID(std::size_t index) const noexcept = 0;
+		virtual std::string_view CursorShapeID(std::size_t index) const noexcept = 0;
+		/// @brief Tries to find a custom cursor shape.
+		/// @param cursorId Cursor shape ID.
+		/// @return Cursor shape index or @p nullopt if not found.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual std::optional<std::size_t> FindCursor(std::string_view cursorId) const noexcept = 0;
-		[[nodiscard("Pure function")]]
-		virtual std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> GetCursorPosition() const noexcept = 0;
+		virtual std::optional<std::size_t> FindCursorShape(std::string_view cursorId) const noexcept = 0;
+		/// @brief Gets a current cursor shape.
+		/// @return Current cursor shape index. If the current cursor shape is default, @p nullopt is returned.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual std::optional<std::size_t> GetCursorShape() const noexcept = 0;
+		/// @brief Sets a current cursor shape.
+		/// @param cursorIndex Cursor shape index. @p Nullopt means a default cursor shape.
+		/// @note The function must be called on a main thread.
 		virtual void SetCursorShape(std::optional<std::size_t> cursorIndex) = 0;
+		/// @brief Checks if the cursor is visible.
+		/// @return @a True if it's visible; @a false otherwise.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual bool IsCursorVisible() const noexcept = 0;
+		/// @brief Sets the cursor visibility.
+		/// @param visible Cursor visibility.
+		/// @note The function must be called on a main thread.
 		virtual void SetCursorVisibility(bool visible) = 0;
+		/// @brief Shows a cursor.
+		/// @note The function must be called on a main thread.
 		void ShowCursor();
+		/// @brief Hides a cursor.
+		/// @note The function must be called on a main thread.
 		void HideCursor();
+		/// @brief Gets a cursor clipping.
+		/// @return Cursor clipping. The rect is normalized against the window client rect.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual std::optional<std::pair<WindowHandle, Math::CornerRect<float>>> GetCursorClipping() const noexcept = 0;
+		/// @brief Sets a cursor clipping.
+		/// @param windowHandle Window handle.
+		/// @param rect Clipping rect. Must be normalized against the window client rect.
+		/// @note The function must be called on a main thread.
 		virtual void SetCursorClipping(WindowHandle windowHandle, const Math::CornerRect<float>& rect = Math::CornerRect<float>(Math::Vector2<float>::One())) = 0;
+		/// @brief Unsets a cursor clipping.
+		/// @note The function must be called on a main thread.
 		virtual void UnsetCursorClipping() = 0;
+		/// @brief Gets a current cursor position.
+		/// @return Current cursor position.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> GetCursorPosition() const noexcept = 0;
 
+		/// @brief Checks if the key is pressed.
+		/// @param keyCode Key code.
+		/// @return @a True if it's pressed; @a false otherwise.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual bool IsKeyPressed(KeyCode keyCode) const noexcept = 0;
+		/// @brief Gets a modifier state.
+		/// @param modifier Key modifier.
+		/// @return @a True if the modifier is enabled; @a false otherwise.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual bool GetModifierState(KeyModifier modifier) const noexcept = 0;
+		/// @brief Gets key modifiers.
+		/// @return Key modifiers.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual KeyModifierMask GetModifierState() const noexcept = 0;
+		/// @brief Gets a toggle state.
+		/// @param toggle Key toggle.
+		/// @return @a True if the toggle is enabled; @a false otherwise.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual bool GetToggleState(ToggleKey toggle) const noexcept = 0;
+		/// @brief Gets key toggles.
+		/// @return Key toggles.
+		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
 		virtual ToggleKeyMask GetToggleState() const noexcept = 0;
+		/// @brief Checks if the mouse button is pressed.
+		/// @param button Mouse button.
+		/// @return @a True if it's pressed; @a false otherwise.
+		/// @note The function must be called on a main thread.
+		[[nodiscard("Pure function")]]
+		virtual bool IsButtonPressed(MouseButton button) const noexcept = 0;
 
 		/// @brief Adds the display observer.
 		/// @param observer Observer.

@@ -19,7 +19,8 @@ import PonyEngine.Math;
 
 import :DisplayHandle;
 import :KeyInput;
-import :ToggleKey;
+import :MouseButtonInput;
+import :MouseWheelInput;
 import :WindowHandle;
 
 export namespace PonyEngine::Display
@@ -65,7 +66,25 @@ export namespace PonyEngine::Display
 		/// @param dpi New window dpi.
 		virtual void OnWindowDPIChanged(WindowHandle windowHandle, std::uint32_t dpi) {}
 
+		/// @brief Invoked when a key input is received.
+		/// @param windowHandle Window handle.
+		/// @param keyInput Key input.
 		virtual void OnKeyInput(WindowHandle windowHandle, KeyInput keyInput) {}
+		/// @brief Invoked when a character input is received.
+		/// @param windowHandle Window handle.
+		/// @param character Character. It's always 1 UTF-8 symbol.
 		virtual void OnCharacterInput(WindowHandle windowHandle, std::string_view character) {}
+		/// @brief Invoked when a mouse button input is received.
+		/// @param windowHandle Window handle.
+		/// @param buttonInput Mouse button input.
+		virtual void OnMouseButtonInput(WindowHandle windowHandle, MouseButtonInput buttonInput) {}
+		/// @brief Invoked when a mouse wheel input is received.
+		/// @param windowHandle Window handle.
+		/// @param wheelInput Mouse wheel input
+		virtual void OnMouseWheelInput(WindowHandle windowHandle, MouseWheelInput wheelInput) {}
+
+		/// @brief Invoked when a cursor position is changed.
+		/// @param position New cursor position. If it doesn't hover any application window, it's @p nullopt.
+		virtual void OnCursorPositionChanged(const std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>>& position) {}
 	};
 }

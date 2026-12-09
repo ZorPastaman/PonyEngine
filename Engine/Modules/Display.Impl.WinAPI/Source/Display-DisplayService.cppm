@@ -128,13 +128,11 @@ export namespace PonyEngine::Display
 		[[nodiscard("Pure function")]] 
 		virtual std::optional<struct CursorSupport> CursorSupport() const noexcept override;
 		[[nodiscard("Pure function")]]
-		virtual std::size_t CursorCount() const noexcept override;
+		virtual std::size_t CursorShapeCount() const noexcept override;
 		[[nodiscard("Pure function")]]
-		virtual std::string_view CursorID(std::size_t index) const noexcept override;
+		virtual std::string_view CursorShapeID(std::size_t index) const noexcept override;
 		[[nodiscard("Pure function")]]
-		virtual std::optional<std::size_t> FindCursor(std::string_view cursorId) const noexcept override;
-		[[nodiscard("Pure function")]]
-		virtual std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> GetCursorPosition() const noexcept override;
+		virtual std::optional<std::size_t> FindCursorShape(std::string_view cursorId) const noexcept override;
 		[[nodiscard("Pure function")]]
 		virtual std::optional<std::size_t> GetCursorShape() const noexcept override;
 		virtual void SetCursorShape(std::optional<std::size_t> cursorIndex) override;
@@ -145,6 +143,8 @@ export namespace PonyEngine::Display
 		virtual std::optional<std::pair<WindowHandle, Math::CornerRect<float>>> GetCursorClipping() const noexcept override;
 		virtual void SetCursorClipping(WindowHandle windowHandle, const Math::CornerRect<float>& rect) override;
 		virtual void UnsetCursorClipping() override;
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> GetCursorPosition() const noexcept override;
 
 		[[nodiscard("Pure function")]] 
 		virtual bool IsKeyPressed(KeyCode keyCode) const noexcept override;
@@ -156,6 +156,8 @@ export namespace PonyEngine::Display
 		virtual bool GetToggleState(ToggleKey toggle) const noexcept override;
 		[[nodiscard("Pure function")]]
 		virtual ToggleKeyMask GetToggleState() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual bool IsButtonPressed(MouseButton button) const noexcept override;
 
 		virtual void AddObserver(IDisplayObserver& observer) override;
 		virtual void RemoveObserver(IDisplayObserver& observer) override;
@@ -164,18 +166,20 @@ export namespace PonyEngine::Display
 		DisplayService& operator =(DisplayService&&) = delete;
 
 	private:
+		/// @brief Window param that is sent to WinAPI @p CreateWindow() function.
 		struct WindowCreateParam final
 		{
-			DisplayService* displayService;
-			WindowHandle windowHandle;
-			const WindowParams* params;
+			DisplayService* displayService; ///< Display service.
+			WindowHandle windowHandle; ///< Window handle.
+			const WindowParams* params; ///< Window parameters.
 		};
 
+		/// @brief User data that is sent to @p MonitorProc().
 		struct MonitorProcUserData final
 		{
-			const DisplayService* displayService;
-			std::span<DisplayHandle> displays;
-			std::size_t* displayCount;
+			const DisplayService* displayService; ///< Display service.
+			std::span<DisplayHandle> displays; ///< Found displays.
+			std::size_t* displayCount; ///< Currently found display count.
 		};
 
 		/// @brief Checks if the display handle is invalid.
@@ -187,6 +191,9 @@ export namespace PonyEngine::Display
 		/// @return Display handle.
 		[[nodiscard("Pure function")]]
 		DisplayHandle CreateDisplayHandle() const;
+		/// @brief Gets a display handle.
+		/// @param displayHandleId Display handle ID.
+		/// @return Display handle.
 		[[nodiscard("Pure function")]]
 		static DisplayHandle GetDisplayHandle(DisplayHandleID displayHandleId) noexcept;
 
@@ -210,16 +217,30 @@ export namespace PonyEngine::Display
 		/// @brief Kills the window handle.
 		/// @param handle Window handle to kill.
 		void KillWindowHandle(WindowHandle handle) noexcept;
+		/// @brief Gets a window handle.
+		/// @param windowHandleId Window handle ID.
+		/// @return Window handle.
 		[[nodiscard("Pure function")]]
 		WindowHandle GetWindowHandle(WindowHandleID windowHandleId) const noexcept;
 
+		/// @brief Gets an icon.
+		/// @param icon Icon name.
+		/// @return Icon.
 		[[nodiscard("Pure function")]]
 		HICON GetIcon(std::string_view icon) const noexcept;
+		/// @brief Gets a cursor.
+		/// @param cursor Cursor name.
+		/// @return Cursor.
 		[[nodiscard("Pure function")]]
 		HCURSOR GetCursor(std::string_view cursor) const noexcept;
+		/// @brief Gets a default cursor.
+		/// @return Default cursor.
 		[[nodiscard("Pure function")]]
 		static HCURSOR GetDefaultCursor() noexcept;
 
+		/// @brief Checks if the hashes are unique.
+		/// @param hashes Hashes to check.
+		/// @return @a True if they are unique; @a false otherwise.
 		[[nodiscard("Pure function")]]
 		static constexpr bool AreHashesUnique(std::span<const std::uint32_t> hashes) noexcept;
 
@@ -233,6 +254,9 @@ export namespace PonyEngine::Display
 		void LoadCustomCursors();
 		void UpdateCursor() const noexcept;
 		void UpdateCursorClipping() const noexcept;
+		[[nodiscard("Pure function")]]
+		std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> CalculateCursorPosition() const noexcept;
+		void UpdateCursorPosition() noexcept;
 
 		void UpdateDisplays() noexcept;
 		[[nodiscard("Pure function")]]
@@ -248,9 +272,20 @@ export namespace PonyEngine::Display
 		bool GetDisplayColorInfo(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept;
 		bool GetDisplaySDRWhiteLevel(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept;
 
+		[[nodiscard("Pure function")]]
+		static std::size_t IndexOfSource(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept;
+		[[nodiscard("Pure function")]]
+		static std::size_t IndexOfSource(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID, std::size_t targetIndex) noexcept;
+		[[nodiscard("Pure function")]]
+		static std::size_t SourceCount(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept;
+		bool GetDisplayName(std::wstring_view sourceName, std::string& name) const;
+
+		[[nodiscard("Pure function")]]
+		static ColorMode ToColorMode(DISPLAYCONFIG_ADVANCED_COLOR_MODE colorMode) noexcept;
+
 		void ApplyWindowMode(HWND windowHandle, const WindowMode& mode) const;
 		void ApplyWindowMode(HWND windowHandle, const FullscreenWindowMode& mode) const;
-		void ApplyWindowMode(HWND windowHandle, const ResizableWindowMode& mode) const;
+		static void ApplyWindowMode(HWND windowHandle, const ResizableWindowMode& mode);
 		static void ApplyWindowMode(HWND windowHandle, const NonResizableWindowMode& mode);
 
 		[[nodiscard("Pure function")]]
@@ -272,7 +307,14 @@ export namespace PonyEngine::Display
 		static void SetWindowRectAndStyle(HWND windowHandle, const Math::CornerRect<int>& clientRect, DWORD style, DWORD styleEx, bool fixPosition);
 
 		[[nodiscard("Pure function")]]
+		static WindowState MakeWindowState(const WindowParams& windowParams) noexcept;
+		[[nodiscard("Pure function")]]
+		static PositionSizeMode MakePositionSizeMode(const WindowMode& mode) noexcept;
+
+		[[nodiscard("Pure function")]]
 		static SHORT GetKeyState(KeyCode keyCode) noexcept;
+		[[nodiscard("Pure function")]]
+		static SHORT GetKeyState(MouseButton button) noexcept;
 		[[nodiscard("Pure function")]]
 		static KeyModifierMask GetCurrentModifierMask() noexcept;
 		[[nodiscard("Pure function")]]
@@ -293,17 +335,11 @@ export namespace PonyEngine::Display
 
 		void ObserveKeyInput(WindowHandle windowHandle, KeyInput keyInput) const noexcept;
 		void ObserveCharacterInput(WindowHandle windowHandle, std::string_view character) const noexcept;
+		void ObserveMouseButtonInput(WindowHandle windowHandle, MouseButtonInput buttonInput) const noexcept;
+		void ObserveMouseWheelInput(WindowHandle windowHandle, MouseWheelInput wheelInput) const noexcept;
 
-		[[nodiscard("Pure function")]]
-		static std::size_t IndexOfSource(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept;
-		[[nodiscard("Pure function")]]
-		static std::size_t IndexOfSource(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID, std::size_t targetIndex) noexcept;
-		[[nodiscard("Pure function")]]
-		static std::size_t SourceCount(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept;
-		bool GetDisplayName(std::wstring_view sourceName, std::string& name) const;
+		void ObserveCursorPositionChanged(const std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>>& position) const noexcept;
 
-		[[nodiscard("Pure function")]]
-		static ColorMode ToColorMode(DISPLAYCONFIG_ADVANCED_COLOR_MODE colorMode) noexcept;
 		[[nodiscard("Pure function")]]
 		static Math::CornerRect<int> ToCornerRect(const RECT& rect) noexcept;
 		[[nodiscard("Pure function")]]
@@ -312,11 +348,6 @@ export namespace PonyEngine::Display
 		static Math::Vector2<int> ToVector(const POINT& point) noexcept;
 		[[nodiscard("Pure function")]]
 		static POINT ToNativePoint(const Math::Vector2<int>& point) noexcept;
-
-		[[nodiscard("Pure function")]]
-		static WindowState MakeWindowState(const WindowParams& windowParams) noexcept;
-		[[nodiscard("Pure function")]]
-		static PositionSizeMode MakePositionSizeMode(const WindowMode& mode) noexcept;
 
 		[[nodiscard("Pure function")]]
 		static void ValidateSize(const Math::Vector2<std::uint32_t>& size);
@@ -335,7 +366,7 @@ export namespace PonyEngine::Display
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveActivateApplication(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 		[[nodiscard("Must be returned to system")]]
-		LRESULT ObserveActivate(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		LRESULT ObserveActivate(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveSetFocus(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 		[[nodiscard("Must be returned to system")]]
@@ -345,9 +376,9 @@ export namespace PonyEngine::Display
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveGetMinMaxInfo(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 		[[nodiscard("Must be returned to system")]]
-		LRESULT ObserveMove(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		LRESULT ObserveMove(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
 		[[nodiscard("Must be returned to system")]]
-		LRESULT ObserveSize(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		LRESULT ObserveSize(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveDPIChanged(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
 		[[nodiscard("Must be returned to system")]]
@@ -362,12 +393,20 @@ export namespace PonyEngine::Display
 		LRESULT ObserveKey(HWND hwnd, WPARAM wParam, LPARAM lParam, bool down) const noexcept;
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveChar(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveMouseButton(HWND hwnd, WPARAM wParam, LPARAM lParam, MouseButton button, bool down, bool doubleClick) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveMouseXButton(HWND hwnd, WPARAM wParam, LPARAM lParam, bool down, bool doubleClick) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveMouseWheel(HWND hwnd, WPARAM wParam, LPARAM lParam, MouseWheel wheel) const noexcept;
+		[[nodiscard("Must be returned to system")]]
+		LRESULT ObserveMouseMove(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
 
 		[[nodiscard("Must be returned to system")]]
 		static BOOL CALLBACK MonitorProc(HMONITOR monitor, HDC hdc, LPRECT rect, LPARAM userData) noexcept;
 
 		static constexpr auto MinWindowSize = Math::Vector2<std::uint32_t>::Zero();
-		static constexpr auto MaxWindowSize = Math::Vector2<std::uint32_t>(std::numeric_limits<WORD>::max());
+		static constexpr auto MaxWindowSize = Math::Vector2<std::uint32_t>(std::numeric_limits<SHORT>::max() - 1000);
 
 		static constexpr DWORD FullscreenStyle = WS_POPUP;
 		static constexpr DWORD WindowedStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
@@ -385,21 +424,19 @@ export namespace PonyEngine::Display
 
 		DisplayContainer displayContainer;
 		WindowContainer windowContainer;
-		WindowIconContainer windowIconContainer;
-		CursorContainer cursorContainer;
+		WindowIconContainer<Icons.size()> windowIconContainer;
+		CursorContainer<Cursors.size()> cursorContainer;
 
 		HCURSOR defaultCursor;
 		std::optional<std::size_t> currentCursor;
 		bool isCursorVisible;
 		std::optional<std::pair<HWND, Math::CornerRect<float>>> cursorClipping;
+		std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> cursorPosition;
 
 		std::vector<WindowHandleVersion> windowHandleVersions; ///< Window handle versions.
 		std::vector<WindowHandleID> deadWindowHandleIds; ///< Window handle IDs.
 
 		std::vector<IDisplayObserver*> observers;
-
-		mutable std::string textBuffer;
-		mutable std::wstring wideTextBuffer;
 	};
 }
 
@@ -464,7 +501,7 @@ namespace PonyEngine::Display
 		const auto windowClassDesc = WNDCLASSEXW
 		{
 			.cbSize = sizeof(WNDCLASSEXW),
-			.style = 0u,
+			.style = CS_DBLCLKS,
 			.lpfnWndProc = &WindowProc,
 			.cbClsExtra = 0,
 			.cbWndExtra = 0,
@@ -676,12 +713,14 @@ namespace PonyEngine::Display
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 
 		const std::string_view title = params.title ? *params.title : application->ProjectTitle();
-		const std::size_t wideLength = Text::GetWideStringSize(title);
-		wideTextBuffer.resize(wideLength);
-		const std::size_t actualWideLength = Text::ConvertToWideString(title, wideTextBuffer);
-		wideTextBuffer.resize(actualWideLength);
+		const std::size_t wideLength = Text::GetWideStringSize(title) + 1uz;
+		const std::shared_ptr<Application::IBuffer> buffer = application->CreateBuffer(wideLength * sizeof(wchar_t));
+		auto arena = Memory::Arena(buffer->Span());
+		const std::span<wchar_t> titleBuffer = arena.AllocateArray<wchar_t>(wideLength);
+		const std::size_t actualWideLength = Text::ConvertToWideString(title, titleBuffer);
+		titleBuffer[actualWideLength] = L'\0';
 
-		if (params.iconIndex && *params.iconIndex >= windowIconContainer.Size()) [[unlikely]]
+		if (params.iconIndex && *params.iconIndex >= windowIconContainer.Count()) [[unlikely]]
 		{
 			throw std::invalid_argument("Invalid icon");
 		}
@@ -691,7 +730,7 @@ namespace PonyEngine::Display
 		const WindowHandle handle = CreateWindowHandle();
 		const auto handleScopeGuard = Utility::ScopeGuard([&]() noexcept { KillWindowHandle(handle); }, scopeGuardFlag);
 		auto createParam = WindowCreateParam{.displayService = this, .windowHandle = handle, .params = &params};
-		const HWND window = CreateWindowExW(WindowStyleEx, reinterpret_cast<LPCWSTR>(windowClass), wideTextBuffer.c_str(), WindowedStyle,
+		const HWND window = CreateWindowExW(WindowStyleEx, reinterpret_cast<LPCWSTR>(windowClass), titleBuffer.data(), WindowedStyle,
 			CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, HWND_DESKTOP, nullptr, serviceModule, &createParam);
 		if (!window) [[unlikely]]
 		{
@@ -930,8 +969,10 @@ namespace PonyEngine::Display
 			}
 
 			const int bufferSize = length + 1;
-			textBuffer.resize(bufferSize);
-			const int actualLength = GetWindowTextA(nativeHandle, textBuffer.data(), bufferSize);
+			const std::shared_ptr<Application::IBuffer> buffer = application->CreateBuffer(bufferSize);
+			auto arena = Memory::Arena(buffer->Span());
+			const std::span<char> windowTitleProto = arena.AllocateArray<char>(bufferSize);
+			const int actualLength = GetWindowTextA(nativeHandle, windowTitleProto.data(), bufferSize);
 			if (actualLength <= 0) [[unlikely]]
 			{
 				if (const DWORD errorCode = GetLastError(); errorCode != ERROR_SUCCESS) [[unlikely]]
@@ -942,14 +983,14 @@ namespace PonyEngine::Display
 
 				return 0uz;
 			}
-			textBuffer.resize(actualLength);
 
-			if (const std::size_t copySize = std::min(title.size(), textBuffer.size()); copySize > 0uz)
+			const std::span<char> windowTitle = windowTitleProto.subspan(0uz, actualLength);
+			if (const std::size_t copySize = std::min(title.size(), windowTitle.size()); copySize > 0uz)
 			{
-				std::memcpy(title.data(), textBuffer.data(), copySize);
+				std::memcpy(title.data(), windowTitle.data(), copySize);
 			}
 
-			return textBuffer.size();
+			return windowTitle.size();
 		}
 		catch (...)
 		{
@@ -967,8 +1008,14 @@ namespace PonyEngine::Display
 		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
 		const HWND nativeHandle = windowContainer.NativeHandle(index);
 
-		textBuffer = title;
-		if (!SetWindowTextA(nativeHandle, textBuffer.c_str())) [[unlikely]]
+		const std::size_t titleLength = title.size() + 1uz;
+		const std::shared_ptr<Application::IBuffer> buffer = application->CreateBuffer(titleLength);
+		auto arena = Memory::Arena(buffer->Span());
+		const std::span<char> windowTitle = arena.AllocateArray<char>(titleLength);
+		std::memcpy(windowTitle.data(), title.data(), title.size());
+		windowTitle[title.size()] = '\0';
+
+		if (!SetWindowTextA(nativeHandle, windowTitle.data())) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to set window title: ErrorCode = '0x{:X}'", GetLastError()));
 		}
@@ -989,7 +1036,7 @@ namespace PonyEngine::Display
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
 
-		if (icon && icon >= windowIconContainer.Size()) [[unlikely]]
+		if (icon && icon >= windowIconContainer.Count()) [[unlikely]]
 		{
 			throw std::invalid_argument("Invalid icon");
 		}
@@ -1004,7 +1051,7 @@ namespace PonyEngine::Display
 	std::size_t DisplayService::IconCount() const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
-		return windowIconContainer.Size();
+		return windowIconContainer.Count();
 	}
 
 	std::string_view DisplayService::IconID(const std::size_t index) const noexcept
@@ -1018,69 +1065,27 @@ namespace PonyEngine::Display
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 		const std::uint32_t hash = Hash::FNV1a32(iconId);
 		const std::size_t index = windowIconContainer.IndexOf(hash);
-		return index < windowIconContainer.Size() && iconId == windowIconContainer.IconID(index) ? index : std::optional<std::size_t>();
+		return index < windowIconContainer.Count() && iconId == windowIconContainer.IconID(index) ? index : std::optional<std::size_t>();
 	}
 
-	std::size_t DisplayService::CursorCount() const noexcept
+	std::size_t DisplayService::CursorShapeCount() const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
-		return cursorContainer.Size();
+		return cursorContainer.Count();
 	}
 
-	std::string_view DisplayService::CursorID(const std::size_t index) const noexcept
+	std::string_view DisplayService::CursorShapeID(const std::size_t index) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 		return cursorContainer.CursorID(index);
 	}
 
-	std::optional<std::size_t> DisplayService::FindCursor(const std::string_view cursorId) const noexcept
+	std::optional<std::size_t> DisplayService::FindCursorShape(const std::string_view cursorId) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 		const std::uint32_t hash = Hash::FNV1a32(cursorId);
 		const std::size_t index = cursorContainer.IndexOf(hash);
-		return index < cursorContainer.Size() && cursorId == cursorContainer.CursorID(index) ? index : std::optional<std::size_t>();
-	}
-
-	std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> DisplayService::GetCursorPosition() const noexcept
-	{
-		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
-
-		POINT cursorPoint;
-		if (!GetCursorPos(&cursorPoint)) [[unlikely]]
-		{
-			PONY_LOG(logService, Log::LogType::Error, "Failed to get cursor position. Error code: '0x{:X}'.", GetLastError());
-			return std::nullopt;
-		}
-
-		const HWND windowUnderCursor = WindowFromPoint(cursorPoint);
-		if (!windowUnderCursor)
-		{
-			return std::nullopt;
-		}
-		const std::size_t windowIndex = windowContainer.IndexOf(windowUnderCursor);
-		if (windowIndex >= windowContainer.Size())
-		{
-			return std::nullopt;
-		}
-
-		try
-		{
-			const RECT windowClientRect = GetWindowClientRect(windowUnderCursor);
-			if (PtInRect(&windowClientRect, cursorPoint))
-			{
-				const WindowHandle windowHandle = GetWindowHandle(windowContainer.Handle(windowIndex));
-				const auto cursorPosition = Math::Vector2<std::uint32_t>(
-					static_cast<std::uint32_t>(cursorPoint.x - windowClientRect.left),
-					static_cast<std::uint32_t>(cursorPoint.y - windowClientRect.top));
-				return std::pair(windowHandle, cursorPosition);
-			}
-		}
-		catch (...)
-		{
-			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On getting cursor position.");
-		}
-
-		return std::nullopt;
+		return index < cursorContainer.Count() && cursorId == cursorContainer.CursorID(index) ? index : std::optional<std::size_t>();
 	}
 
 	std::optional<std::size_t> DisplayService::GetCursorShape() const noexcept
@@ -1098,7 +1103,7 @@ namespace PonyEngine::Display
 			return;
 		}
 
-		if (cursorIndex && *cursorIndex >= cursorContainer.Size()) [[unlikely]]
+		if (cursorIndex && *cursorIndex >= cursorContainer.Count()) [[unlikely]]
 		{
 			throw std::invalid_argument("Invalid cursor");
 		}
@@ -1188,6 +1193,12 @@ namespace PonyEngine::Display
 		UpdateCursorClipping();
 	}
 
+	std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> DisplayService::GetCursorPosition() const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return cursorPosition;
+	}
+
 	bool DisplayService::IsKeyPressed(const KeyCode keyCode) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
@@ -1216,6 +1227,12 @@ namespace PonyEngine::Display
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 		return GetCurrentToggleMask();
+	}
+
+	bool DisplayService::IsButtonPressed(const MouseButton button) const noexcept
+	{
+		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
+		return HIBYTE(GetKeyState(button));
 	}
 
 	std::optional<struct CursorSupport> DisplayService::CursorSupport() const noexcept
@@ -1377,7 +1394,6 @@ namespace PonyEngine::Display
 	{
 		static constexpr std::array<std::uint32_t, Icons.size()> IconHashes = GetCustomIconHashes();
 		static_assert(AreHashesUnique(IconHashes), "Hashes of icon IDs are not unique");
-		windowIconContainer.Reserve(Icons.size());
 
 		for (std::size_t i = 0uz; i < Icons.size(); ++i)
 		{
@@ -1429,7 +1445,6 @@ namespace PonyEngine::Display
 	{
 		static constexpr std::array<std::uint32_t, Cursors.size()> CursorHashes = GetCustomCursorHashes();
 		static_assert(AreHashesUnique(CursorHashes), "Hashes of cursor IDs are not unique");
-		cursorContainer.Reserve(Cursors.size());
 
 		for (std::size_t i = 0uz; i < Cursors.size(); ++i)
 		{
@@ -1490,6 +1505,55 @@ namespace PonyEngine::Display
 		catch (...)
 		{
 			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On updating cursor clipping.");
+		}
+	}
+
+	std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> DisplayService::CalculateCursorPosition() const noexcept
+	{
+		try
+		{
+			const DWORD cursor = GetMessagePos();
+			const auto cursorPoint = POINT
+			{
+				.x = static_cast<short>(LOWORD(cursor)),
+				.y = static_cast<short>(HIWORD(cursor))
+			};
+			const HWND windowUnderCursor = WindowFromPoint(cursorPoint);
+			if (!windowUnderCursor)
+			{
+				return std::nullopt;
+			}
+			const std::size_t windowIndex = windowContainer.IndexOf(windowUnderCursor);
+			if (windowIndex >= windowContainer.Size())
+			{
+				return std::nullopt;
+			}
+			const RECT windowClientRect = GetWindowClientRect(windowUnderCursor);
+			if (!PtInRect(&windowClientRect, cursorPoint))
+			{
+				return std::nullopt;
+			}
+
+			const WindowHandle windowHandle = GetWindowHandle(windowContainer.Handle(windowIndex));
+			const auto cursorPosition = Math::Vector2<std::uint32_t>(
+				static_cast<std::uint32_t>(cursorPoint.x - windowClientRect.left),
+				static_cast<std::uint32_t>(cursorPoint.y - windowClientRect.top));
+			return std::pair(windowHandle, cursorPosition);
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On getting cursor position.");
+			return std::nullopt;
+		}
+	}
+
+	void DisplayService::UpdateCursorPosition() noexcept
+	{
+		const std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> position = CalculateCursorPosition();
+		if (cursorPosition != position)
+		{
+			cursorPosition = position;
+			ObserveCursorPositionChanged(cursorPosition);
 		}
 	}
 
@@ -1782,6 +1846,81 @@ namespace PonyEngine::Display
 		return changed;
 	}
 
+	std::size_t DisplayService::IndexOfSource(const std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept
+	{
+		for (std::size_t i = 0uz; i < paths.size(); ++i)
+		{
+			const DISPLAYCONFIG_PATH_INFO& path = paths[i];
+			if (const auto id = DisplayID{ .adapterId = path.sourceInfo.adapterId, .id = path.sourceInfo.id }; id == displayID)
+			{
+				return i;
+			}
+		}
+
+		return paths.size();
+	}
+
+	std::size_t DisplayService::IndexOfSource(const std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID, const std::size_t targetIndex) noexcept
+	{
+		for (std::size_t i = 0uz, count = 0uz; i < paths.size(); ++i)
+		{
+			const DISPLAYCONFIG_PATH_INFO& path = paths[i];
+			const auto id = DisplayID{ .adapterId = path.sourceInfo.adapterId, .id = path.sourceInfo.id };
+			count += id == displayID;
+			if (count > targetIndex)
+			{
+				return i;
+			}
+		}
+
+		return paths.size();
+	}
+
+	std::size_t DisplayService::SourceCount(const std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept
+	{
+		std::size_t count = 0uz;
+		for (const DISPLAYCONFIG_PATH_INFO& path : paths)
+		{
+			count += DisplayID{ .adapterId = path.sourceInfo.adapterId, .id = path.sourceInfo.id } == displayID;
+		}
+
+		return count;
+	}
+
+	bool DisplayService::GetDisplayName(const std::wstring_view sourceName, std::string& name) const
+	{
+		const std::size_t nameSize = Text::GetStringSize(sourceName);
+		const std::shared_ptr<Application::IBuffer> buffer = application->CreateBuffer(nameSize);
+		auto arena = Memory::Arena(buffer->Span());
+		const std::span<char> textProto = arena.AllocateArray<char>(nameSize);
+		const std::size_t actualNameSize = Text::ConvertToString(sourceName, textProto);
+		const auto text = std::string_view(textProto.data(), actualNameSize);
+
+		if (text != name)
+		{
+			name = text;
+			return true;
+		}
+
+		return false;
+	}
+
+	ColorMode DisplayService::ToColorMode(const DISPLAYCONFIG_ADVANCED_COLOR_MODE colorMode) noexcept
+	{
+		switch (colorMode)
+		{
+		case DISPLAYCONFIG_ADVANCED_COLOR_MODE_SDR:
+			return ColorMode::SDR;
+		case DISPLAYCONFIG_ADVANCED_COLOR_MODE_WCG:
+			return ColorMode::WCG;
+		case DISPLAYCONFIG_ADVANCED_COLOR_MODE_HDR:
+			return ColorMode::HDR;
+		default: [[unlikely]]
+			assert(false && "Invalid color mode");
+			return ColorMode::SDR;
+		}
+	}
+
 	void DisplayService::ApplyWindowMode(const HWND windowHandle, const WindowMode& mode) const
 	{
 		std::visit(Utility::Overload
@@ -1813,7 +1952,7 @@ namespace PonyEngine::Display
 		SetWindowRectAndStyle(windowHandle, clientRect, FullscreenStyle, WindowStyleEx, false);
 	}
 
-	void DisplayService::ApplyWindowMode(const HWND windowHandle, const ResizableWindowMode& mode) const
+	void DisplayService::ApplyWindowMode(const HWND windowHandle, const ResizableWindowMode& mode)
 	{
 		Math::CornerRect<int> clientRect = ToCornerRect(GetWindowClientRect(windowHandle));
 
@@ -2037,6 +2176,48 @@ namespace PonyEngine::Display
 		}
 	}
 
+	WindowState DisplayService::MakeWindowState(const WindowParams& windowParams) noexcept
+	{
+		return WindowState
+		{
+			.positionSizeMode = MakePositionSizeMode(windowParams.mode),
+			.quitOnDestroy = windowParams.quitOnDestroy
+		};
+	}
+
+	PositionSizeMode DisplayService::MakePositionSizeMode(const WindowMode& mode) noexcept
+	{
+		return std::visit<PositionSizeMode>(Utility::Overload
+		{
+			[](const FullscreenWindowMode&) noexcept
+			{
+				return FullscreenPositionSizeMode{};
+			},
+			[](const WindowedWindowMode& windowed) noexcept
+			{
+				return std::visit<PositionSizeMode>(Utility::Overload
+				{
+					[](const ResizableWindowMode& resizable) noexcept
+					{
+						return WindowedPositionSizeMode
+						{
+							.minSize = resizable.minSize ? static_cast<Math::Vector2<int>>(*resizable.minSize) : std::optional<Math::Vector2<int>>(),
+							.maxSize = resizable.maxSize ? static_cast<Math::Vector2<int>>(*resizable.maxSize) : std::optional<Math::Vector2<int>>()
+						};
+					},
+					[](const NonResizableWindowMode&) noexcept
+					{
+						return WindowedPositionSizeMode
+						{
+							.minSize = std::nullopt,
+							.maxSize = std::nullopt
+						};
+					}
+				}, windowed.resizeMode);
+			}
+		}, mode);
+	}
+
 	SHORT DisplayService::GetKeyState(const KeyCode keyCode) noexcept
 	{
 		switch (keyCode)
@@ -2203,6 +2384,26 @@ namespace PonyEngine::Display
 			return ::GetKeyState(VK_CANCEL);
 		default: [[unlikely]]
 			assert(false && "Invalid key code.");
+			return 0;
+		}
+	}
+
+	SHORT DisplayService::GetKeyState(const MouseButton button) noexcept
+	{
+		switch (button)
+		{
+		case MouseButton::Left:
+			return ::GetKeyState(VK_LBUTTON);
+		case MouseButton::Right:
+			return ::GetKeyState(VK_RBUTTON);
+		case MouseButton::Middle:
+			return ::GetKeyState(VK_MBUTTON);
+		case MouseButton::X1:
+			return ::GetKeyState(VK_XBUTTON1);
+		case MouseButton::X2:
+			return ::GetKeyState(VK_XBUTTON2);
+		default: [[unlikely]]
+			assert(false && "Invalid mouse button.");
 			return 0;
 		}
 	}
@@ -2569,76 +2770,48 @@ namespace PonyEngine::Display
 		}
 	}
 
-	std::size_t DisplayService::IndexOfSource(const std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept
+	void DisplayService::ObserveMouseButtonInput(const WindowHandle windowHandle, const MouseButtonInput buttonInput) const noexcept
 	{
-		for (std::size_t i = 0uz; i < paths.size(); ++i)
+		for (IDisplayObserver* const observer : observers)
 		{
-			const DISPLAYCONFIG_PATH_INFO& path = paths[i];
-			if (const auto id = DisplayID{.adapterId = path.sourceInfo.adapterId, .id = path.sourceInfo.id}; id == displayID)
+			try
 			{
-				return i;
+				observer->OnMouseButtonInput(windowHandle, buttonInput);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on mouse button input.", typeid(*observer).name());
 			}
 		}
-
-		return paths.size();
 	}
 
-	std::size_t DisplayService::IndexOfSource(const std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID, const std::size_t targetIndex) noexcept
+	void DisplayService::ObserveMouseWheelInput(const WindowHandle windowHandle, const MouseWheelInput wheelInput) const noexcept
 	{
-		for (std::size_t i = 0uz, count = 0uz; i < paths.size(); ++i)
+		for (IDisplayObserver* const observer : observers)
 		{
-			const DISPLAYCONFIG_PATH_INFO& path = paths[i];
-			const auto id = DisplayID{.adapterId = path.sourceInfo.adapterId, .id = path.sourceInfo.id};
-			count += id == displayID;
-			if (count > targetIndex)
+			try
 			{
-				return i;
+				observer->OnMouseWheelInput(windowHandle, wheelInput);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on mouse wheel input.", typeid(*observer).name());
 			}
 		}
-
-		return paths.size();
 	}
 
-	std::size_t DisplayService::SourceCount(const std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept
+	void DisplayService::ObserveCursorPositionChanged(const std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>>& position) const noexcept
 	{
-		std::size_t count = 0uz;
-		for (const DISPLAYCONFIG_PATH_INFO& path : paths)
+		for (IDisplayObserver* const observer : observers)
 		{
-			count += DisplayID{.adapterId = path.sourceInfo.adapterId, .id = path.sourceInfo.id} == displayID;
-		}
-
-		return count;
-	}
-
-	bool DisplayService::GetDisplayName(const std::wstring_view sourceName, std::string& name) const
-	{
-		std::size_t nameSize = Text::GetStringSize(sourceName);
-		textBuffer.resize(nameSize);
-		nameSize = Text::ConvertToString(sourceName, textBuffer);
-		textBuffer.resize(nameSize);
-
-		if (textBuffer != name)
-		{
-			name = textBuffer;
-			return true;
-		}
-
-		return false;
-	}
-
-	ColorMode DisplayService::ToColorMode(const DISPLAYCONFIG_ADVANCED_COLOR_MODE colorMode) noexcept
-	{
-		switch (colorMode)
-		{
-		case DISPLAYCONFIG_ADVANCED_COLOR_MODE_SDR:
-			return ColorMode::SDR;
-		case DISPLAYCONFIG_ADVANCED_COLOR_MODE_WCG:
-			return ColorMode::WCG;
-		case DISPLAYCONFIG_ADVANCED_COLOR_MODE_HDR:
-			return ColorMode::HDR;
-		default: [[unlikely]]
-			assert(false && "Invalid color mode");
-			return ColorMode::SDR;
+			try
+			{
+				observer->OnCursorPositionChanged(position);
+			}
+			catch (...)
+			{
+				PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On calling '{}' on cursor position changed.", typeid(*observer).name());
+			}
 		}
 	}
 
@@ -2670,48 +2843,6 @@ namespace PonyEngine::Display
 	POINT DisplayService::ToNativePoint(const Math::Vector2<int>& point) noexcept
 	{
 		return POINT{.x = point.X(), .y = point.Y()};
-	}
-
-	WindowState DisplayService::MakeWindowState(const WindowParams& windowParams) noexcept
-	{
-		return WindowState
-		{
-			.positionSizeMode = MakePositionSizeMode(windowParams.mode),
-			.quitOnDestroy = windowParams.quitOnDestroy
-		};
-	}
-
-	PositionSizeMode DisplayService::MakePositionSizeMode(const WindowMode& mode) noexcept
-	{
-		return std::visit<PositionSizeMode>(Utility::Overload
-		{
-			[](const FullscreenWindowMode&) noexcept
-			{
-				return FullscreenPositionSizeMode{};
-			},
-			[](const WindowedWindowMode& windowed) noexcept
-			{
-				return std::visit<PositionSizeMode>(Utility::Overload
-				{
-					[](const ResizableWindowMode& resizable) noexcept
-					{
-						return WindowedPositionSizeMode
-						{
-							.minSize = resizable.minSize ? static_cast<Math::Vector2<int>>(*resizable.minSize) : std::optional<Math::Vector2<int>>(),
-							.maxSize = resizable.maxSize ? static_cast<Math::Vector2<int>>(*resizable.maxSize) : std::optional<Math::Vector2<int>>()
-						};
-					},
-					[](const NonResizableWindowMode&) noexcept
-					{
-						return WindowedPositionSizeMode
-						{
-							.minSize = std::nullopt,
-							.maxSize = std::nullopt
-						};
-					}
-				}, windowed.resizeMode);
-			}
-		}, mode);
 	}
 
 	void DisplayService::ValidateSize(const Math::Vector2<std::uint32_t>& size)
@@ -2811,6 +2942,36 @@ namespace PonyEngine::Display
 				return displayService->ObserveKey(hwnd, wParam, lParam, false);
 			case WM_CHAR:
 				return displayService->ObserveChar(hwnd, wParam, lParam);
+			case WM_LBUTTONDOWN:
+				return displayService->ObserveMouseButton(hwnd, wParam, lParam, MouseButton::Left, true, false);
+			case WM_LBUTTONUP:
+				return displayService->ObserveMouseButton(hwnd, wParam, lParam, MouseButton::Left, false, false);
+			case WM_LBUTTONDBLCLK:
+				return displayService->ObserveMouseButton(hwnd, wParam, lParam, MouseButton::Left, true, true);
+			case WM_RBUTTONDOWN:
+				return displayService->ObserveMouseButton(hwnd, wParam, lParam, MouseButton::Right, true, false);
+			case WM_RBUTTONUP:
+				return displayService->ObserveMouseButton(hwnd, wParam, lParam, MouseButton::Right, false, false);
+			case WM_RBUTTONDBLCLK:
+				return displayService->ObserveMouseButton(hwnd, wParam, lParam, MouseButton::Right, true, true);
+			case WM_MBUTTONDOWN:
+				return displayService->ObserveMouseButton(hwnd, wParam, lParam, MouseButton::Middle, true, false);
+			case WM_MBUTTONUP:
+				return displayService->ObserveMouseButton(hwnd, wParam, lParam, MouseButton::Middle, false ,false);
+			case WM_MBUTTONDBLCLK:
+				return displayService->ObserveMouseButton(hwnd, wParam, lParam, MouseButton::Middle, true, true);
+			case WM_XBUTTONDOWN:
+				return displayService->ObserveMouseXButton(hwnd, wParam, lParam, true, false);
+			case WM_XBUTTONUP:
+				return displayService->ObserveMouseXButton(hwnd, wParam, lParam, false, false);
+			case WM_XBUTTONDBLCLK:
+				return displayService->ObserveMouseXButton(hwnd, wParam, lParam, true, true);
+			case WM_MOUSEWHEEL:
+				return displayService->ObserveMouseWheel(hwnd, wParam, lParam, MouseWheel::Vertical);
+			case WM_MOUSEHWHEEL:
+				return displayService->ObserveMouseWheel(hwnd, wParam, lParam, MouseWheel::Horizontal);
+			case WM_MOUSEMOVE:
+				return displayService->ObserveMouseMove(hwnd, wParam, lParam);
 			default:
 				break;
 			}
@@ -2852,6 +3013,8 @@ namespace PonyEngine::Display
 		PONY_LOG(logService, Log::LogType::Info, "Window created. Handle: '0x{:X}'; Native Handle: '0x{:X}'.", createParam->windowHandle.id, reinterpret_cast<std::uintptr_t>(hwnd));
 		ObserveWindowCreated(createParam->windowHandle);
 
+		UpdateCursorPosition();
+
 		return 0;
 	}
 
@@ -2881,6 +3044,8 @@ namespace PonyEngine::Display
 			UpdateCursorClipping();
 		}
 
+		UpdateCursorPosition();
+
 		return 0;
 	}
 
@@ -2897,7 +3062,7 @@ namespace PonyEngine::Display
 		return 0;
 	}
 
-	LRESULT DisplayService::ObserveActivate(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	LRESULT DisplayService::ObserveActivate(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) noexcept
 	{
 		if (cursorClipping && cursorClipping->first == hwnd)
 		{
@@ -2916,6 +3081,8 @@ namespace PonyEngine::Display
 		{
 			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window active status changed. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
 		}
+
+		UpdateCursorPosition();
 
 		return 0;
 	}
@@ -2982,17 +3149,19 @@ namespace PonyEngine::Display
 		return 0;
 	}
 
-	LRESULT DisplayService::ObserveMove(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	LRESULT DisplayService::ObserveMove(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) noexcept
 	{
 		if (cursorClipping && cursorClipping->first == hwnd)
 		{
 			UpdateCursorClipping();
 		}
 
+		UpdateCursorPosition();
+
 		return 0;
 	}
 
-	LRESULT DisplayService::ObserveSize(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	LRESULT DisplayService::ObserveSize(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) noexcept
 	{
 		if (cursorClipping && cursorClipping->first == hwnd)
 		{
@@ -3006,14 +3175,14 @@ namespace PonyEngine::Display
 			const UINT height = HIWORD(lParam);
 			const auto size = Math::Vector2<std::uint32_t>(width, height);
 			const bool isMinimized = wParam == SIZE_MINIMIZED;
-			PONY_LOG(logService, Log::LogType::Info, "Window size changed. Handle: '0x{:X}'; Native Handle: '0x{:X}'; Size: '{}'; Minimized: '{}'.", 
-				handle.id, reinterpret_cast<std::uintptr_t>(hwnd), size, isMinimized);
 			ObserveWindowResized(handle, size, isMinimized);
 		}
 		else [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window processed on Size. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
 		}
+
+		UpdateCursorPosition();
 
 		return 0;
 	}
@@ -3090,8 +3259,6 @@ namespace PonyEngine::Display
 					.modifiers = GetCurrentModifierMask(),
 					.toggles = GetCurrentToggleMask()
 				});
-
-				PONY_LOG(logService, Log::LogType::Info, "{} {}", *keyCode, down);
 			}
 			else [[unlikely]]
 			{
@@ -3140,6 +3307,74 @@ namespace PonyEngine::Display
 			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window processed on Char. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
 		}
 
+		return 0;
+	}
+
+	LRESULT DisplayService::ObserveMouseButton(const HWND hwnd, const WPARAM wParam, const LPARAM lParam, 
+		const MouseButton button, const bool down, const bool doubleClick) const noexcept
+	{
+		if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
+		{
+			const WindowHandle windowHandle = GetWindowHandle(windowContainer.Handle(index));
+			ObserveMouseButtonInput(windowHandle, MouseButtonInput
+			{
+				.button = button,
+				.pressed = down,
+				.doubleClick = doubleClick,
+				.modifiers = GetCurrentModifierMask(),
+				.toggles = GetCurrentToggleMask()
+			});
+		}
+		else [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window processed on MouseButton. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
+		}
+
+		return 0;
+	}
+
+	LRESULT DisplayService::ObserveMouseXButton(const HWND hwnd, const WPARAM wParam, const LPARAM lParam, const bool down, const bool doubleClick) const noexcept
+	{
+		switch (GET_XBUTTON_WPARAM(wParam))
+		{
+		case XBUTTON1:
+			(void)ObserveMouseButton(hwnd, wParam, lParam, MouseButton::X1, down, doubleClick);
+			break;
+		case XBUTTON2:
+			(void)ObserveMouseButton(hwnd, wParam, lParam, MouseButton::X2, down, doubleClick);
+			break;
+		default:
+			break;
+		}
+
+		return TRUE;
+	}
+
+	LRESULT DisplayService::ObserveMouseWheel(const HWND hwnd, const WPARAM wParam, const LPARAM lParam, const MouseWheel wheel) const noexcept
+	{
+		if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
+		{
+			const WindowHandle windowHandle = GetWindowHandle(windowContainer.Handle(index));
+			const float delta = static_cast<float>(GET_WHEEL_DELTA_WPARAM(wParam)) / WHEEL_DELTA;
+			ObserveMouseWheelInput(windowHandle, MouseWheelInput
+			{
+				.delta = delta,
+				.wheel = wheel,
+				.modifiers = GetCurrentModifierMask(),
+				.toggles = GetCurrentToggleMask()
+			});
+		}
+		else [[unlikely]]
+		{
+			PONY_LOG(logService, Log::LogType::Warning, "Unregistered window processed on MouseWheel. Native handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(hwnd));
+		}
+
+		return 0;
+	}
+
+	LRESULT DisplayService::ObserveMouseMove(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) noexcept
+	{
+		UpdateCursorPosition();
 		return 0;
 	}
 

@@ -21,6 +21,7 @@ import :KeyCode;
 
 export namespace PonyEngine::Display
 {
+	/// @brief Toggle key.
 	enum class ToggleKey : std::uint8_t
 	{
 		Caps,
@@ -28,6 +29,7 @@ export namespace PonyEngine::Display
 		Num
 	};
 
+	/// @brief Toggle key mask.
 	enum class ToggleKeyMask : std::uint8_t
 	{
 		None = 0,
@@ -39,14 +41,21 @@ export namespace PonyEngine::Display
 
 	PONY_ENUM_VALUE_MASK_FEATURES(ToggleKey, ToggleKeyMask)
 
+	/// @brief Converts the key toggle to a key code.
+	/// @param toggle Key toggle.
+	/// @return Key code.
 	[[nodiscard("Pure function")]]
 	constexpr KeyCode ToKeyCode(ToggleKey toggle) noexcept;
+	/// @brief Converts the key code to a toggle key.
+	/// @param keyCode Key code.
+	/// @return Toggle key or @p nullopt if the key code isn't a toggle.
 	[[nodiscard("Pure function")]]
 	constexpr std::optional<ToggleKey> ToToggleKey(KeyCode keyCode) noexcept;
 }
 
 namespace PonyEngine::Display
 {
+	/// @brief Toggle key names.
 	constexpr std::array<std::string_view, 3> ToggleKeyNames
 	{
 		"Caps",
