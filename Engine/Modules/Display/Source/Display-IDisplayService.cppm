@@ -299,6 +299,7 @@ export namespace PonyEngine::Display
 		/// @brief Sets a cursor clipping.
 		/// @param windowHandle Window handle.
 		/// @param rect Clipping rect. Must be normalized against the window client rect.
+		/// @remark The clipping is applied only when the window is active.
 		/// @note The function must be called on a main thread.
 		virtual void SetCursorClipping(WindowHandle windowHandle, const Math::CornerRect<float>& rect = Math::CornerRect<float>(Math::Vector2<float>::One())) = 0;
 		/// @brief Unsets a cursor clipping.

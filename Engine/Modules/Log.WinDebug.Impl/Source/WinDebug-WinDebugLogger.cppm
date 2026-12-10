@@ -36,9 +36,6 @@ export namespace PonyEngine::Log::WinDebug
 
 		WinDebugLogger& operator =(const WinDebugLogger&) = delete;
 		WinDebugLogger& operator =(WinDebugLogger&&) = delete;
-
-	private:
-		std::string buffer; ///< Text buffer.
 	};
 }
 
@@ -46,14 +43,6 @@ namespace PonyEngine::Log::WinDebug
 {
 	void WinDebugLogger::Log(const std::string_view formattedMessage, const LogEntry& logEntry) noexcept
 	{
-		try
-		{
-			buffer = formattedMessage; // std::string_view may not have \0 at the end.
-			OutputDebugStringA(buffer.c_str());
-		}
-		catch (...)
-		{
-			// Strange but nothing to do.
-		}
+		OutputDebugStringA(formattedMessage.data());
 	}
 }

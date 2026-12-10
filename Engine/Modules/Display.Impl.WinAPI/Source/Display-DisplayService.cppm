@@ -244,177 +244,500 @@ export namespace PonyEngine::Display
 		[[nodiscard("Pure function")]]
 		static constexpr bool AreHashesUnique(std::span<const std::uint32_t> hashes) noexcept;
 
+		/// @brief Gets custom icons hashes.
+		/// @return Icon hashes.
 		[[nodiscard("Pure function")]]
 		static constexpr std::array<std::uint32_t, Icons.size()> GetCustomIconHashes() noexcept;
+		/// @brief Loads custom icons.
 		void LoadCustomIcons();
+		/// @brief Sets window icons.
+		/// @param window Window.
+		/// @param iconIndex Custom icon index.
 		void SetIcon(HWND window, const std::optional<std::size_t>& iconIndex) const noexcept;
 
+		/// @brief Gets custom cursor hashes.
+		/// @return Cursor hashes.
 		[[nodiscard("Pure function")]]
 		static constexpr std::array<std::uint32_t, Cursors.size()> GetCustomCursorHashes() noexcept;
+		/// @brief Loads custom cursors.
 		void LoadCustomCursors();
+		/// @brief Updates a cursor.
 		void UpdateCursor() const noexcept;
+		/// @brief Updates cursor clipping.
 		void UpdateCursorClipping() const noexcept;
+		/// @brief Calculates a current cursor position.
+		/// @return Cursor position.
 		[[nodiscard("Pure function")]]
 		std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> CalculateCursorPosition() const noexcept;
+		/// @brief Updates a cursor position.
 		void UpdateCursorPosition() noexcept;
 
+		/// @brief Updates displays.
 		void UpdateDisplays() noexcept;
+		/// @brief Gets display paths.
+		/// @param buffer Data buffer.
+		/// @return Display paths and modes.
 		[[nodiscard("Pure function")]]
 		static std::pair<std::span<const DISPLAYCONFIG_PATH_INFO>, std::span<const DISPLAYCONFIG_MODE_INFO>> GetDisplayPaths(Application::IBuffer& buffer);
+		/// @brief Updates display connections.
+		/// @param displayPaths Display paths.
 		void UpdateDisplayConnections(std::span<const DISPLAYCONFIG_PATH_INFO> displayPaths) noexcept;
+		/// @brief Updates display infos.
+		/// @param displayPaths Display paths.
+		/// @param displayModes Display modes.
 		void UpdateDisplayInfos(std::span<const DISPLAYCONFIG_PATH_INFO> displayPaths, std::span<const DISPLAYCONFIG_MODE_INFO> displayModes) noexcept;
+		/// @brief Gets a display source name.
+		/// @param displayPath Display path.
+		/// @param name Source name output.
+		/// @return @a True if the source name was changed; @a false otherwise.
 		bool GetDisplaySourceName(const DISPLAYCONFIG_PATH_INFO& displayPath, std::string& name) const noexcept;
+		/// @brief Gets a display source state.
+		/// @param displayPath Display path.
+		/// @param displayModes Display modes.
+		/// @param state Display source state output.
+		/// @return @a True if the display source state was changed; @a false otherwise.
 		static bool GetDisplaySourceState(const DISPLAYCONFIG_PATH_INFO& displayPath, std::span<const DISPLAYCONFIG_MODE_INFO> displayModes, DisplaySourceState& state) noexcept;
+		/// @brief Gets display target states.
+		/// @param sourceId Display source ID.
+		/// @param displayPaths Display paths.
+		/// @param displayModes Display modes.
+		/// @param states Display target states output.
+		/// @return @a True if the display target states were changed; @a false otherwise.
 		bool GetDisplayTargetStates(const DisplayID& sourceId, std::span<const DISPLAYCONFIG_PATH_INFO> displayPaths, std::span<const DISPLAYCONFIG_MODE_INFO> displayModes,
 			std::vector<DisplayTargetState>& states) const noexcept;
+		/// @brief Gets a display target basic info.
+		/// @param displayPath Display path.
+		/// @param displayModes Display modes.
+		/// @param state Display target state output.
+		/// @return @a True if the display target state was changed; @a false otherwise.
 		static bool GetDisplayTargetBasicInfo(const DISPLAYCONFIG_PATH_INFO& displayPath, std::span<const DISPLAYCONFIG_MODE_INFO> displayModes, DisplayTargetState& state) noexcept;
+		/// @brief Gets a display target name.
+		/// @param displayPath Display path.
+		/// @param state Display target state output.
+		/// @return @a True if the display target name was changed; @a false otherwise.
 		bool GetDisplayTargetName(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept;
+		/// @brief Gets a display color info.
+		/// @param displayPath Display path.
+		/// @param state Display target state output.
+		/// @return @a True if the display color info was changed; @a false otherwise.
 		bool GetDisplayColorInfo(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept;
+		/// @brief Gets a display SDR white level.
+		/// @param displayPath Display path.
+		/// @param state Display target state.
+		/// @return @a True if the display SDR white level was changed; @a false otherwise.
 		bool GetDisplaySDRWhiteLevel(const DISPLAYCONFIG_PATH_INFO& displayPath, DisplayTargetState& state) const noexcept;
 
+		/// @brief Gets a first index of the source.
+		/// @param paths Display paths.
+		/// @param displayID Display source ID.
+		/// @return First index of the source.
 		[[nodiscard("Pure function")]]
 		static std::size_t IndexOfSource(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept;
+		/// @brief Gets an index of the source.
+		/// @param paths Display paths.
+		/// @param displayID Display source ID.
+		/// @param targetIndex How many suitable paths to skip.
+		/// @return Index of the source.
 		[[nodiscard("Pure function")]]
 		static std::size_t IndexOfSource(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID, std::size_t targetIndex) noexcept;
+		/// @brief Calculates how many paths correspond to the display source ID.
+		/// @param paths Display paths.
+		/// @param displayID Display source ID.
+		/// @return Display source count.
 		[[nodiscard("Pure function")]]
 		static std::size_t SourceCount(std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID) noexcept;
+		/// @brief Gets a converted display name.
+		/// @param sourceName Source name.
+		/// @param name Target name.
+		/// @return @a True if the name was changed; @a false otherwise.
 		bool GetDisplayName(std::wstring_view sourceName, std::string& name) const;
 
+		/// @brief Converts the WinAPI color mode to an engine color mode.
+		/// @param colorMode WinAPI color mode.
+		/// @return Engine color mode.
 		[[nodiscard("Pure function")]]
 		static ColorMode ToColorMode(DISPLAYCONFIG_ADVANCED_COLOR_MODE colorMode) noexcept;
 
+		/// @brief Applies the window mode.
+		/// @param windowHandle Target window handle.
+		/// @param mode Window mode.
 		void ApplyWindowMode(HWND windowHandle, const WindowMode& mode) const;
+		/// @brief Applies the window mode.
+		/// @param windowHandle Target window handle.
+		/// @param mode Window mode.
 		void ApplyWindowMode(HWND windowHandle, const FullscreenWindowMode& mode) const;
+		/// @brief Applies the window mode.
+		/// @param windowHandle Target window handle.
+		/// @param mode Window mode.
 		static void ApplyWindowMode(HWND windowHandle, const ResizableWindowMode& mode);
+		/// @brief Applies the window mode.
+		/// @param windowHandle Target window handle.
+		/// @param mode Window mode.
 		static void ApplyWindowMode(HWND windowHandle, const NonResizableWindowMode& mode);
 
+		/// @brief Calculates a fullscreen window client rectangle.
+		/// @param windowHandle Window handle.
+		/// @param displays Target displays.
+		/// @return Window client rectangle.
 		[[nodiscard("Pure function")]]
 		Math::CornerRect<int> CalculateWindowRect(HWND windowHandle, std::span<const DisplayHandle> displays) const;
+		/// @brief Adjusts a window rectangle.
+		/// @param rect Window client rectangle.
+		/// @param style Window style.
+		/// @param styleEx Window style ex.
+		/// @param dpi Target DPI.
+		/// @param fixPosition If it's @p true, the output top-left corner is guaranteed to be inside a main display.
+		/// @return Window rectangle.
 		[[nodiscard("Pure function")]]
 		static Math::CornerRect<int> AdjustWindowRect(const Math::CornerRect<int>& rect, DWORD style, DWORD styleEx, UINT dpi, bool fixPosition);
+		/// @brief Gets a window rectangle.
+		/// @param windowHandle Window handle.
+		/// @return Window rectangle.
 		[[nodiscard("Pure function")]]
 		static RECT GetWindowRect(HWND windowHandle);
+		/// @brief Sets a window rectangle.
+		/// @param windowHandle Window handle.
+		/// @param rect Window rectangle.
 		static void SetWindowRect(HWND windowHandle, const Math::CornerRect<int>& rect);
+		/// @brief Gets a window client rectangle
+		/// @param windowHandle Window handle.
+		/// @return Window client rectangle.
 		[[nodiscard("Pure function")]]
 		static RECT GetWindowClientRect(HWND windowHandle);
+		/// @brief Gets a window DPI.
+		/// @param windowHandle Window handle.
+		/// @return DPI.
 		[[nodiscard("Pure function")]]
 		static UINT GetDPI(HWND windowHandle);
 
+		/// @brief Gets a window style.
+		/// @param windowHandle Window handle.
+		/// @return Style and style ex.
 		[[nodiscard("Pure function")]]
 		static std::pair<DWORD, DWORD> GetWindowStyle(HWND windowHandle);
+		/// @brief Sets a window style.
+		/// @param windowHandle Window handle.
+		/// @param style Window style.
+		/// @param styleEx Window style ex.
 		static void SetWindowStyle(HWND windowHandle, DWORD style, DWORD styleEx);
 
+		/// @brief Sets a window style and client rectangle.
+		/// @param windowHandle Window style.
+		/// @param clientRect Window client rectangle.
+		/// @param style Window style.
+		/// @param styleEx Window style ex.
+		/// @param fixPosition If it's @p true, the output top-left corner is guaranteed to be inside a main display.
 		static void SetWindowRectAndStyle(HWND windowHandle, const Math::CornerRect<int>& clientRect, DWORD style, DWORD styleEx, bool fixPosition);
 
+		/// @brief Makes a window state.
+		/// @param windowParams Window parameters.
+		/// @return Window state.
 		[[nodiscard("Pure function")]]
 		static WindowState MakeWindowState(const WindowParams& windowParams) noexcept;
+		/// @brief Makes a window position-size mode.
+		/// @param mode Window mode.
+		/// @return Position-size mode.
 		[[nodiscard("Pure function")]]
 		static PositionSizeMode MakePositionSizeMode(const WindowMode& mode) noexcept;
 
+		/// @brief Gets a key state.
+		/// @param keyCode Key code.
+		/// @return WinAPI key state.
 		[[nodiscard("Pure function")]]
 		static SHORT GetKeyState(KeyCode keyCode) noexcept;
+		/// @brief Gets a key state.
+		/// @param button Mouse button.
+		/// @return WinAPI key state.
 		[[nodiscard("Pure function")]]
 		static SHORT GetKeyState(MouseButton button) noexcept;
+		/// @brief Gets a current modifier mask.
+		/// @return Modifier mask.
 		[[nodiscard("Pure function")]]
 		static KeyModifierMask GetCurrentModifierMask() noexcept;
+		/// @brief Gets a current toggle mask.
+		/// @return Toggle mask.
 		[[nodiscard("Pure function")]]
 		static ToggleKeyMask GetCurrentToggleMask() noexcept;
+		/// @brief Converts the key code to a WinAPI virtual key code.
+		/// @param keyCode Key code.
+		/// @return WinAPI virtual key code.
+		[[nodiscard("Pure function")]]
+		static int ToVirtualKeyCode(KeyCode keyCode) noexcept;
+		/// @brief Converts the mouse button to a WinAPI virtual key code.
+		/// @param button Mouse button.
+		/// @return WinAPI virtual key code.
+		[[nodiscard("Pure function")]]
+		static int ToVirtualKeyCode(MouseButton button) noexcept;
+		/// @brief Converts a WinAPI virtual key code to an engine key code.
+		/// @param keyCode WinAPI virtual key code.
+		/// @return Engine key code or @p nullopt if such a map doesn't exist.
 		[[nodiscard("Pure function")]]
 		static std::optional<KeyCode> ToEngineKeyCode(WPARAM keyCode) noexcept;
 
+		/// @brief invokes display observers on a display added.
+		/// @param displayHandle Display handle.
 		void ObserveDisplayAdded(DisplayHandle displayHandle) const noexcept;
+		/// @brief Invokes display observers on a display connection changed.
+		/// @param displayHandle Display handle.
+		/// @param isConnected Is it connected now?
 		void ObserveDisplayConnectionChanged(DisplayHandle displayHandle, bool isConnected) const noexcept;
+		/// @brief Invokes display observers on a display info changed.
+		/// @param displayHandle Display handle.
 		void ObserveDisplayInfoChanged(DisplayHandle displayHandle) const noexcept;
 
+		/// @brief Invokes display observers on a window created.
+		/// @param windowHandle Window handle.
 		void ObserveWindowCreated(WindowHandle windowHandle) const noexcept;
+		/// @brief Invokes display observers on a window destroyed.
+		/// @param windowHandle Window handle.
 		void ObserveWindowDestroyed(WindowHandle windowHandle) const noexcept;
+		/// @brief Invokes display observers on an active window changed.
+		/// @param windowHandle Active window handle.
 		void ObserveActiveWindowChanged(std::optional<WindowHandle> windowHandle) const noexcept;
+		/// @brief Invokes display observers on a focused window changed.
+		/// @param windowHandle Focused window handle.
 		void ObserveFocusedWindowChanged(std::optional<WindowHandle> windowHandle) const noexcept;
+		/// @brief Invokes display observers on a window resized.
+		/// @param windowHandle Window handle.
+		/// @param size New window size.
+		/// @param minimized Is it minimized now?
 		void ObserveWindowResized(WindowHandle windowHandle, const Math::Vector2<std::uint32_t>& size, bool minimized) const noexcept;
+		/// @brief Invokes display observers on a window DPI changed.
+		/// @param windowHandle Window handle.
+		/// @param dpi New window DPI.
 		void ObserveWindowDPIChanged(WindowHandle windowHandle, std::uint32_t dpi) const noexcept;
 
+		/// @brief Invokes display observers on a key input.
+		/// @param windowHandle Window handle.
+		/// @param keyInput Key input.
 		void ObserveKeyInput(WindowHandle windowHandle, KeyInput keyInput) const noexcept;
+		/// @brief Invokes display observers on a character input.
+		/// @param windowHandle Window handle.
+		/// @param character UTF-8 character.
 		void ObserveCharacterInput(WindowHandle windowHandle, std::string_view character) const noexcept;
+		/// @brief Invokes display observers on a mouse button input.
+		/// @param windowHandle Window handle.
+		/// @param buttonInput Button input.
 		void ObserveMouseButtonInput(WindowHandle windowHandle, MouseButtonInput buttonInput) const noexcept;
+		/// @brief Invokes display observers on a mouse wheel input.
+		/// @param windowHandle Window handle.
+		/// @param wheelInput Wheel input.
 		void ObserveMouseWheelInput(WindowHandle windowHandle, MouseWheelInput wheelInput) const noexcept;
 
+		/// @brief Invokes display observers on a cursor position change.
+		/// @param position New cursor position.
 		void ObserveCursorPositionChanged(const std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>>& position) const noexcept;
 
+		/// @brief Casts the WinAPI rectangle to an engine rectangle.
+		/// @param rect WinAPI rectangle.
+		/// @return Engine rectangle.
 		[[nodiscard("Pure function")]]
 		static Math::CornerRect<int> ToCornerRect(const RECT& rect) noexcept;
+		/// @brief Casts the engine rectangle to a WinAPI rectangle.
+		/// @param rect Engine rectangle.
+		/// @return WinAPI rectangle.
 		[[nodiscard("Pure function")]]
 		static RECT ToNativeRect(const Math::CornerRect<int>& rect) noexcept;
+		/// @brief Casts the point to a vector.
+		/// @param point Point.
+		/// @return Vector.
 		[[nodiscard("Pure function")]]
 		static Math::Vector2<int> ToVector(const POINT& point) noexcept;
+		/// @brief Casts the vector to a point.
+		/// @param point Vector.
+		/// @return Point.
 		[[nodiscard("Pure function")]]
 		static POINT ToNativePoint(const Math::Vector2<int>& point) noexcept;
 
+		/// @brief Validates the size.
+		/// @param size Size to validate.
 		[[nodiscard("Pure function")]]
 		static void ValidateSize(const Math::Vector2<std::uint32_t>& size);
 
+		/// @brief Message window process.
+		/// @param hwnd Window handle.
+		/// @param msg Message type.
+		/// @param wParam WParam.
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		static LRESULT CALLBACK MessageProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) noexcept;
+		/// @brief Observes WM_DISPLAYCHANGE.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveDisplayChange(WPARAM wParam, LPARAM lParam) noexcept;
 
+		/// @brief Normal window process.
+		/// @param hwnd Window handle.
+		/// @param msg Message type.
+		/// @param wParam WParam.
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) noexcept;
+		/// @brief Observes WM_CREATE.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveCreate(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
+		/// @brief Observes WM_DESTROY.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveDestroy(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
+		/// @brief Observes WM_ACTIVATEAPP.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveActivateApplication(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		/// @brief Observes WM_ACTIVATE.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveActivate(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
-		[[nodiscard("Must be returned to system")]]
-		LRESULT ObserveSetFocus(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
-		[[nodiscard("Must be returned to system")]]
-		LRESULT ObserveKillFocus(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		/// @brief Observes WM_SETFOCUS and WM_KILLFOCUS.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @param inFocus Must be @a true if the message is WM_SETFOCUS and @a false if the message is WM_KILLFOCUS.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveFocusChanged(HWND hwnd, WPARAM wParam, LPARAM lParam, bool inFocus) const noexcept;
+		/// @brief Observes WM_GETMINMAXINFO.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveGetMinMaxInfo(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		/// @brief Observes WM_MOVE.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveMove(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
+		/// @brief Observes WM_SIZE.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveSize(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
+		/// @brief Observes WM_DPICHANGED.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveDPIChanged(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		/// @brief Observes WM_ERASEBKGND.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		static LRESULT ObserveEraseBackground(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
+		/// @brief Observes WM_PAINT.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObservePaint(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		/// @brief Observes WM_SETCURSOR.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveSetCursor(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		/// @brief Observes WM_MOUSEACTIVATE.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
-		LRESULT ObserveNonClientLeftMouseButtonDown(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		LRESULT ObserveMouseActivate(HWND hwnd, WPARAM wParam, LPARAM lParam) const noexcept;
+		/// @brief Observes any key message.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @param down Is the key down?
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveKey(HWND hwnd, WPARAM wParam, LPARAM lParam, bool down) const noexcept;
+		/// @brief Observes WM_CHAR.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveChar(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
+		/// @brief Observes any mouse button message.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @param button Mouse button.
+		/// @param down Is the button down?
+		/// @param doubleClick Is it a double click?
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveMouseButton(HWND hwnd, WPARAM wParam, LPARAM lParam, MouseButton button, bool down, bool doubleClick) const noexcept;
+		/// @brief Observes any mouse x button message.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @param down Is the button down?
+		/// @param doubleClick Is it a double click?
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveMouseXButton(HWND hwnd, WPARAM wParam, LPARAM lParam, bool down, bool doubleClick) const noexcept;
+		/// @brief Observes any mouse wheel message.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @param wheel Mouse wheel.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveMouseWheel(HWND hwnd, WPARAM wParam, LPARAM lParam, MouseWheel wheel) const noexcept;
+		/// @brief Observes WM_MOUSEMOVE.
+		/// @param hwnd Window handle.
+		/// @param wParam WParam
+		/// @param lParam LParam.
+		/// @return Result.
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveMouseMove(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
 
+		/// @brief Monitor process.
+		/// @param monitor Monitor.
+		/// @param hdc HDC.
+		/// @param rect Monitor rectangle.
+		/// @param userData Pointer to a @p MonitorProcUserData.
+		/// @return Process result.
 		[[nodiscard("Must be returned to system")]]
 		static BOOL CALLBACK MonitorProc(HMONITOR monitor, HDC hdc, LPRECT rect, LPARAM userData) noexcept;
 
-		static constexpr auto MinWindowSize = Math::Vector2<std::uint32_t>::Zero();
-		static constexpr auto MaxWindowSize = Math::Vector2<std::uint32_t>(std::numeric_limits<SHORT>::max() - 1000);
+		static constexpr auto MinClientSize = Math::Vector2<std::uint32_t>::Zero(); ///< Minimal client size.
+		static constexpr auto MaxClientSize = Math::Vector2<std::uint32_t>(std::numeric_limits<SHORT>::max() - 1000); ///< Maximal client size.
 
-		static constexpr DWORD FullscreenStyle = WS_POPUP;
-		static constexpr DWORD WindowedStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
-		static constexpr DWORD ResizableStyle = WS_THICKFRAME | WS_MAXIMIZEBOX;
-		static constexpr DWORD WindowStyleEx = WS_EX_APPWINDOW;
+		static constexpr DWORD FullscreenStyle = WS_POPUP; ///< Fullscreen window style.
+		static constexpr DWORD WindowedStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX; ///< Windowed window style.
+		static constexpr DWORD ResizableStyle = WS_THICKFRAME | WS_MAXIMIZEBOX; ///< Resizable window style.
+		static constexpr DWORD WindowStyleEx = WS_EX_APPWINDOW; ///< Window style ex.
 
-		Application::IApplication* application;
-		Log::ILogService* logService;
+		Application::IApplication* application; ///< Application.
+		Log::ILogService* logService; ///< Log service.
 
 		HMODULE serviceModule; ///< Service module handle.
 		HMODULE applicationModule; ///< Application module handle.
@@ -422,21 +745,21 @@ export namespace PonyEngine::Display
 		ATOM windowClass; ///< Window class handle.
 		HWND messageWindow; ///< Message window.
 
-		DisplayContainer displayContainer;
-		WindowContainer windowContainer;
-		WindowIconContainer<Icons.size()> windowIconContainer;
-		CursorContainer<Cursors.size()> cursorContainer;
+		DisplayContainer displayContainer; ///< Display container.
+		WindowContainer windowContainer; ///< Window container.
+		WindowIconContainer<Icons.size()> windowIconContainer; ///< Window icon container.
+		CursorContainer<Cursors.size()> cursorContainer; ///< Cursor container.
 
-		HCURSOR defaultCursor;
-		std::optional<std::size_t> currentCursor;
-		bool isCursorVisible;
-		std::optional<std::pair<HWND, Math::CornerRect<float>>> cursorClipping;
-		std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> cursorPosition;
+		HCURSOR defaultCursor; ///< Default cursor.
+		std::optional<std::size_t> currentCursor; ///< Current cursor index or @p nullopt if default.
+		bool isCursorVisible; ///< Is the cursor visible?
+		std::optional<std::pair<HWND, Math::CornerRect<float>>> cursorClipping; ///< Cursor clipping.
+		std::optional<std::pair<WindowHandle, Math::Vector2<std::uint32_t>>> cursorPosition; ///< Cursor position.
 
 		std::vector<WindowHandleVersion> windowHandleVersions; ///< Window handle versions.
 		std::vector<WindowHandleID> deadWindowHandleIds; ///< Window handle IDs.
 
-		std::vector<IDisplayObserver*> observers;
+		std::vector<IDisplayObserver*> observers; ///< Display observers.
 	};
 }
 
@@ -657,8 +980,8 @@ namespace PonyEngine::Display
 			},
 			.windowed = WindowedWindowSupport
 			{
-				.minSize = MinWindowSize,
-				.maxSize = MaxWindowSize,
+				.minSize = MinClientSize,
+				.maxSize = MaxClientSize,
 				.features = windowedFeatures
 			}
 		};
@@ -2220,192 +2543,12 @@ namespace PonyEngine::Display
 
 	SHORT DisplayService::GetKeyState(const KeyCode keyCode) noexcept
 	{
-		switch (keyCode)
-		{
-		case KeyCode::A:
-		case KeyCode::B:
-		case KeyCode::C:
-		case KeyCode::D:
-		case KeyCode::E:
-		case KeyCode::F:
-		case KeyCode::G:
-		case KeyCode::H:
-		case KeyCode::I:
-		case KeyCode::J:
-		case KeyCode::K:
-		case KeyCode::L:
-		case KeyCode::M:
-		case KeyCode::N:
-		case KeyCode::O:
-		case KeyCode::P:
-		case KeyCode::Q:
-		case KeyCode::R:
-		case KeyCode::S:
-		case KeyCode::T:
-		case KeyCode::U:
-		case KeyCode::V:
-		case KeyCode::W:
-		case KeyCode::X:
-		case KeyCode::Y:
-		case KeyCode::Z:
-			return ::GetKeyState(int{'A'} + (static_cast<int>(keyCode) - static_cast<int>(KeyCode::A)));
-		case KeyCode::Number0:
-		case KeyCode::Number1:
-		case KeyCode::Number2:
-		case KeyCode::Number3:
-		case KeyCode::Number4:
-		case KeyCode::Number5:
-		case KeyCode::Number6:
-		case KeyCode::Number7:
-		case KeyCode::Number8:
-		case KeyCode::Number9:
-			return ::GetKeyState(int{'0'} + (static_cast<int>(keyCode) - static_cast<int>(KeyCode::Number0)));
-		case KeyCode::Enter:
-			return ::GetKeyState(VK_RETURN);
-		case KeyCode::Escape:
-			return ::GetKeyState(VK_ESCAPE);
-		case KeyCode::Backspace:
-			return ::GetKeyState(VK_BACK);
-		case KeyCode::Tab:
-			return ::GetKeyState(VK_TAB);
-		case KeyCode::Space:
-			return ::GetKeyState(VK_SPACE);
-		case KeyCode::Dash:
-			return ::GetKeyState(VK_OEM_MINUS);
-		case KeyCode::Equals:
-			return ::GetKeyState(VK_OEM_PLUS);
-		case KeyCode::LeftBrace:
-			return ::GetKeyState(VK_OEM_4);
-		case KeyCode::RightBrace:
-			return ::GetKeyState(VK_OEM_6);
-		case KeyCode::Backslash:
-			return ::GetKeyState(VK_OEM_5);
-		case KeyCode::Colon:
-			return ::GetKeyState(VK_OEM_1);
-		case KeyCode::Apostrophe:
-			return ::GetKeyState(VK_OEM_7);
-		case KeyCode::Tilde:
-			return ::GetKeyState(VK_OEM_3);
-		case KeyCode::Comma:
-			return ::GetKeyState(VK_OEM_COMMA);
-		case KeyCode::Period:
-			return ::GetKeyState(VK_OEM_PERIOD);
-		case KeyCode::Slash:
-			return ::GetKeyState(VK_OEM_2);
-		case KeyCode::Pipe:
-			return ::GetKeyState(VK_OEM_102);
-		case KeyCode::F1:
-		case KeyCode::F2:
-		case KeyCode::F3:
-		case KeyCode::F4:
-		case KeyCode::F5:
-		case KeyCode::F6:
-		case KeyCode::F7:
-		case KeyCode::F8:
-		case KeyCode::F9:
-		case KeyCode::F10:
-		case KeyCode::F11:
-		case KeyCode::F12:
-		case KeyCode::F13:
-		case KeyCode::F14:
-		case KeyCode::F15:
-		case KeyCode::F16:
-		case KeyCode::F17:
-		case KeyCode::F18:
-		case KeyCode::F19:
-		case KeyCode::F20:
-		case KeyCode::F21:
-		case KeyCode::F22:
-		case KeyCode::F23:
-		case KeyCode::F24:
-			return ::GetKeyState(VK_F1 + (static_cast<int>(keyCode) - static_cast<int>(KeyCode::F1)));
-		case KeyCode::Insert:
-			return ::GetKeyState(VK_INSERT);
-		case KeyCode::Delete:
-			return ::GetKeyState(VK_DELETE);
-		case KeyCode::Home:
-			return ::GetKeyState(VK_HOME);
-		case KeyCode::End:
-			return ::GetKeyState(VK_END);
-		case KeyCode::PageUp:
-			return ::GetKeyState(VK_PRIOR);
-		case KeyCode::PageDown:
-			return ::GetKeyState(VK_NEXT);
-		case KeyCode::Ctrl:
-			return ::GetKeyState(VK_CONTROL);
-		case KeyCode::Alt:
-			return ::GetKeyState(VK_MENU);
-		case KeyCode::Shift:
-			return ::GetKeyState(VK_SHIFT);
-		case KeyCode::CapsLock:
-			return ::GetKeyState(VK_CAPITAL);
-		case KeyCode::ScrollLock:
-			return ::GetKeyState(VK_SCROLL);
-		case KeyCode::NumLock:
-			return ::GetKeyState(VK_NUMLOCK);
-		case KeyCode::ArrowLeft:
-			return ::GetKeyState(VK_LEFT);
-		case KeyCode::ArrowRight:
-			return ::GetKeyState(VK_RIGHT);
-		case KeyCode::ArrowDown:
-			return ::GetKeyState(VK_DOWN);
-		case KeyCode::ArrowUp:
-			return ::GetKeyState(VK_UP);
-		case KeyCode::Divide:
-			return ::GetKeyState(VK_DIVIDE);
-		case KeyCode::Multiply:
-			return ::GetKeyState(VK_MULTIPLY);
-		case KeyCode::Subtract:
-			return ::GetKeyState(VK_SUBTRACT);
-		case KeyCode::Add:
-			return ::GetKeyState(VK_ADD);
-		case KeyCode::Numpad0:
-		case KeyCode::Numpad1:
-		case KeyCode::Numpad2:
-		case KeyCode::Numpad3:
-		case KeyCode::Numpad4:
-		case KeyCode::Numpad5:
-		case KeyCode::Numpad6:
-		case KeyCode::Numpad7:
-		case KeyCode::Numpad8:
-		case KeyCode::Numpad9:
-			return ::GetKeyState(VK_NUMPAD0 + (static_cast<int>(keyCode) - static_cast<int>(KeyCode::Numpad0)));
-		case KeyCode::Decimal:
-			return ::GetKeyState(VK_DECIMAL);
-		case KeyCode::Separator:
-			return ::GetKeyState(VK_SEPARATOR);
-		case KeyCode::Clear:
-			return ::GetKeyState(VK_CLEAR);
-		case KeyCode::Print:
-			return ::GetKeyState(VK_SNAPSHOT);
-		case KeyCode::Pause:
-			return ::GetKeyState(VK_PAUSE);
-		case KeyCode::Break:
-			return ::GetKeyState(VK_CANCEL);
-		default: [[unlikely]]
-			assert(false && "Invalid key code.");
-			return 0;
-		}
+		return ::GetKeyState(ToVirtualKeyCode(keyCode));
 	}
 
 	SHORT DisplayService::GetKeyState(const MouseButton button) noexcept
 	{
-		switch (button)
-		{
-		case MouseButton::Left:
-			return ::GetKeyState(VK_LBUTTON);
-		case MouseButton::Right:
-			return ::GetKeyState(VK_RBUTTON);
-		case MouseButton::Middle:
-			return ::GetKeyState(VK_MBUTTON);
-		case MouseButton::X1:
-			return ::GetKeyState(VK_XBUTTON1);
-		case MouseButton::X2:
-			return ::GetKeyState(VK_XBUTTON2);
-		default: [[unlikely]]
-			assert(false && "Invalid mouse button.");
-			return 0;
-		}
+		return ::GetKeyState(ToVirtualKeyCode(button));
 	}
 
 	KeyModifierMask DisplayService::GetCurrentModifierMask() noexcept
@@ -2434,6 +2577,196 @@ namespace PonyEngine::Display
 		}
 
 		return toggles;
+	}
+
+	int DisplayService::ToVirtualKeyCode(const KeyCode keyCode) noexcept
+	{
+		switch (keyCode)
+		{
+		case KeyCode::A:
+		case KeyCode::B:
+		case KeyCode::C:
+		case KeyCode::D:
+		case KeyCode::E:
+		case KeyCode::F:
+		case KeyCode::G:
+		case KeyCode::H:
+		case KeyCode::I:
+		case KeyCode::J:
+		case KeyCode::K:
+		case KeyCode::L:
+		case KeyCode::M:
+		case KeyCode::N:
+		case KeyCode::O:
+		case KeyCode::P:
+		case KeyCode::Q:
+		case KeyCode::R:
+		case KeyCode::S:
+		case KeyCode::T:
+		case KeyCode::U:
+		case KeyCode::V:
+		case KeyCode::W:
+		case KeyCode::X:
+		case KeyCode::Y:
+		case KeyCode::Z:
+			return int{'A'} + (static_cast<int>(keyCode) - static_cast<int>(KeyCode::A));
+		case KeyCode::Number0:
+		case KeyCode::Number1:
+		case KeyCode::Number2:
+		case KeyCode::Number3:
+		case KeyCode::Number4:
+		case KeyCode::Number5:
+		case KeyCode::Number6:
+		case KeyCode::Number7:
+		case KeyCode::Number8:
+		case KeyCode::Number9:
+			return int{'0'} + (static_cast<int>(keyCode) - static_cast<int>(KeyCode::Number0));
+		case KeyCode::Enter:
+			return VK_RETURN;
+		case KeyCode::Escape:
+			return VK_ESCAPE;
+		case KeyCode::Backspace:
+			return VK_BACK;
+		case KeyCode::Tab:
+			return VK_TAB;
+		case KeyCode::Space:
+			return VK_SPACE;
+		case KeyCode::Dash:
+			return VK_OEM_MINUS;
+		case KeyCode::Equals:
+			return VK_OEM_PLUS;
+		case KeyCode::LeftBrace:
+			return VK_OEM_4;
+		case KeyCode::RightBrace:
+			return VK_OEM_6;
+		case KeyCode::Backslash:
+			return VK_OEM_5;
+		case KeyCode::Colon:
+			return VK_OEM_1;
+		case KeyCode::Apostrophe:
+			return VK_OEM_7;
+		case KeyCode::Tilde:
+			return VK_OEM_3;
+		case KeyCode::Comma:
+			return VK_OEM_COMMA;
+		case KeyCode::Period:
+			return VK_OEM_PERIOD;
+		case KeyCode::Slash:
+			return VK_OEM_2;
+		case KeyCode::Pipe:
+			return VK_OEM_102;
+		case KeyCode::F1:
+		case KeyCode::F2:
+		case KeyCode::F3:
+		case KeyCode::F4:
+		case KeyCode::F5:
+		case KeyCode::F6:
+		case KeyCode::F7:
+		case KeyCode::F8:
+		case KeyCode::F9:
+		case KeyCode::F10:
+		case KeyCode::F11:
+		case KeyCode::F12:
+		case KeyCode::F13:
+		case KeyCode::F14:
+		case KeyCode::F15:
+		case KeyCode::F16:
+		case KeyCode::F17:
+		case KeyCode::F18:
+		case KeyCode::F19:
+		case KeyCode::F20:
+		case KeyCode::F21:
+		case KeyCode::F22:
+		case KeyCode::F23:
+		case KeyCode::F24:
+			return VK_F1 + (static_cast<int>(keyCode) - static_cast<int>(KeyCode::F1));
+		case KeyCode::Insert:
+			return VK_INSERT;
+		case KeyCode::Delete:
+			return VK_DELETE;
+		case KeyCode::Home:
+			return VK_HOME;
+		case KeyCode::End:
+			return VK_END;
+		case KeyCode::PageUp:
+			return VK_PRIOR;
+		case KeyCode::PageDown:
+			return VK_NEXT;
+		case KeyCode::Ctrl:
+			return VK_CONTROL;
+		case KeyCode::Alt:
+			return VK_MENU;
+		case KeyCode::Shift:
+			return VK_SHIFT;
+		case KeyCode::CapsLock:
+			return VK_CAPITAL;
+		case KeyCode::ScrollLock:
+			return VK_SCROLL;
+		case KeyCode::NumLock:
+			return VK_NUMLOCK;
+		case KeyCode::ArrowLeft:
+			return VK_LEFT;
+		case KeyCode::ArrowRight:
+			return VK_RIGHT;
+		case KeyCode::ArrowDown:
+			return VK_DOWN;
+		case KeyCode::ArrowUp:
+			return VK_UP;
+		case KeyCode::Divide:
+			return VK_DIVIDE;
+		case KeyCode::Multiply:
+			return VK_MULTIPLY;
+		case KeyCode::Subtract:
+			return VK_SUBTRACT;
+		case KeyCode::Add:
+			return VK_ADD;
+		case KeyCode::Numpad0:
+		case KeyCode::Numpad1:
+		case KeyCode::Numpad2:
+		case KeyCode::Numpad3:
+		case KeyCode::Numpad4:
+		case KeyCode::Numpad5:
+		case KeyCode::Numpad6:
+		case KeyCode::Numpad7:
+		case KeyCode::Numpad8:
+		case KeyCode::Numpad9:
+			return VK_NUMPAD0 + (static_cast<int>(keyCode) - static_cast<int>(KeyCode::Numpad0));
+		case KeyCode::Decimal:
+			return VK_DECIMAL;
+		case KeyCode::Separator:
+			return VK_SEPARATOR;
+		case KeyCode::Clear:
+			return VK_CLEAR;
+		case KeyCode::Print:
+			return VK_SNAPSHOT;
+		case KeyCode::Pause:
+			return VK_PAUSE;
+		case KeyCode::Break:
+			return VK_CANCEL;
+		default: [[unlikely]]
+			assert(false && "Invalid key code.");
+			return 0;
+		}
+	}
+
+	int DisplayService::ToVirtualKeyCode(const MouseButton button) noexcept
+	{
+		switch (button)
+		{
+		case MouseButton::Left:
+			return VK_LBUTTON;
+		case MouseButton::Right:
+			return VK_RBUTTON;
+		case MouseButton::Middle:
+			return VK_MBUTTON;
+		case MouseButton::X1:
+			return VK_XBUTTON1;
+		case MouseButton::X2:
+			return VK_XBUTTON2;
+		default: [[unlikely]]
+			assert(false && "Invalid mouse button.");
+			return 0;
+		}
 	}
 
 	std::optional<KeyCode> DisplayService::ToEngineKeyCode(const WPARAM keyCode) noexcept
@@ -2847,8 +3180,8 @@ namespace PonyEngine::Display
 
 	void DisplayService::ValidateSize(const Math::Vector2<std::uint32_t>& size)
 	{
-		if (size.X() < MinWindowSize.X() || size.X() > MaxWindowSize.X() ||
-			size.Y() < MinWindowSize.Y() || size.Y() > MaxWindowSize.Y()) [[unlikely]]
+		if (size.X() < MinClientSize.X() || size.X() > MaxClientSize.X() ||
+			size.Y() < MinClientSize.Y() || size.Y() > MaxClientSize.Y()) [[unlikely]]
 		{
 			throw std::invalid_argument("Invalid window size");
 		}
@@ -2915,9 +3248,9 @@ namespace PonyEngine::Display
 			case WM_ACTIVATE:
 				return displayService->ObserveActivate(hwnd, wParam, lParam);
 			case WM_SETFOCUS:
-				return displayService->ObserveSetFocus(hwnd, wParam, lParam);
+				return displayService->ObserveFocusChanged(hwnd, wParam, lParam, true);
 			case WM_KILLFOCUS:
-				return displayService->ObserveKillFocus(hwnd, wParam, lParam);
+				return displayService->ObserveFocusChanged(hwnd, wParam, lParam, false);
 			case WM_GETMINMAXINFO:
 				return displayService->ObserveGetMinMaxInfo(hwnd, wParam, lParam);
 			case WM_MOVE:
@@ -2932,14 +3265,18 @@ namespace PonyEngine::Display
 				return displayService->ObservePaint(hwnd, wParam, lParam);
 			case WM_SETCURSOR:
 				return displayService->ObserveSetCursor(hwnd, wParam, lParam);
-			case WM_NCLBUTTONDOWN:
-				return displayService->ObserveNonClientLeftMouseButtonDown(hwnd, wParam, lParam);
+			case WM_MOUSEACTIVATE:
+				return displayService->ObserveMouseActivate(hwnd, wParam, lParam);
 			case WM_KEYDOWN:
-			case WM_SYSKEYDOWN:
 				return displayService->ObserveKey(hwnd, wParam, lParam, true);
+			case WM_SYSKEYDOWN:
+				(void)displayService->ObserveKey(hwnd, wParam, lParam, true);
+				break;
 			case WM_KEYUP:
-			case WM_SYSKEYUP:
 				return displayService->ObserveKey(hwnd, wParam, lParam, false);
+			case WM_SYSKEYUP:
+				(void)displayService->ObserveKey(hwnd, wParam, lParam, false);
+				break;
 			case WM_CHAR:
 				return displayService->ObserveChar(hwnd, wParam, lParam);
 			case WM_LBUTTONDOWN:
@@ -3087,16 +3424,6 @@ namespace PonyEngine::Display
 		return 0;
 	}
 
-	LRESULT DisplayService::ObserveSetFocus(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
-	{
-		return ObserveFocusChanged(hwnd, wParam, lParam, true);
-	}
-
-	LRESULT DisplayService::ObserveKillFocus(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
-	{
-		return ObserveFocusChanged(hwnd, wParam, lParam, false);
-	}
-
 	LRESULT DisplayService::ObserveFocusChanged(const HWND hwnd, const WPARAM wParam, const LPARAM lParam, const bool inFocus) const noexcept
 	{
 		if (const std::size_t index = windowContainer.IndexOf(hwnd); index < windowContainer.Size()) [[likely]]
@@ -3231,15 +3558,9 @@ namespace PonyEngine::Display
 		return DefWindowProcW(hwnd, WM_SETCURSOR, wParam, lParam);
 	}
 
-	LRESULT DisplayService::ObserveNonClientLeftMouseButtonDown(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
+	LRESULT DisplayService::ObserveMouseActivate(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
 	{
-		if (cursorClipping && cursorClipping->first == hwnd)
-		{
-			SetActiveWindow(hwnd);
-			return 0;
-		}
-
-		return DefWindowProcW(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+		return cursorClipping && cursorClipping->first == hwnd ? MA_ACTIVATEANDEAT : MA_ACTIVATE;
 	}
 
 	LRESULT DisplayService::ObserveKey(const HWND hwnd, const WPARAM wParam, const LPARAM lParam, const bool down) const noexcept
@@ -3343,7 +3664,7 @@ namespace PonyEngine::Display
 		case XBUTTON2:
 			(void)ObserveMouseButton(hwnd, wParam, lParam, MouseButton::X2, down, doubleClick);
 			break;
-		default:
+		default: [[unlikely]]
 			break;
 		}
 
