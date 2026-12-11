@@ -161,7 +161,7 @@ namespace PonyEngine::World
 	const std::uint64_t& AsRawData(const ObjectHandle<T>& handle) noexcept
 	{
 		static_assert(sizeof(ObjectHandle) == sizeof(std::uint64_t) && alignof(ObjectHandle) == alignof(std::uint64_t), "ObjectHandle is invalid");
-		return reinterpret_cast<std::uint64_t&>(handle);
+		return reinterpret_cast<const std::uint64_t&>(handle);
 	}
 
 	template<typename T>

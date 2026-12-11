@@ -187,7 +187,7 @@ namespace PonyEngine::Resource::Pack
 		status(Async::RequestStatus::Pending),
 		accessType{accessType},
 		cancelRequested(false),
-		readRequestCount(1uz + (dataBuffer != nullptr)),
+		readRequestCount(1uz + (this->dataBuffer != nullptr)),
 		hasManifestException(false),
 		hasDataException(false),
 		callback(std::move(callback))

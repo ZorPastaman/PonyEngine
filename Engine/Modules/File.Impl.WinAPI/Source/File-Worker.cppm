@@ -215,8 +215,8 @@ namespace PonyEngine::File
 		
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
-		IncrementOngoingRequestCount();
 		AddOngoingRequest(request);
+		IncrementOngoingRequestCount();
 		const auto requestKeepingScopeGuard = Utility::ScopeGuard([&]() noexcept
 		{
 			RemoveOngoingRequest(&request->Overlapped());
@@ -233,7 +233,8 @@ namespace PonyEngine::File
 
 		scopeGuardFlag.Release();
 
-		return std::shared_ptr<IReadRequest>(std::move(request), &request->Read());
+		OverlappedReadRequest& overlappedReadRequest = request->Read();
+		return std::shared_ptr<IReadRequest>(std::move(request), &overlappedReadRequest);
 	}
 
 	std::shared_ptr<IWriteRequest> Worker::MakeRequest(const WriteParams& params, std::move_only_function<void(const IWriteRequest&) noexcept> callback, HANDLE file) const
@@ -261,8 +262,8 @@ namespace PonyEngine::File
 
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
-		IncrementOngoingRequestCount();
 		AddOngoingRequest(request);
+		IncrementOngoingRequestCount();
 		const auto requestKeepingScopeGuard = Utility::ScopeGuard([&]() noexcept
 		{
 			RemoveOngoingRequest(&request->Overlapped());
@@ -279,7 +280,8 @@ namespace PonyEngine::File
 
 		scopeGuardFlag.Release();
 
-		return std::shared_ptr<IWriteRequest>(std::move(request), &request->Write());
+		OverlappedWriteRequest& overlappedWriteRequest = request->Write();
+		return std::shared_ptr<IWriteRequest>(std::move(request), &overlappedWriteRequest);
 	}
 
 	void Worker::AddOngoingRequest(const std::shared_ptr<OverlappedRequest>& request) const

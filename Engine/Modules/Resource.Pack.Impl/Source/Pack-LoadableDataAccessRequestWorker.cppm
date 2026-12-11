@@ -138,8 +138,8 @@ namespace PonyEngine::Resource::Pack
 
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
-		IncrementOngoingRequestCount();
 		AddRequest(request);
+		IncrementOngoingRequestCount();
 		const auto requestKeeperScopeGuard = Utility::ScopeGuard([&]() noexcept
 		{
 			RemoveRequest(request.get());
@@ -201,8 +201,8 @@ namespace PonyEngine::Resource::Pack
 
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
-		IncrementOngoingRequestCount();
 		AddRequest(request);
+		IncrementOngoingRequestCount();
 		const auto requestKeeperScopeGuard = Utility::ScopeGuard([&]() noexcept
 		{
 			RemoveRequest(request.get());

@@ -3396,6 +3396,7 @@ namespace PonyEngine::Display
 			PONY_LOG(logService, Log::LogType::Info, "Window destroyed. Handle: '0x{:X}'; Native Handle: '0x{:X}'.", handle.id, reinterpret_cast<std::uintptr_t>(hwnd));
 			ObserveWindowDestroyed(handle);
 			windowContainer.Remove(index);
+			KillWindowHandle(handle);
 
 			if (quitOnDestroy)
 			{
