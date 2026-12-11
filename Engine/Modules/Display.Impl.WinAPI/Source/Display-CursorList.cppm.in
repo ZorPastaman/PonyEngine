@@ -1,0 +1,21 @@
+/***************************************************
+ * MIT License                                     *
+ *                                                 *
+ * Copyright (c) 2023-present Vladimir Popov       *
+ *                                                 *
+ * Email: zor1994@gmail.com                        *
+ * Repo: https://github.com/ZorPastaman/PonyEngine *
+ ***************************************************/
+
+export module PonyEngine.Display.Impl.WinAPI:CursorList;
+
+import std;
+
+export namespace PonyEngine::Display
+{
+	/// @brief Cursor list.
+	constexpr std::array<std::pair<std::string_view, std::string_view>, ${PONY_DISPLAY_CURSOR_COUNT}> Cursors
+	{
+${PONY_DISPLAY_CURSORS}
+	};
+}

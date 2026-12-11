@@ -50,7 +50,7 @@ export namespace PonyEngine::Job
 		[[nodiscard("Pure function")]]
 		bool HasTask() const noexcept;
 		/// @brief Sets the task.
-		/// @param task Task to set. Can be nullptr.
+		/// @param task Task. Can be nullptr.
 		void Task(std::move_only_function<void() noexcept> task) noexcept;
 		/// @brief Executes a current task.
 		/// @note The job must have a task, otherwise the call is not allowed.
@@ -65,7 +65,7 @@ export namespace PonyEngine::Job
 		[[nodiscard("Pure function")]]
 		std::size_t BlockCount() const noexcept;
 		/// @brief Sets the block count.
-		/// @param blockCount Block count to set.
+		/// @param blockCount Block count.
 		void Block(std::size_t blockCount) noexcept;
 
 		/// @brief Adds the dependent.

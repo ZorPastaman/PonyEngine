@@ -89,8 +89,8 @@ namespace PonyEngine::Job
 		const std::size_t concurrency = std::thread::hardware_concurrency();
 		const std::size_t threadCount = std::max(Math::DifferenceClamp(concurrency, std::size_t{PONY_ENGINE_JOB_RESERVED_THREAD_COUNT}), std::size_t{PONY_ENGINE_JOB_MIN_THREAD_COUNT});
 
-		PONY_LOG(logService, Log::LogType::Info, "Creating workers... Thread count: '{}'; Hardware concurrency: '{}'; Role: '{}'.", threadCount, concurrency,
-			PONY_STRINGIFY_VALUE(PONY_ENGINE_JOB_THREAD_ROLE));
+		constexpr std::string_view threadRole = PONY_STRINGIFY_VALUE(PONY_ENGINE_JOB_THREAD_ROLE);
+		PONY_LOG(logService, Log::LogType::Info, "Creating workers... Thread count: '{}'; Hardware concurrency: '{}'; Role: '{}'.", threadCount, concurrency, threadRole);
 		workers.resize(threadCount);
 
 		for (std::size_t i = 0uz; i < threadCount; ++i)
@@ -98,12 +98,14 @@ namespace PonyEngine::Job
 			workers[i] = std::make_unique<Worker>(workers, i, &jobQueueVersion);
 		}
 
+		const std::optional<std::size_t> threadRoleIndex = threadRole.empty() ? std::optional<std::size_t>() : application.FindThreadRole(threadRole);
+		PONY_LOG_IF(!threadRole.empty() && !threadRoleIndex, logService, Log::LogType::Warning, "Failed to find thread role index.");
 		for (std::size_t i = 0uz; i < threadCount; ++i)
 		{
 			try
 			{
 				const std::unique_ptr<Worker>& worker = workers[i];
-				worker->Start(application);
+				worker->Start(application, threadRoleIndex);
 				PONY_LOG(logService, Log::LogType::Info, "Worker thread started. ID: '{}'.", worker->ThreadID());
 			}
 			catch (...)

@@ -86,13 +86,7 @@ namespace PonyEngine::Resource::Pack
 
 	std::size_t PackContainer::IndexOf(const PackID handle) const noexcept
 	{
-		auto position = std::ranges::lower_bound(handles, handle);
-		if (position != handles.cend() && *position != handle)
-		{
-			position = handles.cend();
-		}
-
-		return position - handles.cbegin();
+		return std::ranges::find(handles, handle) - handles.cbegin();
 	}
 
 	PackID PackContainer::Handle(const std::size_t index) const noexcept
@@ -114,12 +108,11 @@ namespace PonyEngine::Resource::Pack
 	{
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
-		const std::size_t index = std::ranges::lower_bound(handles, handle) - handles.cbegin();
-		handles.insert(handles.cbegin() + index, handle);
-		const auto handlesScopeGuard = Utility::ScopeGuard([&]() noexcept { handles.erase(handles.cbegin() + index); }, scopeGuardFlag);
-		collections.insert(collections.cbegin() + index, collection);
-		const auto collectionsScopeGuard = Utility::ScopeGuard([&]() noexcept { collections.erase(collections.cbegin() + index); }, scopeGuardFlag);
-		packs.insert(packs.cbegin() + index, std::move(pack));
+		handles.push_back(handle);
+		const auto handlesScopeGuard = Utility::ScopeGuard([&]() noexcept { handles.pop_back(); }, scopeGuardFlag);
+		collections.push_back(collection);
+		const auto collectionsScopeGuard = Utility::ScopeGuard([&]() noexcept { collections.pop_back(); }, scopeGuardFlag);
+		packs.push_back(std::move(pack));
 
 		scopeGuardFlag.Release();
 	}

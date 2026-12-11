@@ -25,7 +25,7 @@ export namespace PonyEngine::Log
 		PONY_INTERFACE_BODY(ILogger)
 
 		/// @brief Logs the @p logEntry.
-		/// @param formattedMessage Formatted message.
+		/// @param formattedMessage Formatted message. Must be null-terminated string.
 		/// @param logEntry Source data of the log.
 		/// @note The function may be called on different threads, but it is guaranteed that it will not be executed concurrently.
 		virtual void Log(std::string_view formattedMessage, const LogEntry& logEntry) noexcept = 0;

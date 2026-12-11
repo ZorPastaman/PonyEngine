@@ -2,8 +2,11 @@ set(PONY_THREAD_ROLE_LIST_SOURCE_FILE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Source/A
 set_target_properties(PonyEngine.Application.Impl PROPERTIES PONY_THREAD_ROLE_LIST_SOURCE_FILE_PATH "${PONY_THREAD_ROLE_LIST_SOURCE_FILE_PATH}")
 set(PONY_THREAD_ROLE_LIST_TARGET_FILE_PATH "${CMAKE_CURRENT_BINARY_DIR}/Generated/Source/Application-ThreadRoleList.cppm")
 set_target_properties(PonyEngine.Application.Impl PROPERTIES PONY_THREAD_ROLE_LIST_TARGET_FILE_PATH "${PONY_THREAD_ROLE_LIST_TARGET_FILE_PATH}")
+set(PONY_APPLICATION_THREAD_ROLE_COUNT 0)
+set(PONY_APPLICATION_THREAD_ROLES "")
 configure_file("${PONY_THREAD_ROLE_LIST_SOURCE_FILE_PATH}" "${PONY_THREAD_ROLE_LIST_TARGET_FILE_PATH}")
 target_sources(PonyEngine.Application.Impl PRIVATE FILE_SET CXX_MODULES BASE_DIRS "${CMAKE_CURRENT_BINARY_DIR}" FILES "${PONY_THREAD_ROLE_LIST_TARGET_FILE_PATH}")
+set_target_properties(PonyEngine.Application.Impl PROPERTIES PONY_THREAD_ROLE_COUNT 0)
 set_target_properties(PonyEngine.Application.Impl PROPERTIES PONY_THREAD_ROLES "")
 
 # Adds a thread role.
@@ -20,6 +23,10 @@ function(pony_add_thread_role id thread_priority)
 		set(role_arg_MMCSS_PRIORITY "AVRT_PRIORITY_NORMAL")
 	endif()
 
+	get_target_property(thread_role_count PonyEngine.Application.Impl PONY_THREAD_ROLE_COUNT)
+	math(EXPR thread_role_count "${thread_role_count} + 1")
+	set_target_properties(PonyEngine.Application.Impl PROPERTIES PONY_THREAD_ROLE_COUNT "${thread_role_count}")
+
 	get_target_property(thread_roles PonyEngine.Application.Impl PONY_THREAD_ROLES)
 	string(APPEND thread_roles
 		"std::pair(std::string_view(\"${id}\"), ThreadRole{.threadPriority = ${thread_priority}, .mmcssPriority = ${role_arg_MMCSS_PRIORITY}, .mmcssTask = \"${role_arg_MMCSS_TASK}\"}),\n"
@@ -28,6 +35,7 @@ function(pony_add_thread_role id thread_priority)
 
 	get_target_property(thread_role_list_source_file_path PonyEngine.Application.Impl PONY_THREAD_ROLE_LIST_SOURCE_FILE_PATH)
 	get_target_property(thread_role_list_target_file_path PonyEngine.Application.Impl PONY_THREAD_ROLE_LIST_TARGET_FILE_PATH)
+	set(PONY_APPLICATION_THREAD_ROLE_COUNT "${thread_role_count}")
 	set(PONY_APPLICATION_THREAD_ROLES "${thread_roles}")
 	configure_file("${thread_role_list_source_file_path}" "${thread_role_list_target_file_path}")
 endfunction()

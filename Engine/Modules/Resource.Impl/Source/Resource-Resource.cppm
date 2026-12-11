@@ -87,7 +87,7 @@ export namespace PonyEngine::Resource
 		/// @brief Locks the resource.
 		/// @return Resource lock.
 		[[nodiscard("Pure function")]]
-		std::lock_guard<std::mutex> Lock() noexcept;
+		std::unique_lock<std::mutex> Lock() noexcept;
 
 		Resource& operator =(const Resource&) = delete;
 		Resource& operator =(Resource&&) = delete;
@@ -180,8 +180,8 @@ namespace PonyEngine::Resource
 		this->resourceInterfaces.assign_range(resourceInterfaces);
 	}
 
-	std::lock_guard<std::mutex> Resource::Lock() noexcept
+	std::unique_lock<std::mutex> Resource::Lock() noexcept
 	{
-		return std::lock_guard(mutex);
+		return std::unique_lock(mutex);
 	}
 }

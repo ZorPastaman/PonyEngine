@@ -23,7 +23,7 @@ import :ThreadRole;
 export namespace PonyEngine::Application
 {
 	/// @brief Thread roles.
-	constexpr std::array ThreadRoles
+	constexpr std::array<std::pair<std::string_view, ThreadRole>, ${PONY_APPLICATION_THREAD_ROLE_COUNT}> ThreadRoles
 	{
 ${PONY_APPLICATION_THREAD_ROLES}
 	};

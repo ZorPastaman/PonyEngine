@@ -187,6 +187,7 @@ namespace PonyEngine::RawInput::Keyboard
 		Bind(0xE05B, KeyboardLayout::SystemLeftGuidePath, hub);
 		Bind(0xE05C, KeyboardLayout::SystemRightGuidePath, hub);
 		Bind(0xE037, KeyboardLayout::SystemPrintScreenPath, hub);
+		Bind(0xE02A, KeyboardLayout::SystemPrintScreenFakePath, hub);
 		Bind(0x0054, KeyboardLayout::SystemRequestPath, hub);
 		Bind(0xE11D, KeyboardLayout::SystemPausePath, hub);
 		Bind(0xE046, KeyboardLayout::SystemBreakPath, hub);

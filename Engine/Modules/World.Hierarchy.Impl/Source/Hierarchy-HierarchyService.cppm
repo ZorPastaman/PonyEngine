@@ -798,7 +798,7 @@ namespace PonyEngine::World::Hierarchy
 			const std::size_t index = updateIndices[i];
 			*worldTransforms[index] = WTransform(*localTransforms[index]);
 		}
-		for (std::size_t i = rootCount; i < transformCount; ++i)
+		for (std::size_t i = rootCount; i < entityCount; ++i)
 		{
 			const std::size_t index = updateIndices[i];
 			const std::span<WTransform*> parentTransforms = isOuterParent[index] ? outerParentWorldTransforms : worldTransforms;

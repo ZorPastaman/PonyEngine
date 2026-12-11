@@ -172,6 +172,7 @@ export namespace PonyEngine::RawInput
 		static constexpr std::string_view SystemLeftGuidePath = PONY_INPUT_KEYBOARD_SYSTEM_LEFT_GUIDE_PATH; ///< Left guide button.
 		static constexpr std::string_view SystemRightGuidePath = PONY_INPUT_KEYBOARD_SYSTEM_RIGHT_GUIDE_PATH; ///< Right guide button.
 		static constexpr std::string_view SystemPrintScreenPath = PONY_INPUT_KEYBOARD_SYSTEM_PRINT_SCREEN_PATH; ///< Print screen button.
+		static constexpr std::string_view SystemPrintScreenFakePath = PONY_INPUT_KEYBOARD_SYSTEM_PRINT_SCREEN_FAKE_PATH; ///< Print screen button.
 		static constexpr std::string_view SystemRequestPath = PONY_INPUT_KEYBOARD_SYSTEM_REQUEST_PATH; ///< Request button.
 		static constexpr std::string_view SystemPausePath = PONY_INPUT_KEYBOARD_SYSTEM_PAUSE_PATH; ///< Pause button.
 		static constexpr std::string_view SystemBreakPath = PONY_INPUT_KEYBOARD_SYSTEM_BREAK_PATH; ///< Break button.

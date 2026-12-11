@@ -26,7 +26,8 @@ These variables are used to configure the build of the module:
 | `PONY_ENGINE_APPLICATION_SET_DEFAULT_THREAD_ROLES`    | ON                                   | If true, the default thread roles are added automatically.                                                                 |
 | `PONY_ENGINE_APPLICATION_MAIN_THREAD_ROLE`            | Main                                 | Main thread role. If empty or false, no role is applied.                                                                   |
 | `PONY_ENGINE_APPLICATION_ADD_DEFAULT_MANIFEST`        | ON                                   | Add default manifest.                                                                                                      |
-| `PONY_ENGINE_APPLICATION_SUPPORTED_OS`                | 8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a | Supported OS GUID. By default, it corresponds to Windows 10/11.                                                               |
+| `PONY_ENGINE_APPLICATION_SUPPORTED_OS`                | 8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a | Supported OS GUID. By default, it corresponds to Windows 10/11.                                                            |
+| `PONY_ENGINE_APPLICATION_ADD_DEFAULT_ICON`            | ON                                   | Add default icon. If true, it adds \"MAIN_ICON\" that points to an engine logo.                                            |
 
 ## CMake functions
 

@@ -1,0 +1,23 @@
+/***************************************************
+ * MIT License                                     *
+ *                                                 *
+ * Copyright (c) 2023-present Vladimir Popov       *
+ *                                                 *
+ * Email: zor1994@gmail.com                        *
+ * Repo: https://github.com/ZorPastaman/PonyEngine *
+ ***************************************************/
+
+export module PonyEngine.Display.Impl.WinAPI:WindowIconList;
+
+import std;
+
+import :WindowIcon;
+
+export namespace PonyEngine::Display
+{
+	/// @brief Custom icons.
+	constexpr std::array<std::pair<std::string_view, WindowIcon>, ${PONY_DISPLAY_WINDOW_ICON_COUNT}> Icons
+	{
+${PONY_DISPLAY_WINDOW_ICONS}
+	};
+}

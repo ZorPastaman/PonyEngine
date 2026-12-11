@@ -52,8 +52,9 @@ export namespace PonyEngine::Job
 		std::thread::id ThreadID() const noexcept;
 		/// @brief Starts the worker.
 		/// @param application Application.
+		/// @param threadRoleIndex Thread role index.
 		/// @note The worker mustn't be started or stopped before calling this.
-		void Start(Application::IApplication& application);
+		void Start(Application::IApplication& application, std::optional<std::size_t> threadRoleIndex);
 		/// @brief Stops the worker.
 		void Stop() noexcept;
 		/// @brief Joins the worker thread.
@@ -152,7 +153,7 @@ namespace PonyEngine::Job
 		return thread->get_id();
 	}
 
-	void Worker::Start(Application::IApplication& application)
+	void Worker::Start(Application::IApplication& application, const std::optional<std::size_t> threadRoleIndex)
 	{
 		assert(!thread && "The thread was already started.");
 		assert(running.load(std::memory_order::relaxed) && "The worker is stopped.");
@@ -160,7 +161,7 @@ namespace PonyEngine::Job
 		const Log::ILogService* const logService = application.FindInterface<Log::ILogService>();
 		thread = application.CreateThread([this] { Work(); }, Application::ThreadParams
 		{
-			.role = PONY_STRINGIFY_VALUE(PONY_ENGINE_JOB_THREAD_ROLE),
+			.roleIndex = threadRoleIndex,
 			.onBeginException = [ls = logService](const std::exception_ptr& exception) noexcept
 			{
 				PONY_LOG(ls, Log::LogType::Error, exception, "On beginning worker thread. ID: '{}'.", std::this_thread::get_id());

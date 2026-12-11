@@ -406,9 +406,9 @@ void Pack(const Command& command)
 	dataMagicWord.resize(DataMagicWord.size());
 	std::string loadMagicWord;
 	loadMagicWord.resize(LoadMagicWord.size());
-	std::string typeCache;
-	std::vector<std::byte> dataMetaCache;
-	std::vector<std::byte> loadMetaCache;
+	std::string typeBuffer;
+	std::vector<std::byte> dataMetaBuffer;
+	std::vector<std::byte> loadMetaBuffer;
 	std::uintmax_t outputOffset = 0u;
 	for (const Resource& resource : resources)
 	{
@@ -432,9 +432,9 @@ void Pack(const Command& command)
 			throw std::runtime_error(std::format("No type size at '{}'", resource.dataPath.string()));
 		}
 
-		typeCache.resize(typeSize);
-		dataInput.read(typeCache.data(), typeCache.size());
-		if (dataInput.gcount() != typeCache.size()) [[unlikely]]
+		typeBuffer.resize(typeSize);
+		dataInput.read(typeBuffer.data(), typeBuffer.size());
+		if (dataInput.gcount() != typeBuffer.size()) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Invalid type at '{}'", resource.dataPath.string()));
 		}
@@ -446,9 +446,9 @@ void Pack(const Command& command)
 			throw std::runtime_error(std::format("Invalid data meta size at '{}'", resource.dataPath.string()));
 		}
 
-		dataMetaCache.resize(dataMetaSize);
-		dataInput.read(reinterpret_cast<char*>(dataMetaCache.data()), dataMetaCache.size());
-		if (dataInput.gcount() != dataMetaCache.size()) [[unlikely]]
+		dataMetaBuffer.resize(dataMetaSize);
+		dataInput.read(reinterpret_cast<char*>(dataMetaBuffer.data()), dataMetaBuffer.size());
+		if (dataInput.gcount() != dataMetaBuffer.size()) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Invalid data meta at '{}'", resource.dataPath.string()));
 		}
@@ -457,7 +457,7 @@ void Pack(const Command& command)
 
 		if (resource.loadPath.empty())
 		{
-			loadMetaCache.resize(0uz);
+			loadMetaBuffer.resize(0uz);
 		}
 		else
 		{
@@ -476,16 +476,16 @@ void Pack(const Command& command)
 				throw std::runtime_error(std::format("Invalid load meta size at '{}'", resource.loadPath.string()));
 			}
 
-			loadMetaCache.resize(loadMetaSize);
-			loadInput.read(reinterpret_cast<char*>(loadMetaCache.data()), loadMetaCache.size());
-			if (loadInput.gcount() != loadMetaCache.size()) [[unlikely]]
+			loadMetaBuffer.resize(loadMetaSize);
+			loadInput.read(reinterpret_cast<char*>(loadMetaBuffer.data()), loadMetaBuffer.size());
+			if (loadInput.gcount() != loadMetaBuffer.size()) [[unlikely]]
 			{
 				throw std::runtime_error(std::format("Invalid load meta at '{}'", resource.loadPath.string()));
 			}
 		}
 
 		PonyTools::PackManifest::PackManifest& manifest = manifests[resource.manifestIndex];
-		manifest.AddResource(typeCache, dataMetaCache, loadMetaCache, range, resource.id);
+		manifest.AddResource(typeBuffer, dataMetaBuffer, loadMetaBuffer, range, resource.id);
 	}
 
 	const std::uintmax_t sizeTMaxValue = command.sizeTSize == sizeof(std::uintmax_t)

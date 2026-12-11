@@ -121,8 +121,7 @@ export namespace PonyEngine::Resource
 		void AddLoadProcess(std::shared_ptr<ResourceLoadProcess> loadProcess) const;
 		/// @brief Removes the load process.
 		/// @param loadProcess Load process to remove.
-		/// @return Removed load process.
-		std::shared_ptr<ResourceLoadProcess> RemoveLoadProcess(const ResourceLoadProcess* loadProcess) const noexcept;
+		void RemoveLoadProcess(const ResourceLoadProcess* loadProcess) const noexcept;
 
 		/// @brief Creates a completed resource request.
 		/// @param resource Resource. Must be alive.
@@ -176,9 +175,6 @@ export namespace PonyEngine::Resource
 namespace PonyEngine::Resource
 {
 	ResourceService::ResourceService(Application::IApplication& application) noexcept :
-#ifndef NDEBUG
-		requestCount(0uz),
-#endif
 		application{&application},
 		logService{this->application->FindInterface<Log::ILogService>()},
 		loadProcessCount(0uz)
@@ -245,10 +241,11 @@ namespace PonyEngine::Resource
 			throw std::invalid_argument("Invalid type");
 		}
 
-		const std::lock_guard<std::mutex> resourceLock = resource->Lock();
+		std::unique_lock<std::mutex> resourceLock = resource->Lock();
 
 		if (std::shared_ptr<const void> mainResource = resource->MainResource())
 		{
+			resourceLock.unlock();
 			std::shared_ptr<CompletedResourceRequest> request = CreateResourceRequest(resource, std::move(mainResource));
 
 			if (callback)
@@ -263,6 +260,7 @@ namespace PonyEngine::Resource
 		{
 			if (loadProcess->IncrementCancelCount())
 			{
+				resourceLock.unlock();
 				return CreateResourceRequest(std::move(loadProcess), std::move(callback));
 			}
 		}
@@ -274,49 +272,47 @@ namespace PonyEngine::Resource
 		IResourceLoader* const loader = FindLoader(resource->Type());
 		assert(loader && "Loader not found.");
 
-		auto scopeGuardFlag = Utility::ScopeGuardFlag();
-
 		auto loadProcess = std::make_shared<ResourceLoadProcess>(resource, std::move(dataAccess));
 		AddLoadProcess(loadProcess);
 		IncrementLoadProcessCount();
-		const auto processScopeGuard = Utility::ScopeGuard([&]() noexcept
+		resourceLock.unlock();
+		try
+		{
+			loadProcess->SetLoadRequest(loader->Load(*loadProcess, [this, process = loadProcess.get()](const IResourceLoadRequest& request) noexcept
+			{
+				if (process->IncrementCancelCount()) [[likely]]
+				{
+					switch (request.Status())
+					{
+					case Async::RequestStatus::Success: [[likely]]
+						process->SetSuccess(request.MainResource(), request.ResourceInterfaces());
+						break;
+					case Async::RequestStatus::Failure:
+						process->SetFailure(request.Exceptions());
+						break;
+					case Async::RequestStatus::Canceled:
+						process->SetCanceled();
+						break;
+					default: [[unlikely]]
+						assert(false && "Unexpected status.");
+						break;
+					}
+				}
+				else [[unlikely]]
+				{
+					process->SetCanceled();
+				}
+
+				RemoveLoadProcess(process);
+				DecrementLoadProcessCount();
+			}));
+		}
+		catch (...)
 		{
 			RemoveLoadProcess(loadProcess.get());
 			DecrementLoadProcessCount();
-		}, scopeGuardFlag);
-
-		loadProcess->SetLoadRequest(loader->Load(*loadProcess, [this, process = loadProcess.get()](const IResourceLoadRequest& request) noexcept
-		{
-			std::shared_ptr<ResourceLoadProcess> proc = RemoveLoadProcess(process);
-
-			if (proc->IncrementCancelCount()) [[likely]]
-			{
-				switch (request.Status())
-				{
-				case Async::RequestStatus::Success: [[likely]]
-					proc->SetSuccess(request.MainResource(), request.ResourceInterfaces());
-					break;
-				case Async::RequestStatus::Failure:
-					proc->SetFailure(request.Exceptions());
-					break;
-				case Async::RequestStatus::Canceled:
-					proc->SetCanceled();
-					break;
-				default: [[unlikely]]
-					assert(false && "Unexpected status.");
-					break;
-				}
-			}
-			else [[unlikely]]
-			{
-				proc->SetCanceled();
-			}
-
-			proc.reset();
-			DecrementLoadProcessCount();
-		}));
-
-		scopeGuardFlag.Release();
+			throw;
+		}
 
 		return CreateResourceRequest(std::move(loadProcess), std::move(callback));
 	}
@@ -623,7 +619,7 @@ namespace PonyEngine::Resource
 		processes.push_back(std::move(loadProcess));
 	}
 
-	std::shared_ptr<ResourceLoadProcess> ResourceService::RemoveLoadProcess(const ResourceLoadProcess* const loadProcess) const noexcept
+	void ResourceService::RemoveLoadProcess(const ResourceLoadProcess* const loadProcess) const noexcept
 	{
 		const auto lock = std::lock_guard(loadProcessMutex);
 
@@ -631,7 +627,6 @@ namespace PonyEngine::Resource
 		assert(resourcePosition != loadProcesses.cend() && "Load process resource not found.");
 		const auto processPosition = std::ranges::find_if(resourcePosition->second, [&](const std::shared_ptr<ResourceLoadProcess>& p) { return p.get() == loadProcess; });
 		assert(processPosition != resourcePosition->second.cend() && "Load process not found.");
-		std::shared_ptr<ResourceLoadProcess> process = std::move(*processPosition);
 
 		if (resourcePosition->second.size() == 1uz) [[likely]]
 		{
@@ -641,8 +636,6 @@ namespace PonyEngine::Resource
 		{
 			resourcePosition->second.erase(processPosition);
 		}
-
-		return process;
 	}
 
 	std::shared_ptr<CompletedResourceRequest> ResourceService::CreateResourceRequest(std::shared_ptr<const Resource> resource, std::shared_ptr<const void> mainResource) const

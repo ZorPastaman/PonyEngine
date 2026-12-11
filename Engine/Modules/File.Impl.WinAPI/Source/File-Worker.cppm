@@ -111,9 +111,6 @@ export namespace PonyEngine::File
 namespace PonyEngine::File
 {
 	Worker::Worker(Application::IApplication& application) :
-#ifndef NDEBUG
-		requestCount(0uz),
-#endif
 		logService{application.FindInterface<Log::ILogService>()},
 		requestAllocator(&requestPool),
 		ongoingRequestCount(0uz),
@@ -138,9 +135,11 @@ namespace PonyEngine::File
 
 		constexpr std::string_view role = PONY_STRINGIFY_VALUE(PONY_ENGINE_FILE_THREAD_ROLE);
 		PONY_LOG(logService, Log::LogType::Info, "Creating io work thread... Role: '{}'.", role);
+		const std::optional<std::size_t> threadRoleIndex = role.empty() ? std::optional<std::size_t>() : application.FindThreadRole(role);
+		PONY_LOG_IF(!role.empty() && !threadRoleIndex, logService, Log::LogType::Warning, "Failed to find thread role index.");
 		thread = application.CreateThread([this] { Work(); }, Application::ThreadParams
 		{
-			.role = role,
+			.roleIndex = threadRoleIndex,
 			.onBeginException = [ls = logService](const std::exception_ptr& exception) noexcept
 			{
 				PONY_LOG(ls, Log::LogType::Error, exception, "On beginning IO thread. ID: '{}'.", std::this_thread::get_id());
@@ -224,21 +223,7 @@ namespace PonyEngine::File
 			DecrementOngoingRequestCount();
 		}, scopeGuardFlag);
 
-		if (ReadFile(file, params.buffer.data(), static_cast<DWORD>(params.buffer.size()), nullptr, &request->Overlapped())) [[unlikely]]
-		{
-			DWORD bytesTransferred = 0;
-			if (GetOverlappedResult(file, &request->Overlapped(), &bytesTransferred, FALSE)) [[likely]]
-			{
-				RemoveOngoingRequest(&request->Overlapped());
-				request->SetSuccess(static_cast<std::size_t>(bytesTransferred));
-				DecrementOngoingRequestCount();
-			}
-			else [[unlikely]]
-			{
-				throw std::runtime_error(std::format("Failed to create file read request: Error code = '0x{:X}'", GetLastError()));
-			}
-		}
-		else [[likely]]
+		if (!ReadFile(file, params.buffer.data(), static_cast<DWORD>(params.buffer.size()), nullptr, &request->Overlapped())) [[likely]]
 		{
 			if (const DWORD error = GetLastError(); error != ERROR_IO_PENDING) [[unlikely]]
 			{
@@ -284,21 +269,7 @@ namespace PonyEngine::File
 			DecrementOngoingRequestCount();
 		}, scopeGuardFlag);
 
-		if (WriteFile(file, params.buffer.data(), static_cast<DWORD>(params.buffer.size()), nullptr, &request->Overlapped())) [[unlikely]]
-		{
-			DWORD bytesTransferred = 0;
-			if (GetOverlappedResult(file, &request->Overlapped(), &bytesTransferred, FALSE)) [[likely]]
-			{
-				RemoveOngoingRequest(&request->Overlapped());
-				request->SetSuccess(static_cast<std::size_t>(bytesTransferred));
-				DecrementOngoingRequestCount();
-			}
-			else [[unlikely]]
-			{
-				throw std::runtime_error(std::format("Failed to create file write request: Error code = '0x{:X}'", GetLastError()));
-			}
-		}
-		else [[likely]]
+		if (!WriteFile(file, params.buffer.data(), static_cast<DWORD>(params.buffer.size()), nullptr, &request->Overlapped())) [[likely]]
 		{
 			if (const DWORD error = GetLastError(); error != ERROR_IO_PENDING) [[unlikely]]
 			{

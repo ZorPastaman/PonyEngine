@@ -34,11 +34,23 @@ export namespace PonyEngine::Application
 		[[nodiscard("Pure function")]]
 		virtual MemoryStatus GetMemoryStatus() const = 0;
 
-		/// @brief Gets a thread role log.
-		/// @param role Thread role.
-		/// @return Thread role log.
+		/// @brief Logs thread roles.
 		[[nodiscard("Pure function")]]
-		virtual std::string GetThreadRoleLog(std::string_view role) const = 0;
+		virtual void LogThreadRoles() const noexcept = 0;
+		/// @brief Gets a thread role count.
+		/// @return Thread role count.
+		[[nodiscard("Pure function")]]
+		virtual std::size_t ThreadRoleCount() const noexcept = 0;
+		/// @brief Gets a thread role.
+		/// @param index Thread role index.
+		/// @return Thread role.
+		[[nodiscard("Pure function")]]
+		virtual std::string_view ThreadRole(std::size_t index) const noexcept = 0;
+		/// @brief Tries to find a thread role index.
+		/// @param role Thread role.
+		/// @return Thread role index or @p nullopt if not found.
+		[[nodiscard("Pure function")]]
+		virtual std::optional<std::size_t> FindThreadRole(std::string_view role) const noexcept = 0;
 		/// @brief Creates a thread.
 		/// @param func Thread function.
 		/// @param params Thread parameters.

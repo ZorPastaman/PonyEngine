@@ -337,7 +337,7 @@ namespace PonyEngine::Resource
 
 		this->mainResource = std::move(mainResource);
 		{
-			const std::lock_guard<std::mutex> lock = resource->Lock();
+			const std::unique_lock<std::mutex> lock = resource->Lock();
 			resource->SetResourceData(this->mainResource, resourceInterfaces);
 		}
 

@@ -29,6 +29,8 @@ target_sources(PonyEngine.File.Impl PRIVATE FILE_SET CXX_MODULES BASE_DIRS "${CM
 pony_validate_module_order(PONY_ENGINE_FILE_ORDER)
 target_compile_definitions(PonyEngine.File.Impl PUBLIC
 	PONY_ENGINE_FILE_ORDER=${PONY_ENGINE_FILE_ORDER}
+)
+target_compile_definitions(PonyEngine.File.Impl PRIVATE
 	PONY_ENGINE_FILE_THREAD_ROLE=${PONY_ENGINE_FILE_THREAD_ROLE}
 )
 
