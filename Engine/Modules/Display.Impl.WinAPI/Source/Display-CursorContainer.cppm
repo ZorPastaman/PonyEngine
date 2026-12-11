@@ -71,10 +71,10 @@ export namespace PonyEngine::Display
 		CursorContainer& operator =(CursorContainer&& other) noexcept = default;
 
 	private:
+		std::uint32_t count; ///< Cursor count.
 		std::array<std::uint32_t, Size> cursorHashes; ///< Cursor hashes.
 		std::array<std::string_view, Size> cursorIds; ///< Cursor IDs.
 		std::array<HCURSOR, Size> cursors; ///< Cursors.
-		std::size_t count; ///< Cursor count.
 	};
 }
 

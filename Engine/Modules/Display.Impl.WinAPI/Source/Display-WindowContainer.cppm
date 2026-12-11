@@ -25,6 +25,7 @@ import :WindowStatus;
 
 export namespace PonyEngine::Display
 {
+	/// @brief Window container.
 	class WindowContainer final
 	{
 	public:
@@ -37,39 +38,72 @@ export namespace PonyEngine::Display
 
 		~WindowContainer() noexcept = default;
 
+		/// @brief Gets the size.
+		/// @return Size.
 		[[nodiscard("Pure function")]]
 		std::size_t Size() const noexcept;
 
+		/// @brief Tries to find an index of a window by its handle.
+		/// @param handleId Window handle.
+		/// @return Window index or @p Size() if not found.
 		[[nodiscard("Pure function")]]
 		std::size_t IndexOf(WindowHandleID handleId) const noexcept;
+		/// @brief Tries to find an index of a window by its native handle.
+		/// @param handle Native handle.
+		/// @return Window index or @p Size() if not found.
 		[[nodiscard("Pure function")]]
 		std::size_t IndexOf(HWND handle) const noexcept;
 
+		/// @brief Gets a window handle.
+		/// @param index Window index.
+		/// @return Window handle.
 		[[nodiscard("Pure function")]]
 		WindowHandleID Handle(std::size_t index) const noexcept;
+		/// @brief Gets a window native handle.
+		/// @param index Window index.
+		/// @return Window native handle.
 		[[nodiscard("Pure function")]]
 		HWND NativeHandle(std::size_t index) const noexcept;
+		/// @brief Gets a window state.
+		/// @param index Window index.
+		/// @return Window state.
 		[[nodiscard("Pure function")]]
 		WindowState& State(std::size_t index) noexcept;
+		/// @brief Gets a window state.
+		/// @param index Window index.
+		/// @return Window state.
 		[[nodiscard("Pure function")]]
 		const WindowState& State(std::size_t index) const noexcept;
+		/// @brief Gets a window status.
+		/// @param index Window index.
+		/// @return Window status.
 		[[nodiscard("Pure function")]]
 		WindowStatus& Status(std::size_t index) noexcept;
+		/// @brief Gets a window status.
+		/// @param index Window index.
+		/// @return Window status.
 		[[nodiscard("Pure function")]]
 		const WindowStatus& Status(std::size_t index) const noexcept;
 
+		/// @brief Adds a window.
+		/// @param handleId Window handle.
+		/// @param nativeHandle Window native handle.
+		/// @param state Window state.
 		void Add(WindowHandleID handleId, HWND nativeHandle, const WindowState& state);
+		/// @brief Removes a window.
+		/// @param index Window index.
 		void Remove(std::size_t index) noexcept;
+		/// @brief Clears the container.
 		void Clear() noexcept;
 
 		WindowContainer& operator =(const WindowContainer& other) = delete;
 		WindowContainer& operator =(WindowContainer&& other) noexcept = default;
 
 	private:
-		std::vector<WindowHandleID> handleIds;
-		std::vector<HWND> nativeHandles;
-		std::vector<WindowState> states;
-		std::vector<WindowStatus> statuses;
+		std::vector<WindowHandleID> handleIds; ///< Window handles.
+		std::vector<HWND> nativeHandles; ///< Window native handles.
+		std::vector<WindowState> states; ///< Window states.
+		std::vector<WindowStatus> statuses; ///< Window statuses.
 	};
 }
 

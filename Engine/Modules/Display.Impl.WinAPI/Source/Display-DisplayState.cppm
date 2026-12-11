@@ -22,6 +22,7 @@ import PonyEngine.Math;
 
 export namespace PonyEngine::Display
 {
+	/// @brief Display source state.
 	struct DisplaySourceState final
 	{
 		Math::Vector2<std::uint32_t> resolution; ///< Display resolution in pixels.
@@ -30,6 +31,7 @@ export namespace PonyEngine::Display
 		Math::Vector2<LONG> position; ///< Display virtual position.
 	};
 
+	/// @brief Display target state.
 	struct DisplayTargetState final
 	{
 		std::string name; ///< Display target name.

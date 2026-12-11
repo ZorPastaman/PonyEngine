@@ -18,6 +18,17 @@ Pony Engine is a modular game engine with a minimal core. Users can easily add t
 - C\++ 23 compiler;
 - Platform SDKs.
 
+## Supported platforms
+
+The engine core is written in platform independent way. But some features require platform specific implementations.
+Because the engine is modular any platform can be easily added even by a game project without engine forks.
+
+List of supported platforms out of the box:
+
+| Platform \ Compiler | MSVC   |
+|:--------------------|:------:|
+| Windows 11 26H2     | ✓      |
+
 ## Quick start for game developers
 
 ### Simple way

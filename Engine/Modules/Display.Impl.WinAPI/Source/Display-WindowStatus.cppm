@@ -11,8 +11,9 @@ export module PonyEngine.Display.Impl.WinAPI:WindowStatus;
 
 export namespace PonyEngine::Display
 {
+	/// @brief Window status.
 	struct WindowStatus final
 	{
-		wchar_t highSurrogateInput = L'\0';
+		wchar_t highSurrogateCharInput = L'\0'; ///< Last high surrogate char from WM_CHAR.
 	};
 }

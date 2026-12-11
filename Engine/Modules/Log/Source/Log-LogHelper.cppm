@@ -169,7 +169,7 @@ export namespace PonyEngine::Log
 	/// @param stacktrace Stacktrace.
 	/// @param message Log message.
 	/// @note The function is thread-safe.
-	void LogToLogService(const ILogService* logService, LogType logType, const std::stacktrace& stacktrace, std::exception_ptr& exception, std::string_view message) noexcept;
+	void LogToLogService(const ILogService* logService, LogType logType, const std::stacktrace& stacktrace, std::exception_ptr exception, std::string_view message) noexcept;
 	/// @brief Logs to the log service
 	/// @tparam Args Format argument types.
 	/// @param logService log service.

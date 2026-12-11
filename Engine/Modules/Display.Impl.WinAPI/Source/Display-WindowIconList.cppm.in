@@ -15,6 +15,7 @@ import :WindowIcon;
 
 export namespace PonyEngine::Display
 {
+	/// @brief Custom icons.
 	constexpr std::array<std::pair<std::string_view, WindowIcon>, ${PONY_DISPLAY_WINDOW_ICON_COUNT}> Icons
 	{
 ${PONY_DISPLAY_WINDOW_ICONS}

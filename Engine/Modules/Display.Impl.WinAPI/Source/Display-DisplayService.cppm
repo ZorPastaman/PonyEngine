@@ -719,7 +719,7 @@ export namespace PonyEngine::Display
 		[[nodiscard("Must be returned to system")]]
 		LRESULT ObserveMouseMove(HWND hwnd, WPARAM wParam, LPARAM lParam) noexcept;
 
-		/// @brief Monitor process.
+		/// @brief Monitor process that gathers all the monitors that a rectangle intersects.
 		/// @param monitor Monitor.
 		/// @param hdc HDC.
 		/// @param rect Monitor rectangle.
@@ -770,7 +770,6 @@ namespace PonyEngine::Display
 		logService{this->application->FindInterface<Log::ILogService>()},
 		serviceModule{FileSystem::GetModule()},
 		applicationModule{GetModuleHandleA(nullptr)},
-		defaultCursor(GetCursor(PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_CURSOR_SHAPE))),
 		isCursorVisible{true}
 	{
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
@@ -821,6 +820,21 @@ namespace PonyEngine::Display
 		PONY_LOG(logService, Log::LogType::Info, "Creating display message window done. Handle: '0x{:X}'.", reinterpret_cast<std::uintptr_t>(messageWindow));
 
 		PONY_LOG(logService, Log::LogType::Info, "Registering display window class...");
+		constexpr std::string_view bigIconId = PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_WINDOW_ICON);
+		PONY_LOG(logService, Log::LogType::Info, "Loading default big icon... Icon ID: '{}'.", bigIconId);
+		const HICON bigIcon = GetIcon(bigIconId);
+		PONY_LOG(logService, Log::LogType::Info, "Loading default big icon done. Icon ID: '{}'; Icon handle: '0x{:X}'.", 
+			bigIconId, reinterpret_cast<std::uintptr_t>(bigIcon));
+		constexpr std::string_view smallIconId = PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_WINDOW_SMALL_ICON);
+		PONY_LOG(logService, Log::LogType::Info, "Loading default small icon... Icon ID: '{}'.", smallIconId);
+		const HICON smallIcon = GetIcon(smallIconId);
+		PONY_LOG(logService, Log::LogType::Info, "Loading default small icon done. Icon ID: '{}'; Icon handle: '0x{:X}'.", 
+			smallIconId, reinterpret_cast<std::uintptr_t>(smallIcon));
+		constexpr std::string_view defaultCursorId = PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_CURSOR_SHAPE);
+		PONY_LOG(logService, Log::LogType::Info, "Loading default cursor... Cursor ID: '{}'.", defaultCursorId);
+		defaultCursor = GetCursor(defaultCursorId);
+		PONY_LOG(logService, Log::LogType::Info, "Loading default cursor done. Cursor ID: '{}'; Cursor handle: '0x{:X}'.",
+			defaultCursorId, reinterpret_cast<std::uintptr_t>(defaultCursor));
 		const auto windowClassDesc = WNDCLASSEXW
 		{
 			.cbSize = sizeof(WNDCLASSEXW),
@@ -829,12 +843,12 @@ namespace PonyEngine::Display
 			.cbClsExtra = 0,
 			.cbWndExtra = 0,
 			.hInstance = serviceModule,
-			.hIcon = GetIcon(PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_WINDOW_ICON)),
+			.hIcon = bigIcon,
 			.hCursor = nullptr,
 			.hbrBackground = nullptr,
 			.lpszMenuName = nullptr,
 			.lpszClassName = L"PonyEngineWindow",
-			.hIconSm = GetIcon(PONY_STRINGIFY_VALUE(PONY_ENGINE_DISPLAY_DEFAULT_WINDOW_SMALL_ICON))
+			.hIconSm = smallIcon
 		};
 		windowClass = RegisterClassExW(&windowClassDesc);
 		if (!windowClass) [[unlikely]]
@@ -967,7 +981,7 @@ namespace PonyEngine::Display
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 
-		constexpr auto commonFeatures = CommonWindowFeature::Title | CommonWindowFeature::Icon | CommonWindowFeature::QuitOnDestroy;
+		constexpr auto commonFeatures = CommonWindowFeature::Title | CommonWindowFeature::Icon | CommonWindowFeature::QuitOnDestroy | CommonWindowFeature::Input;
 		constexpr auto fullscreenFeatures = FullscreenWindowFeature::MultiWindowPerDisplay | FullscreenWindowFeature::MultiDisplayWindow;
 		constexpr auto windowedFeatures = WindowedWindowFeature::Resizable | WindowedWindowFeature::NonResizable | WindowedWindowFeature::ResizeLimits;
 
@@ -1212,10 +1226,18 @@ namespace PonyEngine::Display
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 		assert(!IsInvalid(windowHandle) && "Window handle is invalid.");
 
-		const std::size_t index = windowContainer.IndexOf(windowHandle.id);
-		const HWND nativeHandle = windowContainer.NativeHandle(index);
-		const auto [style, styleEx] = GetWindowStyle(nativeHandle);
-		return style & ResizableStyle;
+		try
+		{
+			const std::size_t index = windowContainer.IndexOf(windowHandle.id);
+			const HWND nativeHandle = windowContainer.NativeHandle(index);
+			const auto [style, styleEx] = GetWindowStyle(nativeHandle);
+			return style & ResizableStyle;
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On checking if window is resizable.");
+			return false;
+		}
 	}
 
 	std::pair<std::optional<Math::Vector2<std::uint32_t>>, std::optional<Math::Vector2<std::uint32_t>>> DisplayService::SizeLimits(const WindowHandle windowHandle) const noexcept
@@ -1282,12 +1304,10 @@ namespace PonyEngine::Display
 			const int length = GetWindowTextLengthA(nativeHandle);
 			if (length <= 0) [[unlikely]]
 			{
-				if (const DWORD errorCode = GetLastError(); errorCode != ERROR_SUCCESS) [[unlikely]]
-				{
-					PONY_LOG(logService, Log::LogType::Error, "Failed to get window title length. Handle: '0x{:X}'; Native Handle: '0x{:X}' Error Code: '0x{:X}'.",
-						windowHandle.id, reinterpret_cast<std::uintptr_t>(nativeHandle), GetLastError());
-				}
-
+				const DWORD errorCode = GetLastError();
+				PONY_LOG_IF(errorCode != ERROR_SUCCESS, logService, Log::LogType::Error,
+					"Failed to get window title length. Handle: '0x{:X}'; Native Handle: '0x{:X}' Error Code: '0x{:X}'.",
+					windowHandle.id, reinterpret_cast<std::uintptr_t>(nativeHandle), GetLastError());
 				return 0uz;
 			}
 
@@ -1298,12 +1318,10 @@ namespace PonyEngine::Display
 			const int actualLength = GetWindowTextA(nativeHandle, windowTitleProto.data(), bufferSize);
 			if (actualLength <= 0) [[unlikely]]
 			{
-				if (const DWORD errorCode = GetLastError(); errorCode != ERROR_SUCCESS) [[unlikely]]
-				{
-					PONY_LOG(logService, Log::LogType::Error, "Failed to get window title. Handle: '0x{:X}'; Native Handle: '0x{:X}' Error Code: '0x{:X}'.",
-						windowHandle.id, reinterpret_cast<std::uintptr_t>(nativeHandle), GetLastError());
-				}
-
+				const DWORD errorCode = GetLastError();
+				PONY_LOG_IF(errorCode != ERROR_SUCCESS, logService, Log::LogType::Error,
+					"Failed to get window title. Handle: '0x{:X}'; Native Handle: '0x{:X}' Error Code: '0x{:X}'.",
+					windowHandle.id, reinterpret_cast<std::uintptr_t>(nativeHandle), GetLastError());
 				return 0uz;
 			}
 
@@ -1335,7 +1353,11 @@ namespace PonyEngine::Display
 		const std::shared_ptr<Application::IBuffer> buffer = application->CreateBuffer(titleLength);
 		auto arena = Memory::Arena(buffer->Span());
 		const std::span<char> windowTitle = arena.AllocateArray<char>(titleLength);
-		std::memcpy(windowTitle.data(), title.data(), title.size());
+
+		if (title.size() > 0uz)
+		{
+			std::memcpy(windowTitle.data(), title.data(), title.size());
+		}
 		windowTitle[title.size()] = '\0';
 
 		if (!SetWindowTextA(nativeHandle, windowTitle.data())) [[unlikely]]
@@ -1476,7 +1498,11 @@ namespace PonyEngine::Display
 		}
 
 		isCursorVisible = visible;
-		::ShowCursor(isCursorVisible);
+
+		if (GetActiveWindow())
+		{
+			::ShowCursor(isCursorVisible);
+		}
 	}
 
 	std::optional<std::pair<WindowHandle, Math::CornerRect<float>>> DisplayService::GetCursorClipping() const noexcept
@@ -1589,7 +1615,7 @@ namespace PonyEngine::Display
 
 	DisplayHandle DisplayService::CreateDisplayHandle() const
 	{
-		const std::size_t displayCount = displayContainer.Size();
+		const std::size_t displayCount = displayContainer.Size(); // The service never destroys display handles.
 		if (displayCount >= std::numeric_limits<DisplayHandleID>::max()) [[unlikely]]
 		{
 			throw std::overflow_error("No more display handles available");
@@ -1661,11 +1687,12 @@ namespace PonyEngine::Display
 	{
 		if (icon.empty())
 		{
+			PONY_LOG(logService, Log::LogType::Info, "Returning nullptr icon.");
 			return nullptr;
 		}
 
 		const HICON loadedIcon = LoadIconA(applicationModule, icon.data());
-		PONY_LOG_IF(!loadedIcon, logService, Log::LogType::Warning, "Invalid icon: '{}'.", icon);
+		PONY_LOG_IF(!loadedIcon, logService, Log::LogType::Warning, "Invalid icon: '{}'. Returning nullptr icon.", icon);
 		return loadedIcon;
 	}
 
@@ -1673,11 +1700,12 @@ namespace PonyEngine::Display
 	{
 		if (cursor.empty())
 		{
+			PONY_LOG(logService, Log::LogType::Info, "Loading standard arrow cursor.");
 			return GetDefaultCursor();
 		}
 
 		const HCURSOR loadedCursor = LoadCursorA(applicationModule, cursor.data());
-		PONY_LOG_IF(!loadedCursor, logService, Log::LogType::Warning, "Invalid cursor: '{}'.", cursor);
+		PONY_LOG_IF(!loadedCursor, logService, Log::LogType::Warning, "Invalid cursor: '{}'. Loading standard arrow cursor.", cursor);
 		return loadedCursor ? loadedCursor : GetDefaultCursor();
 	}
 
@@ -1726,14 +1754,19 @@ namespace PonyEngine::Display
 			const HICON bigIcon = bigIconId.empty() ? nullptr : LoadIconA(applicationModule, bigIconId.data());
 			const HICON smallIcon = smallIconId.empty() ? nullptr : LoadIconA(applicationModule, smallIconId.data());
 
-			if ((!bigIconId.empty() && !bigIcon) || (!smallIconId.empty() && !smallIcon)) [[unlikely]]
+			if (!bigIconId.empty() && !bigIcon) [[unlikely]]
 			{
-				PONY_LOG(logService, Log::LogType::Warning, "Invalid icon: '{}'.", iconId);
+				PONY_LOG(logService, Log::LogType::Warning, "Failed to load big icon. Icon ID: '{}'; Big icon: '{}'.", iconId, bigIconId);
+				continue;
+			}
+			if (!smallIconId.empty() && !smallIcon) [[unlikely]]
+			{
+				PONY_LOG(logService, Log::LogType::Warning, "Failed to load small icon. Icon ID: '{}'; Small icon: '{}'.", iconId, smallIconId);
 				continue;
 			}
 
-			PONY_LOG(logService, Log::LogType::Info, "Icon ID: '{}'; Big Icon: '0x{:X}'; Small Icon: '0x{:X}'.",
-				iconId, reinterpret_cast<std::uintptr_t>(bigIcon), reinterpret_cast<std::uintptr_t>(smallIcon));
+			PONY_LOG(logService, Log::LogType::Info, "Icon ID: '{}'; Big icon: '{}'; Big icon handle: '0x{:X}'; Small icon: '{}'; Small icon handle: '0x{:X}'.",
+				iconId, bigIconId, reinterpret_cast<std::uintptr_t>(bigIcon), smallIconId, reinterpret_cast<std::uintptr_t>(smallIcon));
 			windowIconContainer.AddIcon(IconHashes[i], iconId, WindowIconSet{.bigIcon = bigIcon, .smallIcon = smallIcon});
 		}
 	}
@@ -1776,11 +1809,11 @@ namespace PonyEngine::Display
 
 			if (!cursorName.empty() && !cursor) [[unlikely]]
 			{
-				PONY_LOG(logService, Log::LogType::Warning, "Invalid cursor: '{}'.", cursorId);
+				PONY_LOG(logService, Log::LogType::Warning, "Failed to load cursor. Cursor ID: '{}'.", cursorId);
 				continue;
 			}
 
-			PONY_LOG(logService, Log::LogType::Info, "Cursor ID: '{}'; Cursor: '0x{:X}'.", cursorId, reinterpret_cast<std::uintptr_t>(cursor));
+			PONY_LOG(logService, Log::LogType::Info, "Cursor ID: '{}'; Cursor: '{}'; Cursor handle: '0x{:X}'..", cursorId, cursorName, reinterpret_cast<std::uintptr_t>(cursor));
 			cursorContainer.AddCursor(CursorHashes[i], cursorId, cursor);
 		}
 	}
@@ -1788,7 +1821,7 @@ namespace PonyEngine::Display
 	void DisplayService::UpdateCursor() const noexcept
 	{
 		const HCURSOR cursor = currentCursor ? cursorContainer.Cursor(*currentCursor) : defaultCursor;
-		if (!SetCursor(cursor))
+		if (!SetCursor(cursor)) [[unlikely]]
 		{
 			PONY_LOG(logService, Log::LogType::Error, "Failed to update cursor shape.");
 		}
@@ -1838,8 +1871,8 @@ namespace PonyEngine::Display
 			const DWORD cursor = GetMessagePos();
 			const auto cursorPoint = POINT
 			{
-				.x = static_cast<short>(LOWORD(cursor)),
-				.y = static_cast<short>(HIWORD(cursor))
+				.x = static_cast<SHORT>(LOWORD(cursor)),
+				.y = static_cast<SHORT>(HIWORD(cursor))
 			};
 			const HWND windowUnderCursor = WindowFromPoint(cursorPoint);
 			if (!windowUnderCursor)
@@ -1958,7 +1991,7 @@ namespace PonyEngine::Display
 			const DISPLAYCONFIG_PATH_INFO& displayPath = displayPaths[i];
 			const auto displayId = DisplayID{.adapterId = displayPath.sourceInfo.adapterId, .id = displayPath.sourceInfo.id};
 
-			if (IndexOfSource(displayPaths, displayId) != i)
+			if (IndexOfSource(displayPaths, displayId) != i) // Using first path as a main path.
 			{
 				continue;
 			}
@@ -2174,7 +2207,7 @@ namespace PonyEngine::Display
 		for (std::size_t i = 0uz; i < paths.size(); ++i)
 		{
 			const DISPLAYCONFIG_PATH_INFO& path = paths[i];
-			if (const auto id = DisplayID{ .adapterId = path.sourceInfo.adapterId, .id = path.sourceInfo.id }; id == displayID)
+			if (displayID == DisplayID{.adapterId = path.sourceInfo.adapterId, .id = path.sourceInfo.id})
 			{
 				return i;
 			}
@@ -2185,12 +2218,11 @@ namespace PonyEngine::Display
 
 	std::size_t DisplayService::IndexOfSource(const std::span<const DISPLAYCONFIG_PATH_INFO> paths, const DisplayID& displayID, const std::size_t targetIndex) noexcept
 	{
-		for (std::size_t i = 0uz, count = 0uz; i < paths.size(); ++i)
+		for (std::size_t i = 0uz, foundCount = 0uz; i < paths.size(); ++i)
 		{
 			const DISPLAYCONFIG_PATH_INFO& path = paths[i];
-			const auto id = DisplayID{ .adapterId = path.sourceInfo.adapterId, .id = path.sourceInfo.id };
-			count += id == displayID;
-			if (count > targetIndex)
+			foundCount += displayID == DisplayID{.adapterId = path.sourceInfo.adapterId, .id = path.sourceInfo.id};
+			if (foundCount > targetIndex)
 			{
 				return i;
 			}
@@ -2204,7 +2236,7 @@ namespace PonyEngine::Display
 		std::size_t count = 0uz;
 		for (const DISPLAYCONFIG_PATH_INFO& path : paths)
 		{
-			count += DisplayID{ .adapterId = path.sourceInfo.adapterId, .id = path.sourceInfo.id } == displayID;
+			count += displayID == DisplayID{.adapterId = path.sourceInfo.adapterId, .id = path.sourceInfo.id};
 		}
 
 		return count;
@@ -2397,7 +2429,7 @@ namespace PonyEngine::Display
 
 	void DisplayService::SetWindowRect(const HWND windowHandle, const Math::CornerRect<int>& rect)
 	{
-		constexpr UINT flags = SWP_NOZORDER | SWP_NOSENDCHANGING;
+		constexpr UINT flags = SWP_NOZORDER | SWP_NOSENDCHANGING | SWP_NOACTIVATE;
 		if (!SetWindowPos(windowHandle, HWND_TOP, rect.Position().X(), rect.Position().Y(), rect.Size().X(), rect.Size().Y(), flags)) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to set window rect: Error code = '0x{:X}'", GetLastError()));
@@ -3388,7 +3420,14 @@ namespace PonyEngine::Display
 
 	LRESULT DisplayService::ObserveActivateApplication(const HWND hwnd, const WPARAM wParam, const LPARAM lParam) const noexcept
 	{
-		if (!wParam)
+		const bool isActive = wParam;
+
+		if (!isCursorVisible)
+		{
+			::ShowCursor(!isActive);
+		}
+
+		if (!isActive)
 		{
 			if (!ClipCursor(nullptr)) [[unlikely]]
 			{
@@ -3576,7 +3615,7 @@ namespace PonyEngine::Display
 				{
 					.keyCode = *keyCode,
 					.pressed = down,
-					.repeat = down && wasDown,
+					.repeat = down == wasDown,
 					.modifiers = GetCurrentModifierMask(),
 					.toggles = GetCurrentToggleMask()
 				});
@@ -3598,24 +3637,25 @@ namespace PonyEngine::Display
 
 			if (const wchar_t symbol = static_cast<wchar_t>(wParam); IS_HIGH_SURROGATE(symbol))
 			{
-				status.highSurrogateInput = symbol;
+				status.highSurrogateCharInput = symbol;
 			}
 			else
 			{
 				try
 				{
-					std::array<wchar_t, 2> input;
-					input[0] = status.highSurrogateInput;
-					status.highSurrogateInput = L'\0';
-					const bool isSurrogatePair = IS_SURROGATE_PAIR(input[0], symbol);
-					input[isSurrogatePair] = symbol;
+					std::array<wchar_t, 2> utf16Symbol;
+					utf16Symbol[0] = status.highSurrogateCharInput;
+					status.highSurrogateCharInput = L'\0';
+					const bool isSurrogatePair = IS_SURROGATE_PAIR(utf16Symbol[0], symbol);
+					utf16Symbol[isSurrogatePair] = symbol;
+					const auto utf16SymbolView = std::wstring_view(utf16Symbol.data(), isSurrogatePair + 1uz);
 
-					std::array<char, 4> processedInput;
-					const auto inputView = std::wstring_view(input.data(), isSurrogatePair + 1uz);
-					const std::size_t length = Text::ConvertToString(inputView, processedInput);
+					std::array<char, 4> utf8Symbol;
+					const std::size_t utf8SymbolLength = Text::ConvertToString(utf16SymbolView, utf8Symbol);
+					const auto utf8SymbolView = std::string_view(utf8Symbol.data(), utf8SymbolLength);
+
 					const WindowHandle windowHandle = GetWindowHandle(windowContainer.Handle(index));
-					const auto processedInputView = std::string_view(processedInput.data(), length);
-					ObserveCharacterInput(windowHandle, processedInputView);
+					ObserveCharacterInput(windowHandle, utf8SymbolView);
 				}
 				catch (...)
 				{

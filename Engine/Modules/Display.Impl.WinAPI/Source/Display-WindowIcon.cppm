@@ -13,9 +13,10 @@ import std;
 
 export namespace PonyEngine::Display
 {
+	/// @brief Window icon ID set.
 	struct WindowIcon final
 	{
-		std::string_view bigIcon;
-		std::string_view smallIcon;
+		std::string_view bigIcon; ///< Big icon ID.
+		std::string_view smallIcon; ///< Small icon ID.
 	};
 }

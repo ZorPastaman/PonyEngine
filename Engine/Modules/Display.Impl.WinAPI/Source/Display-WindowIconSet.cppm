@@ -17,9 +17,10 @@ export module PonyEngine.Display.Impl.WinAPI:WindowIconSet;
 
 export namespace PonyEngine::Display
 {
+	/// @brief Window icon set.
 	struct WindowIconSet final
 	{
-		HICON bigIcon;
-		HICON smallIcon;
+		HICON bigIcon = nullptr; ///< Big icon.
+		HICON smallIcon = nullptr; ///< Small icon.
 	};
 }

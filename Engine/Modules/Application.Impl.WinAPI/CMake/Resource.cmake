@@ -1,4 +1,4 @@
-option(PONY_ENGINE_APPLICATION_ADD_DEFAULT_ICON "Add default icon." ON)
+option(PONY_ENGINE_APPLICATION_ADD_DEFAULT_ICON "Add default icon. If true, it adds \"MAIN_ICON\" that points to an engine logo." ON)
 
 set(PONY_RESOURCE_FILE_PATH_DIR "${CMAKE_CURRENT_BINARY_DIR}/Generated/Data")
 set(PONY_RESOURCE_FILE_PATH "${PONY_RESOURCE_FILE_PATH_DIR}/Resources.rc")
