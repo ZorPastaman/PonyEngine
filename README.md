@@ -13,7 +13,7 @@ Pony Engine is a modular game engine with a minimal core. Users can easily add t
 
 ## Prerequisites
 
-- CMake 3.31;
+- CMake 4.5.1;
 - Ninja generator;
 - C\++ 23 compiler;
 - Platform SDKs.
