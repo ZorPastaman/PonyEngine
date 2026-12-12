@@ -13,21 +13,20 @@ Pony Engine is a modular game engine with a minimal core. Users can easily add t
 
 ## Prerequisites
 
-- CMake 4.5.1;
-- Ninja generator;
+- CMake 4.5;
 - C\++ 23 compiler;
 - Platform SDKs.
 
 ## Supported platforms
 
 The engine core is written in platform independent way. But some features require platform specific implementations.
-Because the engine is modular any platform can be easily added even by a game project without engine forks.
+Because the engine is modular, any platform can be easily added even by a game project without forking the engine.
 
 List of supported platforms out of the box:
 
 | Platform \ Compiler | MSVC   |
 |:--------------------|:------:|
-| Windows 11 26H2     | ✓      |
+| Windows             | ✓      |
 
 ## Quick start for game developers
 
@@ -39,8 +38,7 @@ See sample projects at https://github.com/ZorPastaman/PonyEngineSamples
 
 #### Build tools (build for a host platform)
 
-1. Build c++ std module;
-2. Add the engine tools as a dependency to your CMake project. Add this to your project `CMakeLists.txt`:
+1. Add the engine tools as a dependency to your CMake project. Add this to your project `CMakeLists.txt`:
 ```
 set(PONY_BUILD_MODE "Tools")
 FetchContent_Declare(
@@ -50,14 +48,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(PonyEngineTools)
 ```
-3. Add your game build tools if needed;
-4. Build and install the tools project.
+2. Add your game build tools if needed;
+3. Build and install the tools project.
 
 #### Build runtime (build for a target platform)
 
-1. Build C++ std module;
-2. Add a path to build tools to environment;
-3. Add the engine runtime as a dependency to your CMake project. Add this to your project `CMakeLists.txt`:
+1. Add a path to build tools to environment;
+2. Add the engine runtime as a dependency to your CMake project. Add this to your project `CMakeLists.txt`:
 ```
 set(PONY_BUILD_MODE "Runtime")
 FetchContent_Declare(
@@ -67,9 +64,9 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(PonyEngine)
 ```
-4. Add your game modules (see [Architecture](#Architecture) and [Engine](Engine) for details);
-5. Link the engine and game modules to the engine application module. 
-6. Build and install the project.
+3. Add your game modules (see [Architecture](#Architecture) and [Engine](Engine) for details);
+4. Link the engine and game modules to the engine application module. 
+5. Build and install the project.
 
 ## Architecture
 
