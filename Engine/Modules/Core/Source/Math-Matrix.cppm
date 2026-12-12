@@ -1424,7 +1424,7 @@ namespace PonyEngine::Math
 		{
 			for (std::size_t i = 0uz; i < RowSize; ++i)
 			{
-				answer[i, j] = Abs(matrix[i, j]);
+				answer[i, j] = std::abs(matrix[i, j]);
 			}
 		}
 

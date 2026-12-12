@@ -1235,7 +1235,7 @@ namespace PonyEngine::Math
 		Vector<T, Size> answer;
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
-			answer[i] = Abs(vector[i]);
+			answer[i] = std::abs(vector[i]);
 		}
 
 		return answer;

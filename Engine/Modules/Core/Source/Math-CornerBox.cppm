@@ -288,7 +288,7 @@ namespace PonyEngine::Math
 		for (std::size_t i = 0; i < Dim; ++i)
 		{
 			position[i] = std::min(position[i], position[i] + size[i]);
-			size[i] = Abs(size[i]);
+			size[i] = std::abs(size[i]);
 		}
 	}
 

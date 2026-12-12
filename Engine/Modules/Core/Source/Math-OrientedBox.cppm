@@ -264,7 +264,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	constexpr void OrientedBox<T, Size>::HalfExtent(const std::size_t index, const T halfExtent) noexcept
 	{
-		halfExtents[index] = Abs(halfExtent);
+		halfExtents[index] = std::abs(halfExtent);
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
@@ -394,7 +394,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	constexpr bool OrientedBox<T, Size>::AreAxesPerpendicular() const noexcept
 	{
-		return AreAlmostEqual(Abs(axes.Determinant()), T{1});
+		return AreAlmostEqual(std::abs(axes.Determinant()), T{1});
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
@@ -417,7 +417,7 @@ namespace PonyEngine::Math
 		const Vector<T, Size> delta = point - center;
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
-			if (Abs(Dot(delta, axes.Column(i))) > halfExtents[i])
+			if (std::abs(Dot(delta, axes.Column(i))) > halfExtents[i])
 			{
 				return false;
 			}

@@ -198,14 +198,6 @@ export namespace PonyEngine::Math
 	template<std::unsigned_integral T> [[nodiscard("Pure function")]]
 	constexpr T Align(T value, T alignment) noexcept;
 
-	/// @brief Computes an absolute value.
-	/// @remark In non-constexpr context it just calls std::abs.
-	/// @tparam T Value type.
-	/// @param value Input.
-	/// @return Absolute value.
-	template<Utility::Arithmetic T> [[nodiscard("Pure function")]]
-	constexpr T Abs(T value) noexcept;
-
 	/// @brief Computes a factorial.
 	/// @tparam T Value type.
 	/// @param n Number of iterations.
@@ -213,32 +205,11 @@ export namespace PonyEngine::Math
 	template<std::unsigned_integral T>
 	constexpr T Factorial(T n) noexcept;
 
-	/// @brief Checks if the @p value is infinite.
-	/// @remark In non-constexpr context it just calls std::isinf.
-	/// @tparam T Value type.
-	/// @param value Input.
-	/// @return @a True if the value is infinite; @a false otherwise.
-	template<Utility::Arithmetic T> [[nodiscard("Pure function")]]
-	constexpr bool IsInf(T value) noexcept;
-	/// @brief Checks if the @p value is nan.
-	/// @remark In non-constexpr context it just calls std::isnan.
-	/// @tparam T Value type.
-	/// @param value Input.
-	/// @return @a True if the value is nan; @a false otherwise.
-	template<Utility::Arithmetic T> [[nodiscard("Pure function")]]
-	constexpr bool IsNan(T value) noexcept;
-	/// @brief Checks if the @p value is normal.
-	/// @remark In non-constexpr context it just calls std::isnormal.
-	/// @tparam T Value type.
-	/// @param value Input.
-	/// @return @a True if the value is normal; @a false otherwise.
-	template<Utility::Arithmetic T> [[nodiscard("Pure function")]]
-	constexpr bool IsNormal(T value) noexcept;
 	/// @brief Checks if the @p value is finite.
-	/// @remark In non-constexpr context it just calls std::isfinite.
 	/// @tparam T Value type.
 	/// @param value Input.
 	/// @return @a True if the value is finite; @a false otherwise.
+	/// @remark It just calls @p std::isfinite(). It's made for simpler templates.
 	template<Utility::Arithmetic T> [[nodiscard("Pure function")]]
 	constexpr bool IsFinite(T value) noexcept;
 
@@ -276,7 +247,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T>
 	constexpr bool AreAlmostEqual(const T lhs, const T rhs, const Tolerance<T>& tolerance) noexcept
 	{
-		return Abs(lhs - rhs) <= std::max(std::max(Abs(lhs), Abs(rhs)) * tolerance.relative, tolerance.absolute);
+		return std::abs(lhs - rhs) <= std::max(std::max(std::abs(lhs), std::abs(rhs)) * tolerance.relative, tolerance.absolute);
 	}
 
 	template<Utility::Signed T>
@@ -354,7 +325,7 @@ namespace PonyEngine::Math
 	{
 		using ToUnorm = std::make_unsigned_t<To>;
 
-		const To toValue = NormalizedToUnorm<ToUnorm>(Abs(from), static_cast<Range<ToUnorm>>(range));
+		const To toValue = NormalizedToUnorm<ToUnorm>(std::abs(from), static_cast<Range<ToUnorm>>(range));
 		return from < From{0} ? -toValue : toValue;
 	}
 
@@ -392,7 +363,7 @@ namespace PonyEngine::Math
 	{
 		using FromUnorm = std::make_unsigned_t<From>;
 
-		const From fromAbs = Abs(std::max(from, static_cast<From>(-std::numeric_limits<From>::max())));
+		const From fromAbs = std::abs(std::max(from, static_cast<From>(-std::numeric_limits<From>::max())));
 		const To toValue = UnormToNormalized<To>(static_cast<FromUnorm>(fromAbs), static_cast<Range<FromUnorm>>(range));
 		return from < From{0} ? -toValue : toValue;
 	}
@@ -424,26 +395,6 @@ namespace PonyEngine::Math
 		return value + alignmentValue & ~alignmentValue;
 	}
 
-	template<Utility::Arithmetic T>
-	constexpr T Abs(const T value) noexcept
-	{
-		if constexpr (std::is_unsigned_v<T>)
-		{
-			return value;
-		}
-		else
-		{
-			if consteval
-			{
-				return value < T{0} ? static_cast<T>(-value) : value;
-			}
-			else
-			{
-				return static_cast<T>(std::abs(value));
-			}
-		}
-	}
-
 	template<std::unsigned_integral T>
 	constexpr T Factorial(const T n) noexcept
 	{
@@ -457,75 +408,9 @@ namespace PonyEngine::Math
 	}
 
 	template<Utility::Arithmetic T>
-	constexpr bool IsInf(const T value) noexcept
-	{
-		if consteval
-		{
-			if (std::is_integral_v<T>)
-			{
-				return IsInf(static_cast<double>(value));
-			}
-
-			return Abs(value) == std::numeric_limits<T>::infinity();
-		}
-		else
-		{
-			return std::isinf(value);
-		}
-	}
-
-	template<Utility::Arithmetic T>
-	constexpr bool IsNan(const T value) noexcept
-	{
-		if consteval
-		{
-			if (std::is_integral_v<T>)
-			{
-				return IsNan(static_cast<double>(value));
-			}
-
-			return value != value;
-		}
-		else
-		{
-			return std::isnan(value);
-		}
-	}
-
-	template<Utility::Arithmetic T>
-	constexpr bool IsNormal(const T value) noexcept
-	{
-		if consteval
-		{
-			if (std::is_integral_v<T>)
-			{
-				return IsNormal(static_cast<double>(value));
-			}
-
-			return !IsInf(value) && !IsNan(value) && value != T{0} && Abs(value) >= std::numeric_limits<T>::min();
-		}
-		else
-		{
-			return std::isnormal(value);
-		}
-	}
-
-	template<Utility::Arithmetic T>
 	constexpr bool IsFinite(const T value) noexcept
 	{
-		if consteval
-		{
-			if (std::is_integral_v<T>)
-			{
-				return IsFinite(static_cast<double>(value));
-			}
-
-			return !IsInf(value) && !IsNan(value);
-		}
-		else
-		{
-			return std::isfinite(value);
-		}
+		return std::isfinite(value);
 	}
 
 	template<std::integral T>

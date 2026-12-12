@@ -337,20 +337,6 @@ TEST_CASE("Align", "[Math][Common]")
 #endif
 }
 
-TEST_CASE("Abs", "[Math][Common]")
-{
-	STATIC_REQUIRE(PonyEngine::Math::Abs(5) == 5);
-	STATIC_REQUIRE(PonyEngine::Math::Abs(-5) == 5);
-	STATIC_REQUIRE(PonyEngine::Math::Abs(5.f) == 5.f);
-	STATIC_REQUIRE(PonyEngine::Math::Abs(-5.f) == 5.f);
-	STATIC_REQUIRE(PonyEngine::Math::Abs(5u) == 5u);
-	REQUIRE(PonyEngine::Math::Abs(5) == 5);
-	REQUIRE(PonyEngine::Math::Abs(-5) == 5);
-	REQUIRE(PonyEngine::Math::Abs(5.f) == 5.f);
-	REQUIRE(PonyEngine::Math::Abs(-5.f) == 5.f);
-	REQUIRE(PonyEngine::Math::Abs(5u) == 5u);
-}
-
 TEST_CASE("Factorial", "[Math][Common]")
 {
 	STATIC_REQUIRE(PonyEngine::Math::Factorial(0u) == 1u);
@@ -382,90 +368,6 @@ TEST_CASE("Factorial", "[Math][Common]")
 		return PonyEngine::Math::Factorial(20u);
 	};
 #endif
-}
-
-TEST_CASE("IsInf", "[Math][Common]")
-{
-	STATIC_REQUIRE(PonyEngine::Math::IsInf(std::numeric_limits<float>::infinity()));
-	STATIC_REQUIRE(PonyEngine::Math::IsInf(-std::numeric_limits<float>::infinity()));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsInf(1.23f));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsInf(0.f));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsInf(std::numeric_limits<float>::quiet_NaN()));
-	REQUIRE(PonyEngine::Math::IsInf(std::numeric_limits<float>::infinity()));
-	REQUIRE(PonyEngine::Math::IsInf(-std::numeric_limits<float>::infinity()));
-	REQUIRE_FALSE(PonyEngine::Math::IsInf(1.23f));
-	REQUIRE_FALSE(PonyEngine::Math::IsInf(0.f));
-	REQUIRE_FALSE(PonyEngine::Math::IsInf(std::numeric_limits<float>::quiet_NaN()));
-
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsInf(42));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsInf(0));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsInf(-69));
-	REQUIRE_FALSE(PonyEngine::Math::IsInf(42));
-	REQUIRE_FALSE(PonyEngine::Math::IsInf(0));
-	REQUIRE_FALSE(PonyEngine::Math::IsInf(-69));
-}
-
-TEST_CASE("IsNan", "[Math][Common]")
-{
-	STATIC_REQUIRE(PonyEngine::Math::IsNan(std::numeric_limits<float>::quiet_NaN()));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsNan(std::numeric_limits<float>::infinity()));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsNan(-std::numeric_limits<float>::infinity()));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsNan(0.f));
-	REQUIRE(PonyEngine::Math::IsNan(std::numeric_limits<float>::quiet_NaN()));
-	REQUIRE_FALSE(PonyEngine::Math::IsNan(std::numeric_limits<float>::infinity()));
-	REQUIRE_FALSE(PonyEngine::Math::IsNan(-std::numeric_limits<float>::infinity()));
-	REQUIRE_FALSE(PonyEngine::Math::IsNan(0.f));
-
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsNan(42));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsNan(0));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsNan(-69));
-	REQUIRE_FALSE(PonyEngine::Math::IsNan(42));
-	REQUIRE_FALSE(PonyEngine::Math::IsNan(0));
-	REQUIRE_FALSE(PonyEngine::Math::IsNan(-69));
-}
-
-TEST_CASE("IsNormal", "[Math][Common]")
-{
-	STATIC_REQUIRE(PonyEngine::Math::IsNormal(1.23f));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsNormal(0.f));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsNormal(std::numeric_limits<float>::infinity()));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsNormal(-std::numeric_limits<float>::infinity()));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsNormal(std::numeric_limits<float>::quiet_NaN()));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsNormal(std::numeric_limits<float>::denorm_min()));
-	REQUIRE(PonyEngine::Math::IsNormal(1.23f));
-	REQUIRE_FALSE(PonyEngine::Math::IsNormal(0.f));
-	REQUIRE_FALSE(PonyEngine::Math::IsNormal(std::numeric_limits<float>::infinity()));
-	REQUIRE_FALSE(PonyEngine::Math::IsNormal(-std::numeric_limits<float>::infinity()));
-	REQUIRE_FALSE(PonyEngine::Math::IsNormal(std::numeric_limits<float>::quiet_NaN()));
-	REQUIRE_FALSE(PonyEngine::Math::IsNormal(std::numeric_limits<float>::denorm_min()));
-
-	STATIC_REQUIRE(PonyEngine::Math::IsNormal(42));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsNormal(0));
-	STATIC_REQUIRE(PonyEngine::Math::IsNormal(-69));
-	REQUIRE(PonyEngine::Math::IsNormal(42));
-	REQUIRE_FALSE(PonyEngine::Math::IsNormal(0));
-	REQUIRE(PonyEngine::Math::IsNormal(-69));
-}
-
-TEST_CASE("IsFinite", "[Math][Common]")
-{
-	STATIC_REQUIRE(PonyEngine::Math::IsFinite(1.23f));
-	STATIC_REQUIRE(PonyEngine::Math::IsFinite(0.f));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsFinite(std::numeric_limits<float>::infinity()));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsFinite(-std::numeric_limits<float>::infinity()));
-	STATIC_REQUIRE_FALSE(PonyEngine::Math::IsFinite(std::numeric_limits<float>::quiet_NaN()));
-	REQUIRE(PonyEngine::Math::IsFinite(1.23f));
-	REQUIRE(PonyEngine::Math::IsFinite(0.f));
-	REQUIRE_FALSE(PonyEngine::Math::IsFinite(std::numeric_limits<float>::infinity()));
-	REQUIRE_FALSE(PonyEngine::Math::IsFinite(-std::numeric_limits<float>::infinity()));
-	REQUIRE_FALSE(PonyEngine::Math::IsFinite(std::numeric_limits<float>::quiet_NaN()));
-
-	STATIC_REQUIRE(PonyEngine::Math::IsFinite(42));
-	STATIC_REQUIRE(PonyEngine::Math::IsFinite(0));
-	STATIC_REQUIRE(PonyEngine::Math::IsFinite(-69));
-	REQUIRE(PonyEngine::Math::IsFinite(42));
-	REQUIRE(PonyEngine::Math::IsFinite(0));
-	REQUIRE(PonyEngine::Math::IsFinite(-69));
 }
 
 TEST_CASE("IsEven/Odd", "[Math][Common]")

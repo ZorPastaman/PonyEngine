@@ -256,7 +256,7 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t Size> requires (Size >= 1)
 	constexpr void Box<T, Size>::HalfExtent(const std::size_t index, const T halfExtent) noexcept
 	{
-		halfExtents[index] = Abs(halfExtent);
+		halfExtents[index] = std::abs(halfExtent);
 	}
 
 	template<Utility::Arithmetic T, std::size_t Size> requires (Size >= 1)
@@ -400,7 +400,7 @@ namespace PonyEngine::Math
 	{
 		for (std::size_t i = 0; i < Size; ++i)
 		{
-			if (Abs(point[i] - center[i]) > halfExtents[i])
+			if (std::abs(point[i] - center[i]) > halfExtents[i])
 			{
 				return false;
 			}
