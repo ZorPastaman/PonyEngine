@@ -32,6 +32,8 @@ TEST_CASE("FloatingFor", "[Math][Common]")
 	STATIC_REQUIRE(std::is_same_v<double, PonyEngine::Math::FloatingFor<std::int32_t>>);
 	STATIC_REQUIRE(std::is_same_v<long double, PonyEngine::Math::FloatingFor<std::uint64_t>>);
 	STATIC_REQUIRE(std::is_same_v<long double, PonyEngine::Math::FloatingFor<std::int64_t>>);
+	STATIC_REQUIRE(std::is_same_v<float, PonyEngine::Math::FloatingFor<float>>);
+	STATIC_REQUIRE(std::is_same_v<double, PonyEngine::Math::FloatingFor<double>>);
 }
 
 TEST_CASE("AreAlmostEqual", "[Math][Common]")
@@ -156,6 +158,125 @@ TEST_CASE("RoundToIntegral", "[Math][Common]")
 #endif
 }
 
+TEST_CASE("Normalize", "[Math][Common]")
+{
+	STATIC_REQUIRE(PonyEngine::Math::Normalize<float>(0.f, 0.f, 1.f) == 0.f);
+	STATIC_REQUIRE(PonyEngine::Math::Normalize<float>(1.f, 0.f, 1.f) == 1.f);
+	STATIC_REQUIRE(PonyEngine::Math::Normalize<float>(0.5f, 0.f, 1.f) == 0.5f);
+	STATIC_REQUIRE(PonyEngine::Math::Normalize<float>(-10.f, -10.f, 10.f) == 0.f);
+	STATIC_REQUIRE(PonyEngine::Math::Normalize<float>(0.f, -10.f, 10.f) == 0.5f);
+	STATIC_REQUIRE(PonyEngine::Math::Normalize<float>(10.f, -10.f, 10.f) == 1.f);
+	STATIC_REQUIRE(PonyEngine::Math::Normalize<float>(20.f, -10.f, 10.f) == 1.5f);
+
+	STATIC_REQUIRE(PonyEngine::Math::Normalize<double>(50, 50, 100) == 0.);
+	STATIC_REQUIRE(PonyEngine::Math::Normalize<double>(75, 50, 100) == 0.5);
+	STATIC_REQUIRE(PonyEngine::Math::Normalize<double>(100, 50, 100) == 1.);
+
+#if PONY_ENGINE_TESTING_BENCHMARK
+	BENCHMARK("Normalize")
+	{
+		return PonyEngine::Math::Normalize<float>(0.5f, 0.f, 1.f);
+	};
+#endif
+}
+
+TEST_CASE("NormalizeClamped", "[Math][Common]")
+{
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClamped<float>(-10.f, 0.f, 10.f) == 0.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClamped<float>(0.f, 0.f, 10.f) == 0.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClamped<float>(5.f, 0.f, 10.f) == 0.5f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClamped<float>(10.f, 0.f, 10.f) == 1.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClamped<float>(20.f, 0.f, 10.f) == 1.f);
+
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClamped<double>(75, 50, 100) == 0.5);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClamped<double>(25, 50, 100) == 0.);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClamped<double>(125, 50, 100) == 1.);
+
+#if PONY_ENGINE_TESTING_BENCHMARK
+	BENCHMARK("NormalizeClamped")
+	{
+		return PonyEngine::Math::NormalizeClamped<float>(5.f, 0.f, 10.f);
+	};
+#endif
+}
+
+TEST_CASE("NormalizeClampedSigned", "[Math][Common]")
+{
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClampedSigned<float>(-20.f, -10.f, 10.f) == -0.5f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClampedSigned<float>(-10.f, -10.f, 10.f) == 0.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClampedSigned<float>(0.f, -10.f, 10.f) == 0.5f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClampedSigned<float>(10.f, -10.f, 10.f) == 1.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClampedSigned<float>(20.f, -10.f, 10.f) == 1.f);
+
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClampedSigned<double>(25, 50, 100) == -0.5);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeClampedSigned<double>(125, 50, 100) == 1.);
+
+#if PONY_ENGINE_TESTING_BENCHMARK
+	BENCHMARK("NormalizeClampedSigned")
+	{
+		return PonyEngine::Math::NormalizeClampedSigned<float>(0.f, -10.f, 10.f);
+	};
+#endif
+}
+
+TEST_CASE("NormalizeDistance", "[Math][Common]")
+{
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistance<float>(-10.f, 10.f, 20.f) == -1.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistance<float>(10.f, 10.f, 20.f) == 0.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistance<float>(20.f, 10.f, 20.f) == 0.5f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistance<float>(30.f, 10.f, 20.f) == 1.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistance<float>(40.f, 10.f, 20.f) == 1.5f);
+
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistance<double>(75, 50, 100u) == 0.25);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistance<double>(150, 50, 100u) == 1.);
+
+#if PONY_ENGINE_TESTING_BENCHMARK
+	BENCHMARK("NormalizeDistance")
+	{
+		return PonyEngine::Math::NormalizeDistance<float>(20.f, 10.f, 20.f);
+	};
+#endif
+}
+
+TEST_CASE("NormalizeDistanceClamped", "[Math][Common]")
+{
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClamped<float>(-10.f, 10.f, 20.f) == 0.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClamped<float>(10.f, 10.f, 20.f) == 0.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClamped<float>(20.f, 10.f, 20.f) == 0.5f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClamped<float>(30.f, 10.f, 20.f) == 1.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClamped<float>(40.f, 10.f, 20.f) == 1.f);
+
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClamped<double>(25, 50, 100u) == 0.);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClamped<double>(150, 50, 100u) == 1.);
+
+#if PONY_ENGINE_TESTING_BENCHMARK
+	BENCHMARK("NormalizeDistanceClamped")
+	{
+		return PonyEngine::Math::NormalizeDistanceClamped<float>(20.f, 10.f, 20.f);
+	};
+#endif
+}
+
+TEST_CASE("NormalizeDistanceClampedSigned", "[Math][Common]")
+{
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClampedSigned<float>(-30.f, 10.f, 20.f) == -1.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClampedSigned<float>(10.f, 10.f, 20.f) == 0.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClampedSigned<float>(20.f, 10.f, 20.f) == 0.5f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClampedSigned<float>(30.f, 10.f, 20.f) == 1.f);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClampedSigned<float>(50.f, 10.f, 20.f) == 1.f);
+
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClampedSigned<double>(-150, 50, 100u) == -1.);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClampedSigned<double>(50, 50, 100u) == 0.);
+	STATIC_REQUIRE(PonyEngine::Math::NormalizeDistanceClampedSigned<double>(150, 50, 100u) == 1.);
+
+#if PONY_ENGINE_TESTING_BENCHMARK
+	BENCHMARK("NormalizeDistanceClampedSigned")
+	{
+		return PonyEngine::Math::NormalizeDistanceClampedSigned<float>(20.f, 10.f, 20.f);
+	};
+#endif
+}
+
 TEST_CASE("Float to unorm", "[Math][Common]")
 {
 	STATIC_REQUIRE(PonyEngine::Math::NormalizedToUnorm<std::uint8_t>(0.f) == 0u);
@@ -180,24 +301,6 @@ TEST_CASE("Float to unorm", "[Math][Common]")
 	BENCHMARK("Double to uint32")
 	{
 		return PonyEngine::Math::NormalizedToUnorm<std::uint32_t>(0.5);
-	};
-#endif
-}
-
-TEST_CASE("Unorm to unorm", "[Math][Common]")
-{
-	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint8_t>(0u) == 0u);
-	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint8_t>(std::numeric_limits<std::uint32_t>::max()) == 255u);
-	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint8_t>(std::numeric_limits<std::uint32_t>::max() / 2) == 127u);
-
-	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint32_t>(std::uint8_t{0}) == 0u);
-	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint32_t>(std::uint8_t{255}) == std::numeric_limits<std::uint32_t>::max());
-	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint32_t>(std::uint8_t{128}) == 2155905152u);
-
-#if PONY_ENGINE_TESTING_BENCHMARK
-	BENCHMARK("Uint32 to uint8")
-	{
-		return PonyEngine::Math::UnormToUnorm<std::uint8_t>(2155905152u);
 	};
 #endif
 }
@@ -236,6 +339,42 @@ TEST_CASE("Float to snorm", "[Math][Common]")
 #endif
 }
 
+TEST_CASE("Unorm to unorm", "[Math][Common]")
+{
+	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint8_t>(0u) == 0u);
+	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint8_t>(std::numeric_limits<std::uint32_t>::max()) == 255u);
+	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint8_t>(std::numeric_limits<std::uint32_t>::max() / 2) == 127u);
+
+	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint32_t>(std::uint8_t{0}) == 0u);
+	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint32_t>(std::uint8_t{255}) == std::numeric_limits<std::uint32_t>::max());
+	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint32_t>(std::uint8_t{128}) == 2155905152u);
+
+#if PONY_ENGINE_TESTING_BENCHMARK
+	BENCHMARK("Uint32 to uint8")
+	{
+		return PonyEngine::Math::UnormToUnorm<std::uint8_t>(2155905152u);
+	};
+#endif
+}
+
+TEST_CASE("Unorm to float", "[Math][Common]")
+{
+	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<float>(std::uint8_t{0}), 0.f));
+	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<float>(std::uint8_t{255}), 1.f));
+	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<float>(std::uint8_t{128}), 0.5f, PonyEngine::Math::Tolerance<float>{.absolute = 0.01f}));
+
+	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<double>(0u), 0.));
+	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<double>(std::numeric_limits<std::uint32_t>::max()), 1.));
+	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<double>(std::numeric_limits<std::uint32_t>::max() / 2u), 0.5, PonyEngine::Math::Tolerance<double>{.absolute = 0.00001}));
+
+#if PONY_ENGINE_TESTING_BENCHMARK
+	BENCHMARK("uint8 to float")
+	{
+		return PonyEngine::Math::UnormToNormalized<float>(std::uint8_t{ 120 });
+	};
+#endif
+}
+
 TEST_CASE("Snorm to snorm", "[Math][Common]")
 {
 	STATIC_REQUIRE(PonyEngine::Math::SnormToSnorm<std::int8_t>(0) == 0);
@@ -254,24 +393,6 @@ TEST_CASE("Snorm to snorm", "[Math][Common]")
 	BENCHMARK("int32 to int8")
 	{
 		return PonyEngine::Math::SnormToSnorm<std::int8_t>(-std::numeric_limits<std::int32_t>::max() / 2);
-	};
-#endif
-}
-
-TEST_CASE("Unorm to float", "[Math][Common]")
-{
-	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<float>(std::uint8_t{0}), 0.f));
-	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<float>(std::uint8_t{255}), 1.f));
-	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<float>(std::uint8_t{128}), 0.5f, PonyEngine::Math::Tolerance<float>{.absolute = 0.01f}));
-
-	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<double>(0u), 0.));
-	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<double>(std::numeric_limits<std::uint32_t>::max()), 1.));
-	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<double>(std::numeric_limits<std::uint32_t>::max() / 2u), 0.5, PonyEngine::Math::Tolerance<double>{.absolute = 0.00001}));
-
-#if PONY_ENGINE_TESTING_BENCHMARK
-	BENCHMARK("uint8 to float")
-	{
-		return PonyEngine::Math::UnormToNormalized<float>(std::uint8_t{120});
 	};
 #endif
 }

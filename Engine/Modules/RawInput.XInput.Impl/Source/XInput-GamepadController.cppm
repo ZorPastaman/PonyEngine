@@ -264,8 +264,10 @@ namespace PonyEngine::RawInput::XInput
 		std::size_t count = 0uz;
 		for (std::size_t i = 0uz; i < TriggerAxisCount; ++i)
 		{
-			const float prev = Math::UnormToNormalized<float>(prevTriggers[i], Math::Range<BYTE>{.min = XINPUT_GAMEPAD_TRIGGER_THRESHOLD});
-			const float current = Math::UnormToNormalized<float>(currentTriggers[i], Math::Range<BYTE>{.min = XINPUT_GAMEPAD_TRIGGER_THRESHOLD});
+			constexpr BYTE min = XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
+			constexpr BYTE max = std::numeric_limits<BYTE>::max();
+			const float prev = Math::NormalizeClamped<float>(prevTriggers[i], min, max);
+			const float current = Math::NormalizeClamped<float>(currentTriggers[i], min, max);
 			axes[count] = axisMap->Trigger(static_cast<TriggerAxis>(i));
 			values[count] = current;
 			count += current != prev;

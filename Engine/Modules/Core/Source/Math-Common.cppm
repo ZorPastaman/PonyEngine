@@ -29,20 +29,6 @@ export namespace PonyEngine::Math
 		explicit constexpr operator Tolerance<U>() const noexcept;
 	};
 
-	/// @brief Value range.
-	/// @tparam T Value type.
-	template<Utility::Arithmetic T>
-	struct Range final
-	{
-		T min = T{0}; ///< Minimal value.
-		T max = std::numeric_limits<T>::max(); ///< Maximal value.
-
-		/// @brief Casts the range to a range of another type.
-		/// @tparam U Target type.
-		template<Utility::Arithmetic U> [[nodiscard("Pure operator")]]
-		explicit constexpr operator Range<U>() const noexcept;
-	};
-
 	/// @brief Degrees to radians multiplier.
 	/// @tparam T Value type.
 	template<std::floating_point T>
@@ -52,10 +38,12 @@ export namespace PonyEngine::Math
 	template<std::floating_point T>
 	constexpr T RadToDeg = T{180} / std::numbers::pi_v<T>;
 
-	/// @brief Gets a floating point type based on the size of the integral type.
-	/// @tparam T Integral type.
-	template<std::integral T>
-	using FloatingFor = std::conditional_t<(sizeof(T) < 4), float, std::conditional_t<(sizeof(T) > 4), long double, double>>;
+	/// @brief Gets a floating point type based on the size of the integral type or the type itself if it's floating point.
+	/// @tparam T Arithmetic type.
+	template<Utility::Arithmetic T>
+	using FloatingFor = std::conditional_t<std::is_floating_point_v<T>, T, 
+		std::conditional_t<(sizeof(T) < sizeof(float)), float, 
+		std::conditional_t<(sizeof(T) > sizeof(float)), long double, double>>>;
 
 	/// @brief Checks if the two floating point values are almost equal with the tolerance value.
 	/// @tparam T Floating point type.
@@ -114,59 +102,115 @@ export namespace PonyEngine::Math
 	template<std::signed_integral To, std::floating_point From> [[nodiscard("Pure function")]]
 	constexpr To RoundToIntegral(From from) noexcept;
 
+	/// @brief Normalizes the value.
+	/// @tparam Normalized Normalized floating point type.
+	/// @tparam T Value type.
+	/// @param value Value.
+	/// @param min Minimum value. Must be less than or equal to the @p max.
+	/// @param max Maximum value. Must be greater than or equal to the @p min.
+	/// @return Normalized value.
+	template<std::floating_point Normalized, Utility::Arithmetic T> [[nodiscard("Pure function")]]
+	constexpr Normalized Normalize(T value, T min, T max) noexcept;
+	/// @brief Normalizes the value and clamps it to the range [0, 1].
+	/// @tparam Normalized Normalized floating point type.
+	/// @tparam T Value type.
+	/// @param value Value.
+	/// @param min Minimum value. Must be less than or equal to the @p max.
+	/// @param max Maximum value. Must be greater than or equal to the @p min.
+	/// @return Normalized value.
+	template<std::floating_point Normalized, Utility::Arithmetic T> [[nodiscard("Pure function")]]
+	constexpr Normalized NormalizeClamped(T value, T min, T max) noexcept;
+	/// @brief Normalizes the value and clamps it to the range [-1, 1].
+	/// @tparam Normalized Normalized floating point type.
+	/// @tparam T Value type.
+	/// @param value Value.
+	/// @param min Minimum value. Must be less than or equal to the @p max.
+	/// @param max Maximum value. Must be greater than or equal to the @p min.
+	/// @return Normalized value.
+	template<std::floating_point Normalized, Utility::Arithmetic T> [[nodiscard("Pure function")]]
+	constexpr Normalized NormalizeClampedSigned(T value, T min, T max) noexcept;
+	/// @brief Normalizes the value based on the origin and distance.
+	/// @tparam Normalized Normalized floating point type.
+	/// @tparam Value Value type.
+	/// @tparam Distance Distance type.
+	/// @param value Value.
+	/// @param origin Origin value.
+	/// @param distance Distance value. Must be greater than @a 0.
+	/// @return Normalized value.
+	template<std::floating_point Normalized, Utility::Arithmetic Value, Utility::Arithmetic Distance> [[nodiscard("Pure function")]]
+	constexpr Normalized NormalizeDistance(Value value, Value origin, Distance distance) noexcept;
+	/// @brief Normalizes the value based on the origin and distance and clamps it to the range [0, 1].
+	/// @tparam Normalized Normalized floating point type.
+	/// @tparam Value Value type.
+	/// @tparam Distance Distance type.
+	/// @param value Value.
+	/// @param origin Origin value.
+	/// @param distance Distance value. Must be greater than @a 0.
+	/// @return Normalized value.
+	template<std::floating_point Normalized, Utility::Arithmetic Value, Utility::Arithmetic Distance> [[nodiscard("Pure function")]]
+	constexpr Normalized NormalizeDistanceClamped(Value value, Value origin, Distance distance) noexcept;
+	/// @brief Normalizes the value based on the origin and distance and clamps it to the range [-1, 1].
+	/// @tparam Normalized Normalized floating point type.
+	/// @tparam Value Value type.
+	/// @tparam Distance Distance type.
+	/// @param value Value.
+	/// @param origin Origin value.
+	/// @param distance Distance value. Must be greater than @a 0.
+	/// @return Normalized value.
+	template<std::floating_point Normalized, Utility::Arithmetic Value, Utility::Arithmetic Distance> [[nodiscard("Pure function")]]
+	constexpr Normalized NormalizeDistanceClampedSigned(Value value, Value origin, Distance distance) noexcept;
+
 	/// @brief Converts the normalized floating point value to a unorm value.
 	/// @tparam To Target unorm type.
+	/// @tparam ToBitCount Number of bits in the target unorm type. Must be greater than 0 and less than or equal to the number of bits in the target unorm type.
 	/// @tparam From Source floating point type.
 	/// @param from Floating point value. Clamped to [0, 1] automatically.
-	/// @param range Value range.
 	/// @return Unorm value.
-	template<std::unsigned_integral To, std::floating_point From> [[nodiscard("Pure function")]]
-	constexpr To NormalizedToUnorm(From from, const Range<To>& range = Range<To>{}) noexcept;
-	/// @brief Converts the unorm value to a unorm value of another type.
-	/// @tparam To Target unorm type.
-	/// @tparam From Source unorm type.
-	/// @param from Unorm value.
-	/// @param fromRange Range of the input value.
-	/// @param toRange Range of the output value.
-	/// @return Unorm value.
-	template<std::unsigned_integral To, std::unsigned_integral From> [[nodiscard("Pure function")]]
-	constexpr To UnormToUnorm(From from, const Range<From>& fromRange = Range<From>{}, const Range<To>& toRange = Range<To>{}) noexcept;
+	template<std::unsigned_integral To, std::size_t ToBitCount = std::numeric_limits<To>::digits, std::floating_point From> [[nodiscard("Pure function")]]
+	constexpr To NormalizedToUnorm(From from) noexcept requires(ToBitCount > 0 && ToBitCount <= std::numeric_limits<To>::digits);
 	/// @brief Converts the normalized floating point value to a snorm value.
 	/// @tparam To Target snorm type.
 	/// @tparam From Source floating point type.
 	/// @param from Floating point value. Clamped to [-1, 1] automatically.
-	/// @param range Value range. Both min and max must be non-negative.
 	/// @return Snorm value.
 	/// @remark Snorm min value and snorm min value + 1 are treated the same.
 	template<std::signed_integral To, std::floating_point From> [[nodiscard("Pure function")]]
-	constexpr To NormalizedToSnorm(From from, const Range<To>& range = Range<To>{}) noexcept;
+	constexpr To NormalizedToSnorm(From from) noexcept;
+	/// @brief Converts the unorm value to a unorm value of another type.
+	/// @tparam To Target unorm type.
+	/// @tparam ToBitCount Number of bits in the target unorm type. Must be greater than 0 and less than or equal to the number of bits in the target unorm type.
+	/// @tparam From Source unorm type.
+	/// @tparam FromBitCount Number of bits in the source unorm type. Must be greater than 0 and less than or equal to the number of bits in the source unorm type.
+	/// @param from Unorm value.
+	/// @return Unorm value.
+	template<std::unsigned_integral To, std::size_t ToBitCount = std::numeric_limits<To>::digits, 
+		std::unsigned_integral From, std::size_t FromBitCount = std::numeric_limits<From>::digits> [[nodiscard("Pure function")]]
+	constexpr To UnormToUnorm(From from) noexcept requires(ToBitCount > 0 && ToBitCount <= std::numeric_limits<To>::digits && 
+		FromBitCount > 0 && FromBitCount <= std::numeric_limits<From>::digits);
+	/// @brief Converts the unorm value to a normalized floating point value.
+	/// @tparam To Target floating point type.
+	/// @tparam From Source unorm type.
+	/// @tparam FromBitCount Number of bits in the source unorm type. Must be greater than 0 and less than or equal to the number of bits in the source unorm type.
+	/// @param from Unorm value.
+	/// @return Floating point value.
+	template<std::floating_point To, std::unsigned_integral From, std::size_t FromBitCount = std::numeric_limits<From>::digits> [[nodiscard("Pure function")]]
+	constexpr To UnormToNormalized(From from) noexcept requires(FromBitCount > 0 && FromBitCount <= std::numeric_limits<From>::digits);
 	/// @brief Converts the snorm value to a snorm value of another type.
 	/// @tparam To Target snorm type.
 	/// @tparam From Source snorm type.
 	/// @param from Snorm value.
-	/// @param fromRange Range of the input value. Both min and max must be non-negative.
-	/// @param toRange Range of the output value. Both min and max must be non-negative.
 	/// @return Snorm value.
 	/// @remark Snorm min value and snorm min value + 1 are treated the same.
 	template<std::signed_integral To, std::signed_integral From> [[nodiscard("Pure function")]]
-	constexpr To SnormToSnorm(From from, const Range<From>& fromRange = Range<From>{}, const Range<To>& toRange = Range<To>{}) noexcept;
-	/// @brief Converts the unorm value to a normalized floating point value.
-	/// @tparam To Target floating point type.
-	/// @tparam From Source unorm type.
-	/// @param from Unorm value.
-	/// @param range Value range.
-	/// @return Floating point value.
-	template<std::floating_point To, std::unsigned_integral From> [[nodiscard("Pure function")]]
-	constexpr To UnormToNormalized(From from, const Range<From>& range = Range<From>{}) noexcept;
+	constexpr To SnormToSnorm(From from) noexcept;
 	/// @brief Converts the snorm value to a normalized floating point value.
 	/// @tparam To Target floating point type.
 	/// @tparam From Source snorm type.
 	/// @param from Snorm value.
-	/// @param range Value range. Both min and max must be non-negative.
 	/// @return Floating point value.
 	/// @remark Snorm min value and snorm min value + 1 are treated the same.
 	template<std::floating_point To, std::signed_integral From> [[nodiscard("Pure function")]]
-	constexpr To SnormToNormalized(From from, const Range<From>& range = Range<From>{}) noexcept;
+	constexpr To SnormToNormalized(From from) noexcept;
 
 	/// @brief Sums the values and clamps the result to the max value.
 	/// @tparam T Value type.
@@ -236,14 +280,6 @@ namespace PonyEngine::Math
 		return Tolerance<U>{.relative = static_cast<U>(relative), .absolute = static_cast<U>(absolute)};
 	}
 
-
-	template<Utility::Arithmetic T>
-	template<Utility::Arithmetic U>
-	constexpr Range<T>::operator Range<U>() const noexcept
-	{
-		return Range<U>{.min = static_cast<U>(min), .max = static_cast<U>(max)};
-	}
-
 	template<std::floating_point T>
 	constexpr bool AreAlmostEqual(const T lhs, const T rhs, const Tolerance<T>& tolerance) noexcept
 	{
@@ -292,80 +328,129 @@ namespace PonyEngine::Math
 		return static_cast<To>(from + From{0.5} - (from < From{0}));
 	}
 
-	template<std::unsigned_integral To, std::floating_point From>
-	constexpr To NormalizedToUnorm(const From from, const Range<To>& range) noexcept
+	template<std::floating_point Normalized, Utility::Arithmetic T>
+	constexpr Normalized Normalize(const T value, const T min, const T max) noexcept
+	{
+		using FloatingT = FloatingFor<T>;
+		using Floating = std::conditional_t<sizeof(FloatingT) < sizeof(Normalized), Normalized, FloatingT>;
+
+		const Floating valueFloat = static_cast<Floating>(value);
+		const Floating minFloat = static_cast<Floating>(min);
+		const Floating maxFloat = static_cast<Floating>(max);
+
+		return static_cast<Normalized>((valueFloat - minFloat) / (maxFloat - minFloat));
+	}
+
+	template<std::floating_point Normalized, Utility::Arithmetic T>
+	constexpr Normalized NormalizeClamped(const T value, const T min, const T max) noexcept
+	{
+		return std::clamp(Normalize<Normalized>(value, min, max), Normalized{0}, Normalized{1});
+	}
+
+	template<std::floating_point Normalized, Utility::Arithmetic T>
+	constexpr Normalized NormalizeClampedSigned(const T value, const T min, const T max) noexcept
+	{
+		return std::clamp(Normalize<Normalized>(value, min, max), Normalized{-1}, Normalized{1});
+	}
+
+	template<std::floating_point Normalized, Utility::Arithmetic Value, Utility::Arithmetic Distance>
+	constexpr Normalized NormalizeDistance(Value value, Value origin, Distance distance) noexcept
+	{
+		using FloatingValue = FloatingFor<Value>;
+		using FloatingDistance = FloatingFor<Distance>;
+		using FloatingT = std::conditional_t<sizeof(FloatingValue) < sizeof(FloatingDistance), FloatingDistance, FloatingValue>;
+		using Floating = std::conditional_t<sizeof(FloatingT) < sizeof(Normalized), Normalized, FloatingT>;
+
+		const Floating valueFloat = static_cast<Floating>(value);
+		const Floating originFloat = static_cast<Floating>(origin);
+		const Floating distanceFloat = static_cast<Floating>(distance);
+
+		return static_cast<Normalized>((valueFloat - originFloat) / distanceFloat);
+	}
+
+	template<std::floating_point Normalized, Utility::Arithmetic Value, Utility::Arithmetic Distance>
+	constexpr Normalized NormalizeDistanceClamped(const Value value, const Value origin, const Distance distance) noexcept
+	{
+		return std::clamp(NormalizeDistance<Normalized>(value, origin, distance), Normalized{0}, Normalized{1});
+	}
+
+	template<std::floating_point Normalized, Utility::Arithmetic Value, Utility::Arithmetic Distance>
+	constexpr Normalized NormalizeDistanceClampedSigned(const Value value, const Value origin, const Distance distance) noexcept
+	{
+		return std::clamp(NormalizeDistance<Normalized>(value, origin, distance), Normalized{-1}, Normalized{1});
+	}
+
+	template<std::unsigned_integral To, std::size_t ToBitCount, std::floating_point From>
+	constexpr To NormalizedToUnorm(const From from) noexcept requires (ToBitCount > 0 && ToBitCount <= std::numeric_limits<To>::digits)
 	{
 		using FloatingUnorm = FloatingFor<To>;
 		using Floating = std::conditional_t<sizeof(FloatingUnorm) < sizeof(From), From, FloatingUnorm>;
 
-		const Floating fromValue = static_cast<Floating>(std::clamp(from, From{0}, From{1}));
-		const To max = range.max - range.min;
-		return range.min + RoundToIntegral<To>(fromValue * max);
-	}
+		constexpr To maxValue = static_cast<To>((1ull << ToBitCount) - 1ull);
+		constexpr Floating maxValueFloat = static_cast<Floating>(maxValue);
 
-	template<std::unsigned_integral To, std::unsigned_integral From>
-	constexpr To UnormToUnorm(const From from, const Range<From>& fromRange, const Range<To>& toRange) noexcept
-	{
-		if constexpr (std::is_same_v<To, From>)
-		{
-			return from;
-		}
-		else
-		{
-			using FromFloating = FloatingFor<From>;
-			using ToFloating = FloatingFor<To>;
-			using Floating = std::conditional_t<sizeof(FromFloating) < sizeof(ToFloating), ToFloating, FromFloating>;
-
-			return NormalizedToUnorm<To>(UnormToNormalized<Floating>(from, fromRange), toRange);
-		}
+		const Floating value = static_cast<Floating>(std::clamp(from, From{0}, From{1}));
+		return RoundToIntegral<To>(value * maxValueFloat);
 	}
 
 	template<std::signed_integral To, std::floating_point From>
-	constexpr To NormalizedToSnorm(const From from, const Range<To>& range) noexcept
+	constexpr To NormalizedToSnorm(const From from) noexcept
 	{
-		using ToUnorm = std::make_unsigned_t<To>;
+		using FloatingSnorm = FloatingFor<To>;
+		using Floating = std::conditional_t<sizeof(FloatingSnorm) < sizeof(From), From, FloatingSnorm>;
 
-		const To toValue = NormalizedToUnorm<ToUnorm>(std::abs(from), static_cast<Range<ToUnorm>>(range));
-		return from < From{0} ? -toValue : toValue;
+		constexpr To maxValue = std::numeric_limits<To>::max();
+		constexpr Floating maxValueFloat = static_cast<Floating>(maxValue);
+
+		const Floating value = static_cast<Floating>(std::clamp(from, From{-1}, From{1}));
+		return RoundToIntegral<To>(value * maxValueFloat);
 	}
 
-	template<std::signed_integral To, std::signed_integral From>
-	constexpr To SnormToSnorm(const From from, const Range<From>& fromRange, const Range<To>& toRange) noexcept
+	template<std::unsigned_integral To, std::size_t ToBitCount, std::unsigned_integral From, std::size_t FromBitCount>
+	constexpr To UnormToUnorm(const From from) noexcept requires (ToBitCount > 0 && ToBitCount <= std::numeric_limits<To>::digits && 
+		FromBitCount > 0 && FromBitCount <= std::numeric_limits<From>::digits)
 	{
-		if constexpr (std::is_same_v<To, From>)
-		{
-			return from;
-		}
-		else
-		{
-			using FromFloating = FloatingFor<From>;
-			using ToFloating = FloatingFor<To>;
-			using Floating = std::conditional_t<sizeof(FromFloating) < sizeof(ToFloating), ToFloating, FromFloating>;
+		using FromFloating = FloatingFor<From>;
+		using ToFloating = FloatingFor<To>;
+		using Floating = std::conditional_t<sizeof(FromFloating) < sizeof(ToFloating), ToFloating, FromFloating>;
 
-			return NormalizedToSnorm<To>(SnormToNormalized<Floating>(from, fromRange), toRange);
-		}
+		return NormalizedToUnorm<To, ToBitCount, Floating>(UnormToNormalized<Floating, From, FromBitCount>(from));
 	}
 
-	template<std::floating_point To, std::unsigned_integral From>
-	constexpr To UnormToNormalized(const From from, const Range<From>& range) noexcept
+	template<std::floating_point To, std::unsigned_integral From, std::size_t FromBitCount>
+	constexpr To UnormToNormalized(const From from) noexcept requires (FromBitCount > 0 && FromBitCount <= std::numeric_limits<From>::digits)
 	{
 		using FloatingUnorm = FloatingFor<From>;
 		using Floating = std::conditional_t<sizeof(FloatingUnorm) < sizeof(To), To, FloatingUnorm>;
 
-		const From numerator = DifferenceClamp(from, range.min);
-		const From denominator = range.max - range.min;
-		const Floating toValue = static_cast<Floating>(numerator) / denominator;
-		return std::clamp(static_cast<To>(toValue), To{0}, To{1});
+		constexpr From maxValue = static_cast<From>((1ull << FromBitCount) - 1ull);
+		constexpr Floating maxValueFloat = static_cast<Floating>(maxValue);
+
+		const To value = static_cast<To>(static_cast<Floating>(from) / maxValueFloat);
+		return std::clamp(value, To{0}, To{1});
+	}
+
+	template<std::signed_integral To, std::signed_integral From>
+	constexpr To SnormToSnorm(const From from) noexcept
+	{
+		using FromFloating = FloatingFor<From>;
+		using ToFloating = FloatingFor<To>;
+		using Floating = std::conditional_t<sizeof(FromFloating) < sizeof(ToFloating), ToFloating, FromFloating>;
+
+		return NormalizedToSnorm<To, Floating>(SnormToNormalized<Floating, From>(from));
 	}
 
 	template<std::floating_point To, std::signed_integral From>
-	constexpr To SnormToNormalized(const From from, const Range<From>& range) noexcept
+	constexpr To SnormToNormalized(const From from) noexcept
 	{
-		using FromUnorm = std::make_unsigned_t<From>;
+		using FloatingSnorm = FloatingFor<From>;
+		using Floating = std::conditional_t<sizeof(FloatingSnorm) < sizeof(To), To, FloatingSnorm>;
 
-		const From fromAbs = std::abs(std::max(from, static_cast<From>(-std::numeric_limits<From>::max())));
-		const To toValue = UnormToNormalized<To>(static_cast<FromUnorm>(fromAbs), static_cast<Range<FromUnorm>>(range));
-		return from < From{0} ? -toValue : toValue;
+		constexpr From maxValue = std::numeric_limits<From>::max();
+		constexpr Floating maxValueFloat = static_cast<Floating>(maxValue);
+
+		const To value = static_cast<To>(static_cast<Floating>(from) / maxValueFloat);
+		return std::clamp(value, To{-1}, To{1});
 	}
 
 	template<std::unsigned_integral T>
@@ -391,7 +476,6 @@ namespace PonyEngine::Math
 	constexpr T Align(const T value, const T alignment) noexcept
 	{
 		const T alignmentValue = alignment - T{1};
-
 		return value + alignmentValue & ~alignmentValue;
 	}
 
@@ -399,7 +483,7 @@ namespace PonyEngine::Math
 	constexpr T Factorial(const T n) noexcept
 	{
 		T answer = T{1};
-		for (T i = T{1}; i <= n; ++i)
+		for (T i = T{2}; i <= n; ++i)
 		{
 			answer *= i;
 		}
