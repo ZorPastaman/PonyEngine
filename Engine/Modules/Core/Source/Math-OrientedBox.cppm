@@ -95,7 +95,7 @@ export namespace PonyEngine::Math
 		/// @param index Axis index. Must be in range [0, Size).
 		/// @return Axis.
 		[[nodiscard("Pure function")]]
-		constexpr const Vector<T, Size>& Axis(std::size_t index) const noexcept;
+		constexpr Vector<T, Size> Axis(std::size_t index) const noexcept;
 		/// @brief Sets the axis.
 		/// @param index Axis index. Must be in range [0, Size).
 		/// @param axis Axis. Must be perpendicular to other axes. It is normalized automatically with a fallback to a zero vector.
@@ -280,7 +280,7 @@ namespace PonyEngine::Math
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
-	constexpr const Vector<T, Size>& OrientedBox<T, Size>::Axis(const std::size_t index) const noexcept
+	constexpr Vector<T, Size> OrientedBox<T, Size>::Axis(const std::size_t index) const noexcept
 	{
 		return axes.Column(index);
 	}

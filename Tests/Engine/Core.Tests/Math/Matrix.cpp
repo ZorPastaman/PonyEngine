@@ -141,6 +141,42 @@ TEST_CASE("Matrix component constructor", "[Math][Matrix]")
 #endif
 }
 
+TEST_CASE("Matrix single column constructor", "[Math][Matrix]")
+{
+	auto checkValues = []<PonyEngine::Utility::Arithmetic T, std::size_t RowCount, std::size_t ColumnCount, PonyEngine::Utility::Arithmetic U, std::size_t ComponentCount>(const PonyEngine::Math::Matrix<T, RowCount, ColumnCount>& matrix, const PonyEngine::Math::Vector<U, ComponentCount>& values) constexpr
+	{
+		for (std::size_t i = 0; i < ColumnCount; ++i)
+		{
+			if (matrix.Column(i) != values)
+			{
+				return false;
+			}
+		}
+
+		return true;
+	};
+
+	constexpr std::array<std::int16_t, 16uz> components = { -4, 2, 6, 8, -1, 2, 5, -6, 8, 0, -3, 5, -3, 1, 3, -9 };
+	constexpr auto column = PonyEngine::Math::Vector2<std::int32_t>(components[2], components[3]);
+	constexpr auto matrix2x3 = PonyEngine::Math::Matrix2x3<std::int32_t>(column);
+	STATIC_REQUIRE(checkValues(matrix2x3, column));
+
+	constexpr auto columnF = PonyEngine::Math::Vector4<float>(components[8], components[9], components[10], components[11]);
+	constexpr auto matrix4x4 = PonyEngine::Math::Matrix4x4<float>(columnF);
+	STATIC_REQUIRE(checkValues(matrix4x4, columnF));
+
+#if PONY_ENGINE_TESTING_BENCHMARK
+	BENCHMARK("Int")
+	{
+		return PonyEngine::Math::Matrix4x4<std::int32_t>(PonyEngine::Math::Vector4<std::int32_t>(-4, 2, 6, 8));
+	};
+	BENCHMARK("Float")
+	{
+		return PonyEngine::Math::Matrix4x4<float>(PonyEngine::Math::Vector4<float>(-4.f, 2.f, 6.f, 8.f));
+	};
+#endif
+}
+
 TEST_CASE("Matrix column constructor", "[Math][Matrix]")
 {
 	auto checkValues = []<PonyEngine::Utility::Arithmetic T, std::size_t RowCount, std::size_t ColumnCount, PonyEngine::Utility::Arithmetic U, std::size_t ComponentCount>(const PonyEngine::Math::Matrix<T, RowCount, ColumnCount>&matrix, std::span<const U, ComponentCount> values) constexpr
@@ -228,7 +264,7 @@ TEST_CASE("Matrix span constructor", "[Math][Matrix]")
 
 TEST_CASE("Matrix span md constructor", "[Math][Matrix]")
 {
-	auto checkValues = []<PonyEngine::Utility::Arithmetic T, std::size_t RowCount, std::size_t ColumnCount, PonyEngine::Utility::Arithmetic U, std::size_t ComponentCount>(const PonyEngine::Math::Matrix<T, RowCount, ColumnCount>&matrix, std::span<const U, ComponentCount> values) constexpr
+	auto checkValues = []<PonyEngine::Utility::Arithmetic T, std::size_t RowCount, std::size_t ColumnCount, PonyEngine::Utility::Arithmetic U, std::size_t ComponentCount>(const PonyEngine::Math::Matrix<T, RowCount, ColumnCount>& matrix, std::span<const U, ComponentCount> values) constexpr
 	{
 		for (std::size_t i = 0; i < RowCount * ColumnCount; ++i)
 		{
@@ -376,10 +412,10 @@ TEST_CASE("Matrix span", "[Math][Matrix]")
 
 	constexpr std::array<std::int16_t, 16uz> components = { -4, 2, 6, 8, -1, 2, 5, -6, 8, 0, -3, 5, -3, 1, 3, -9 };
 	constexpr auto matrix2x3 = PonyEngine::Math::Matrix2x3<std::int32_t>(components[0], components[1], components[2], components[3], components[4], components[5]);
-	REQUIRE(checkValues(matrix2x3, std::span<const std::int16_t, 16uz>(components.data(), components.size())));
+	STATIC_REQUIRE(checkValues(matrix2x3, std::span<const std::int16_t, 16uz>(components.data(), components.size())));
 
 	constexpr auto matrix4x4 = PonyEngine::Math::Matrix4x4<float>(components[0], components[1], components[2], components[3], components[4], components[5], components[6], components[7], components[8], components[9], components[10], components[11], components[12], components[13], components[14], components[15]);
-	REQUIRE(checkValues(matrix4x4, std::span<const std::int16_t, 16uz>(components.data(), components.size())));
+	STATIC_REQUIRE(checkValues(matrix4x4, std::span<const std::int16_t, 16uz>(components.data(), components.size())));
 }
 
 TEST_CASE("Matrix spanMD", "[Math][Matrix]")
@@ -413,10 +449,10 @@ TEST_CASE("Matrix spanMD", "[Math][Matrix]")
 
 	constexpr std::array<std::int16_t, 16uz> components = { -4, 2, 6, 8, -1, 2, 5, -6, 8, 0, -3, 5, -3, 1, 3, -9 };
 	constexpr auto matrix2x3 = PonyEngine::Math::Matrix2x3<std::int32_t>(components[0], components[1], components[2], components[3], components[4], components[5]);
-	REQUIRE(checkValues(matrix2x3, std::span<const std::int16_t, 16uz>(components.data(), components.size())));
+	STATIC_REQUIRE(checkValues(matrix2x3, std::span<const std::int16_t, 16uz>(components.data(), components.size())));
 
 	constexpr auto matrix4x4 = PonyEngine::Math::Matrix4x4<float>(components[0], components[1], components[2], components[3], components[4], components[5], components[6], components[7], components[8], components[9], components[10], components[11], components[12], components[13], components[14], components[15]);
-	REQUIRE(checkValues(matrix4x4, std::span<const std::int16_t, 16uz>(components.data(), components.size())));
+	STATIC_REQUIRE(checkValues(matrix4x4, std::span<const std::int16_t, 16uz>(components.data(), components.size())));
 }
 
 TEST_CASE("Matrix column span", "[Math][Matrix]")
@@ -464,7 +500,7 @@ TEST_CASE("Matrix span column", "[Math][Matrix]")
 		{
 			for (std::size_t i = 0; i < RowCount; ++i)
 			{
-				if (matrix.Columns()[j][i] != values[i + j * RowCount])
+				if (matrix[i, j] != values[i + j * RowCount])
 				{
 					return false;
 				}
@@ -475,7 +511,7 @@ TEST_CASE("Matrix span column", "[Math][Matrix]")
 		{
 			for (std::size_t i = 0; i < RowCount; ++i)
 			{
-				if (copy.Columns()[j][i] != values[i + j * RowCount])
+				if (copy[i, j] != values[i + j * RowCount])
 				{
 					return false;
 				}
@@ -724,8 +760,8 @@ TEST_CASE("Matrix determinant", "[Math][Matrix]")
 {
 	constexpr std::array<std::int16_t, 25uz> components = { -4, 2, 6, 8, -1, 2, 5, -6, 8, 0, -3, 5, -3, 1, 3, -9, 10, -1, 0, 3, 4, -5, 3, -6, 8 };
 
-	constexpr auto matrix1x1 = PonyEngine::Math::Matrix<std::uint32_t, 1, 1>(components[0]);
-	STATIC_REQUIRE(matrix1x1.Determinant() == -4);
+	constexpr auto matrix1x1 = PonyEngine::Math::Matrix<float, 1, 1>(components[0]);
+	STATIC_REQUIRE(matrix1x1.Determinant() == -4.f);
 
 	constexpr auto matrix2x2 = PonyEngine::Math::Matrix2x2<float>(components[0], components[1], components[2], components[3]);
 	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(matrix2x2.Determinant(), -44.f));
@@ -2005,7 +2041,7 @@ TEST_CASE("Matrix normalize columns", "[Math][Matrix]")
 		auto copy = matrix;
 		for (std::size_t i = 0uz; i < ColumnCount; ++i)
 		{
-			copy.Column(i).Normalize();
+			copy.Column(i, copy.Column(i).Normalized());
 		}
 		return copy;
 	};
@@ -2021,6 +2057,33 @@ TEST_CASE("Matrix normalize columns", "[Math][Matrix]")
 	BENCHMARK("Bench")
 	{
 		return PonyEngine::Math::NormalizeColumns(PonyEngine::Math::Matrix4x4<float>(std::array<float, 16uz>{ -4, 2, 6, 8, -1, 2, 5, -6, 8, 0, -3, 5, -3, 1, 3, -9 }));
+	};
+#endif
+}
+
+TEST_CASE("Matrix normalize columns safe", "[Math][Matrix]")
+{
+	auto normalize = []<PonyEngine::Utility::Arithmetic T, std::size_t RowCount, std::size_t ColumnCount>(const PonyEngine::Math::Matrix<T, RowCount, ColumnCount>& matrix)
+	{
+		auto copy = matrix;
+		for (std::size_t i = 0uz; i < ColumnCount; ++i)
+		{
+			copy.Column(i, copy.Column(i).Normalized(PonyEngine::Math::Vector<float, RowCount>::Zero()));
+		}
+		return copy;
+	};
+
+	constexpr std::array<std::int16_t, 16uz> components = { 0, 0, 0, 0, -1, 2, 5, -6, 8, 0, -3, 5, -3, 1, 3, -9 };
+	constexpr auto matrix2x3 = PonyEngine::Math::Matrix2x3<float>(components[0], components[1], components[2], components[3], components[4], components[5]);
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(normalize(matrix2x3), PonyEngine::Math::NormalizeColumns(matrix2x3, PonyEngine::Math::Vector2<float>::Zero())));
+
+	constexpr auto matrix4x4 = PonyEngine::Math::Matrix4x4<float>(components[0], components[1], components[2], components[3], components[4], components[5], components[6], components[7], components[8], components[9], components[10], components[11], components[12], components[13], components[14], components[15]);
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(normalize(matrix4x4), PonyEngine::Math::NormalizeColumns(matrix4x4, PonyEngine::Math::Vector4<float>::Zero())));
+
+#if PONY_ENGINE_TESTING_BENCHMARK
+	BENCHMARK("Bench")
+	{
+		return PonyEngine::Math::NormalizeColumns(PonyEngine::Math::Matrix4x4<float>(std::array<float, 16uz>{ 0, 0, 0, 0, -1, 2, 5, -6, 8, 0, -3, 5, -3, 1, 3, -9 }));
 	};
 #endif
 }

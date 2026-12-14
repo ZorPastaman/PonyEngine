@@ -888,12 +888,12 @@ namespace PonyEngine::Math
 	template<std::floating_point T>
 	std::optional<Ray3D<T>> IntersectionRay(const Plane<T>& lhs, const Plane<T>& rhs) noexcept
 	{
-		const Vector3<T> direction = Cross(lhs.Normal(), rhs.Normal());
-		if (direction.IsAlmostZero()) [[unlikely]]
+		if (AreAlmostEqual(std::min(std::abs(Dot(lhs.Normal(), rhs.Normal())), T{1}), T{1})) [[unlikely]]
 		{
 			return std::nullopt;
 		}
 
+		const Vector3<T> direction = Cross(lhs.Normal(), rhs.Normal());
 		const Vector3<T> origin = Cross(lhs.Normal() * rhs.Distance() - rhs.Normal() * lhs.Distance(), direction) * (T{1} / direction.MagnitudeSquared());
 		return Ray3D<T>(origin, direction);
 	}
@@ -934,14 +934,6 @@ namespace PonyEngine::Math
 		if constexpr (Size == 1)
 		{
 			return false;
-		}
-		else if constexpr (Size == 2)
-		{
-			return !AreAlmostEqual(CrossZ(lhs.Normal(), rhs.Normal()), T{0});
-		}
-		else if constexpr (Size == 3)
-		{
-			return !Cross(lhs.Normal(), rhs.Normal()).IsAlmostZero();
 		}
 		else
 		{

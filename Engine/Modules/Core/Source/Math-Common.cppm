@@ -410,11 +410,18 @@ namespace PonyEngine::Math
 	constexpr To UnormToUnorm(const From from) noexcept requires (ToBitCount > 0 && ToBitCount <= std::numeric_limits<To>::digits && 
 		FromBitCount > 0 && FromBitCount <= std::numeric_limits<From>::digits)
 	{
-		using FromFloating = FloatingFor<From>;
-		using ToFloating = FloatingFor<To>;
-		using Floating = std::conditional_t<sizeof(FromFloating) < sizeof(ToFloating), ToFloating, FromFloating>;
+		if constexpr (std::is_same_v<To, From> && ToBitCount == FromBitCount)
+		{
+			return from;
+		}
+		else
+		{
+			using FromFloating = FloatingFor<From>;
+			using ToFloating = FloatingFor<To>;
+			using Floating = std::conditional_t<sizeof(FromFloating) < sizeof(ToFloating), ToFloating, FromFloating>;
 
-		return NormalizedToUnorm<To, ToBitCount, Floating>(UnormToNormalized<Floating, From, FromBitCount>(from));
+			return NormalizedToUnorm<To, ToBitCount, Floating>(UnormToNormalized<Floating, From, FromBitCount>(from));
+		}
 	}
 
 	template<std::floating_point To, std::unsigned_integral From, std::size_t FromBitCount>
@@ -433,11 +440,18 @@ namespace PonyEngine::Math
 	template<std::signed_integral To, std::signed_integral From>
 	constexpr To SnormToSnorm(const From from) noexcept
 	{
-		using FromFloating = FloatingFor<From>;
-		using ToFloating = FloatingFor<To>;
-		using Floating = std::conditional_t<sizeof(FromFloating) < sizeof(ToFloating), ToFloating, FromFloating>;
+		if constexpr (std::is_same_v<To, From>)
+		{
+			return from;
+		}
+		else
+		{
+			using FromFloating = FloatingFor<From>;
+			using ToFloating = FloatingFor<To>;
+			using Floating = std::conditional_t<sizeof(FromFloating) < sizeof(ToFloating), ToFloating, FromFloating>;
 
-		return NormalizedToSnorm<To, Floating>(SnormToNormalized<Floating, From>(from));
+			return NormalizedToSnorm<To, Floating>(SnormToNormalized<Floating, From>(from));
+		}
 	}
 
 	template<std::floating_point To, std::signed_integral From>

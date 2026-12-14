@@ -411,15 +411,15 @@ TEST_CASE("OrientedBox are axes perpendicular", "[Math][OrientedBox]")
 	auto cuboid = PonyEngine::Math::OrientedCuboid<float>(center, extents, axes);
 	REQUIRE(cuboid.AreAxesPerpendicular());
 
-	axes.Column(0) = -axes.Column(0);
+	axes.Column(0, -axes.Column(0));
 	cuboid.Axes(axes);
 	REQUIRE(cuboid.AreAxesPerpendicular());
 
-	axes.Column(1) = axes.Column(0);
+	axes.Column(1, axes.Column(0));
 	cuboid.Axes(axes);
 	REQUIRE_FALSE(cuboid.AreAxesPerpendicular());
 
-	axes.Column(1) = PonyEngine::Math::Vector3<float>(-2.f, 2.f, 8.f).Normalized();
+	axes.Column(1, PonyEngine::Math::Vector3<float>(-2.f, 2.f, 8.f).Normalized());
 	cuboid.Axes(axes);
 	REQUIRE_FALSE(cuboid.AreAxesPerpendicular());
 
@@ -442,7 +442,7 @@ TEST_CASE("OrientedBox has zero axis", "[Math][OrientedBox]")
 	for (std::size_t i = 0; i < 3; ++i)
 	{
 		auto ax = axes;
-		ax.Column(i) = PonyEngine::Math::Vector3<float>::Zero();
+		ax.Column(i, PonyEngine::Math::Vector3<float>::Zero());
 		cuboid.Axes(ax);
 		REQUIRE(cuboid.HasZeroAxis());
 		cuboid.Axes(axes);
@@ -561,11 +561,11 @@ TEST_CASE("OrientedBox equals", "[Math][OrientedBox]")
 	for (std::size_t i = 0; i < 3; ++i)
 	{
 		auto ax = axes;
-		ax.Column(i) = PonyEngine::Math::RotationMatrix(PonyEngine::Math::Vector3<float>(0.000001f, -0.000002f, -0.00001f)) * ax.Column(i);
+		ax.Column(i, PonyEngine::Math::RotationMatrix(PonyEngine::Math::Vector3<float>(0.000001f, -0.000002f, -0.00001f)) * ax.Column(i));
 		copy.Axes(ax);
 		copy.HalfExtents(extents);
 		REQUIRE(copy != obb);
-		ax.Column(i) += PonyEngine::Math::Vector3<float>(-1.f, 2.f, -3.f);
+		ax.Column(i, ax.Column(i) + PonyEngine::Math::Vector3<float>(-1.f, 2.f, -3.f));
 		copy.Axes(ax);
 		copy.HalfExtents(extents);
 		REQUIRE(copy != obb);
