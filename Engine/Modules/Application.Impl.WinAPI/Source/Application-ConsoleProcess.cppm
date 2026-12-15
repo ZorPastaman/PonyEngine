@@ -53,6 +53,9 @@ export namespace PonyEngine::Application
 namespace PonyEngine::Application
 {
 	std::atomic_bool CtrlExit = false; ///< Is CTRL+C received?
+	/// @brief Control handler.
+	/// @param ctrlType Control type.
+	/// @return @a True if it's managed, @a false otherwise.
 	BOOL WINAPI CtrlHandler(DWORD ctrlType);
 
 	static_assert(std::atomic_bool::is_always_lock_free, "bool isn't lock-free");
@@ -84,11 +87,13 @@ namespace PonyEngine::Application
 
 	void ConsoleProcess::TickPlatform()
 	{
+		PONY_LOG(Application().LogService(), Log::LogType::Verbose, "Checking for CTRL+C event...");
 		if (CtrlExit.load(std::memory_order::relaxed)) [[unlikely]]
 		{
 			PONY_LOG(Application().LogService(), Log::LogType::Info, "Stop command received.");
 			Application().Stop();
 		}
+		PONY_LOG(Application().LogService(), Log::LogType::Verbose, "Checking for CTRL+C event done.");
 	}
 
 	BOOL CtrlHandler(const DWORD ctrlType)

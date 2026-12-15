@@ -771,6 +771,8 @@ namespace PonyEngine::Application
 	{
 		assert(std::this_thread::get_id() == mainThreadId && "Wrong thread.");
 
+		PONY_LOG(logService, Log::LogType::Info, "Beginning application...");
+
 		try
 		{
 			tickables.shrink_to_fit();
@@ -807,14 +809,20 @@ namespace PonyEngine::Application
 		frameSleeper = process->CreateSleeper();
 
 		scopeGuardFlag.Release();
+
+		PONY_LOG(logService, Log::LogType::Info, "Beginning application done.");
 	}
 
 	void App::End() noexcept
 	{
 		assert(std::this_thread::get_id() == mainThreadId && "Wrong thread.");
 
+		PONY_LOG(logService, Log::LogType::Info, "Ending application...");
+
 		frameSleeper.reset();
 		End(beginTickables.size());
+
+		PONY_LOG(logService, Log::LogType::Info, "Ending application done.");
 	}
 
 	void App::BeginFrame()
@@ -822,13 +830,15 @@ namespace PonyEngine::Application
 		assert(std::this_thread::get_id() == mainThreadId && "Wrong thread.");
 		assert(!exitCode && "The exit code is set.");
 
+		PONY_LOG(logService, Log::LogType::Verbose, "Beginning frame... Frame: '{}'", frameCount + 1ull);
+
 		const std::chrono::time_point<std::chrono::steady_clock> target = NextFrameTimePoint();
 		const std::chrono::time_point<std::chrono::steady_clock> now = SyncBeginFrameTime(target);
 		++frameCount;
 		prevFrameTimePoint = thisFrameTimePoint;
 		thisFrameTimePoint = now;
 
-		PONY_LOG(logService, Log::LogType::Verbose, "Frame began. Frame: '{}'; Time point: '{}'; Target time point: '{}'; Diff: '{}'.", 
+		PONY_LOG(logService, Log::LogType::Verbose, "Beginning frame done. Frame: '{}'; Time point: '{}'; Target time point: '{}'; Diff: '{}'.", 
 			frameCount, thisFrameTimePoint - startTimePoint, target - startTimePoint, thisFrameTimePoint - target);
 	}
 
@@ -836,8 +846,10 @@ namespace PonyEngine::Application
 	{
 		assert(std::this_thread::get_id() == mainThreadId && "Wrong thread.");
 
+		PONY_LOG(logService, Log::LogType::Verbose, "Ending frame... Frame: '{}'", frameCount);
+
 		const std::chrono::time_point<std::chrono::steady_clock> now = NowTimePoint();
-		PONY_LOG(logService, Log::LogType::Verbose, "Frame ended. Frame: '{}'; Time point: '{}'; Frame duration: '{}'.",
+		PONY_LOG(logService, Log::LogType::Verbose, "Ending frame done. Frame: '{}'; Time point: '{}'; Frame duration: '{}'.",
 			frameCount, now - startTimePoint, now - thisFrameTimePoint);
 	}
 
@@ -1280,18 +1292,42 @@ namespace PonyEngine::Application
 
 		beginTickables.clear();
 		tickTickables.clear();
+
+		try
+		{
+			beginTickables.shrink_to_fit();
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On shrinking begin tickables.");
+		}
+		try
+		{
+			tickTickables.shrink_to_fit();
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On shrinking tick tickables.");
+		}
 	}
 
 	std::chrono::time_point<std::chrono::steady_clock> App::SyncBeginFrameTime(const std::chrono::time_point<std::chrono::steady_clock> target) const noexcept
 	{
 		const std::chrono::time_point<std::chrono::steady_clock> now = NowTimePoint();
-		
 		if (now >= target)
 		{
 			return now;
 		}
 
-		frameSleeper->SleepFor(target - now - nextFrameBusySpinLength);
+		try
+		{
+			frameSleeper->SleepFor(target - now - nextFrameBusySpinLength);
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On sleeping on beginning next frame.");
+		}
+		
 		return Thread::SpinUntil(target);
 	}
 

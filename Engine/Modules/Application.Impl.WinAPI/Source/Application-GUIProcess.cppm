@@ -211,6 +211,8 @@ namespace PonyEngine::Application
 
 	void GUIProcess::TickPlatform()
 	{
+		PONY_LOG(Application().LogService(), Log::LogType::Verbose, "Peeking WinAPI messages...");
+
 		MSG message;
 		while (PeekMessageA(&message, nullptr, 0, 0, PM_REMOVE | PM_NOYIELD))
 		{
@@ -228,6 +230,8 @@ namespace PonyEngine::Application
 			TranslateMessage(&message);
 			DispatchMessageA(&message);
 		}
+
+		PONY_LOG(Application().LogService(), Log::LogType::Verbose, "Peeking WinAPI messages done.");
 	}
 
 	HINSTANCE GUIProcess::Instance() const noexcept
