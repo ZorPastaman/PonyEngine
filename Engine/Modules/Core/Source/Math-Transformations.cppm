@@ -799,7 +799,6 @@ namespace PonyEngine::Math
 	Quaternion<T> FromToRotationQuaternion(const Vector3<T>& fromDirection, const Vector3<T>& toDirection) noexcept
 	{
 		const std::pair<Vector3<T>, T> axisAngle = FromToAxisAngle(fromDirection, toDirection);
-
 		return RotationQuaternion(axisAngle.first, axisAngle.second);
 	}
 
@@ -819,7 +818,6 @@ namespace PonyEngine::Math
 	{
 		const T angleSin = std::sin(angle);
 		const T angleCos = std::cos(angle);
-
 		return Matrix2x2<T>(angleCos, angleSin, -angleSin, angleCos);
 	}
 
@@ -913,7 +911,6 @@ namespace PonyEngine::Math
 	Matrix3x3<T> FromToRotationMatrix(const Vector3<T>& fromDirection, const Vector3<T>& toDirection) noexcept
 	{
 		const std::pair<Vector3<T>, T> axisAngle = FromToAxisAngle(fromDirection, toDirection);
-
 		return RotationMatrix(axisAngle.first, axisAngle.second);
 	}
 
@@ -981,7 +978,6 @@ namespace PonyEngine::Math
 	Vector3<T> FromToEuler(const Vector3<T>& fromDirection, const Vector3<T>& toDirection) noexcept
 	{
 		const std::pair<Vector3<T>, T> axisAngle = FromToAxisAngle(fromDirection, toDirection);
-
 		return Euler(axisAngle.first, axisAngle.second);
 	}
 
@@ -1173,11 +1169,11 @@ namespace PonyEngine::Math
 		{
 			if consteval
 			{
-				std::ranges::copy(rsMatrix.Column(i).Span(), trsMatrix.Column(i).Span().begin());
+				std::ranges::copy(rsMatrix.Span(i), trsMatrix.Span(i).begin());
 			}
 			else
 			{
-				std::memcpy(&trsMatrix.Column(i), &rsMatrix.Column(i), sizeof(T) * Size);
+				std::memcpy(trsMatrix.Span(i).data(), rsMatrix.Span(i).data(), sizeof(Vector<T, Size>));
 			}
 		}
 
@@ -1197,7 +1193,7 @@ namespace PonyEngine::Math
 		}
 		else
 		{
-			std::memcpy(&trsMatrix, &rsMatrix, sizeof(T) * Size * Size);
+			std::memcpy(trsMatrix.Span().data(), rsMatrix.Span().data(), sizeof(Matrix<T, Size, Size>));
 		}
 
 		return trsMatrix;
@@ -1209,11 +1205,11 @@ namespace PonyEngine::Math
 		Matrix<T, Size + 1, Size + 1> trsMatrix = TRSMatrix(rsMatrix);
 		if consteval
 		{
-			std::ranges::copy(translation.Span(), trsMatrix.Column(Size).Span().begin());
+			std::ranges::copy(translation.Span(), trsMatrix.Span(Size).begin());
 		}
 		else
 		{
-			std::memcpy(&trsMatrix.Column(Size), &translation, sizeof(T) * Size);
+			std::memcpy(trsMatrix.Span(Size).data(), translation.Span().data(), sizeof(Vector<T, Size>));
 		}
 
 		return trsMatrix;
@@ -1224,7 +1220,6 @@ namespace PonyEngine::Math
 	{
 		Matrix<T, Size, Size + 1> trsMatrix = TRSMatrixCompact(rsMatrix);
 		trsMatrix.Column(Size, translation);
-
 		return trsMatrix;
 	}
 
@@ -1236,11 +1231,11 @@ namespace PonyEngine::Math
 		{
 			if consteval
 			{
-				std::ranges::copy(trsMatrixCompact.Column(i).Span(), trsMatrix.Column(i).Span().begin());
+				std::ranges::copy(trsMatrixCompact.Span(i), trsMatrix.Span(i).begin());
 			}
 			else
 			{
-				std::memcpy(&trsMatrix.Column(i), &trsMatrixCompact.Column(i), sizeof(T) * Size);
+				std::memcpy(trsMatrix.Span(i).data(), trsMatrixCompact.Span(i).data(), sizeof(Vector<T, Size>));
 			}
 		}
 
@@ -1280,7 +1275,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size>
 	constexpr Vector<T, Size - 1> ExtractTranslationFromTRS(const Matrix<T, Size, Size>& trsMatrix) noexcept requires (Size > 1)
 	{
-		return Vector<T, Size - 1>(trsMatrix.Column(Size - 1).Span().subspan<0, Size - 1>());
+		return Vector<T, Size - 1>(trsMatrix.Span(Size - 1).subspan<0, Size - 1>());
 	}
 
 	template<std::floating_point T, std::size_t Size>
@@ -1292,9 +1287,10 @@ namespace PonyEngine::Math
 	template<std::floating_point T>
 	T ExtractAngleFromRS(const Matrix2x2<T>& rsMatrix) noexcept
 	{
-		return rsMatrix.Column(0).IsAlmostZero()
-			? std::atan2(-rsMatrix[0, 1], rsMatrix[1, 1])
-			: std::atan2(rsMatrix[1, 0], rsMatrix[0, 0]);
+		const auto mainData = rsMatrix.Column(0).IsAlmostZero()
+			? std::pair(-rsMatrix[0, 1], rsMatrix[1, 1])
+			: std::pair(rsMatrix[1, 0], rsMatrix[0, 0]);
+		return std::atan2(mainData.first, mainData.second);
 	}
 
 	template<std::floating_point T>
@@ -1420,7 +1416,7 @@ namespace PonyEngine::Math
 		Matrix<T, Size - 1, Size - 1> rsMatrix;
 		for (std::size_t i = 0uz; i < Size - 1; ++i)
 		{
-			const auto vector = Vector<T, Size - 1>(trsMatrix.Column(i).Span().subspan<0, Size - 1>());
+			const auto vector = Vector<T, Size - 1>(trsMatrix.Span(i).subspan<0, Size - 1>());
 			rsMatrix.Column(i, vector);
 		}
 
@@ -1430,20 +1426,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size>
 	constexpr Matrix<T, Size, Size> ExtractRSMatrixFromTRS(const Matrix<T, Size, Size + 1>& trsMatrix) noexcept
 	{
-		if consteval
-		{
-			Matrix<T, Size, Size> rsMatrix;
-			for (std::size_t i = 0uz; i < Size; ++i)
-			{
-				rsMatrix.Column(i, trsMatrix.Column(i));
-			}
-
-			return rsMatrix;
-		}
-		else
-		{
-			return Matrix<T, Size, Size>(trsMatrix.Span().subspan<0, Size * Size>());
-		}
+		return Matrix<T, Size, Size>(trsMatrix.Span().subspan<0, Size * Size>());
 	}
 
 	template<std::floating_point T, std::size_t Size>
@@ -1452,7 +1435,7 @@ namespace PonyEngine::Math
 		Matrix<T, Size - 1, Size> trsMatrixCompact;
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
-			const auto vector = Vector<T, Size - 1>(trsMatrix.Column(i).Span().subspan<0, Size - 1>());
+			const auto vector = Vector<T, Size - 1>(trsMatrix.Span(i).subspan<0, Size - 1>());
 			trsMatrixCompact.Column(i, vector);
 		}
 
@@ -1463,7 +1446,6 @@ namespace PonyEngine::Math
 	T ExtractFov(const Matrix4x4<T>& perspectiveMatrix) noexcept
 	{
 		const T fovTan = T{1} / perspectiveMatrix[1, 1];
-
 		return std::atan(fovTan) * T{2};
 	}
 
@@ -1568,7 +1550,6 @@ namespace PonyEngine::Math
 	constexpr Vector<T, Size> TransformDirection(const Matrix<T, Size + 1, Size + 1>& transformationMatrix, const Vector<T, Size>& vector) noexcept
 	{
 		const Vector<T, Size + 1> homogeneous = TransformHomogeneous(transformationMatrix, vector, T{0});
-
 		return Vector<T, Size>(homogeneous.Span().subspan<0, Size>());
 	}
 
@@ -1600,7 +1581,7 @@ namespace PonyEngine::Math
 		}
 		else
 		{
-			std::memcpy(&homogeneous, &vector, sizeof(T) * Size);
+			std::memcpy(homogeneous.Span().data(), vector.Span().data(), sizeof(Vector<T, Size>));
 		}
 		homogeneous[Size] = homogeneousComponent;
 
@@ -1624,7 +1605,6 @@ namespace PonyEngine::Math
 	{
 		const Vector3<T> right = Cross(up, forward).Normalized();
 		const Vector3<T> trueUp = Cross(forward, right);
-
 		return Matrix3x3<T>(right, trueUp, forward);
 	}
 }

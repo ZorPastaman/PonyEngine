@@ -726,7 +726,6 @@ namespace PonyEngine::Math
 	{
 		auto vector = Vector();
 		vector[index] = value;
-
 		return vector;
 	}
 
@@ -734,7 +733,6 @@ namespace PonyEngine::Math
 	constexpr const Vector<T, Size>& Vector<T, Size>::Zero() noexcept
 	{
 		static constexpr auto ZeroVector = Vector(T{0});
-
 		return ZeroVector;
 	}
 
@@ -742,7 +740,6 @@ namespace PonyEngine::Math
 	constexpr const Vector<T, Size>& Vector<T, Size>::One() noexcept
 	{
 		static constexpr auto OneVector = Vector(T{1});
-
 		return OneVector;
 	}
 
@@ -750,7 +747,6 @@ namespace PonyEngine::Math
 	constexpr const Vector<T, Size>& Vector<T, Size>::Negative() noexcept requires (std::is_signed_v<T>)
 	{
 		static constexpr auto NegativeVector = Vector(T{-1});
-
 		return NegativeVector;
 	}
 
@@ -758,7 +754,6 @@ namespace PonyEngine::Math
 	constexpr const Vector<T, Size>& Vector<T, Size>::Right() noexcept requires (Size <= 3uz)
 	{
 		static constexpr Vector RightVector = CreateOneValue(T{1}, 0uz);
-
 		return RightVector;
 	}
 
@@ -766,7 +761,6 @@ namespace PonyEngine::Math
 	constexpr const Vector<T, Size>& Vector<T, Size>::Left() noexcept requires (Size <= 3uz && std::is_signed_v<T>)
 	{
 		static constexpr Vector LeftVector = CreateOneValue(T{-1}, 0uz);
-
 		return LeftVector;
 	}
 
@@ -774,7 +768,6 @@ namespace PonyEngine::Math
 	constexpr const Vector<T, Size>& Vector<T, Size>::Up() noexcept requires (Size == 2uz || Size == 3uz)
 	{
 		static constexpr Vector UpVector = CreateOneValue(T{1}, 1uz);
-
 		return UpVector;
 	}
 
@@ -782,7 +775,6 @@ namespace PonyEngine::Math
 	constexpr const Vector<T, Size>& Vector<T, Size>::Down() noexcept requires ((Size == 2uz || Size == 3uz) && std::is_signed_v<T>)
 	{
 		static constexpr Vector DownVector = CreateOneValue(T{-1}, 1uz);
-
 		return DownVector;
 	}
 
@@ -790,7 +782,6 @@ namespace PonyEngine::Math
 	constexpr const Vector<T, Size>& Vector<T, Size>::Forward() noexcept requires (Size == 3uz)
 	{
 		static constexpr Vector ForwardVector = CreateOneValue(T{1}, 2uz);
-
 		return ForwardVector;
 	}
 
@@ -798,7 +789,6 @@ namespace PonyEngine::Math
 	constexpr const Vector<T, Size>& Vector<T, Size>::Back() noexcept requires (Size == 3uz && std::is_signed_v<T>)
 	{
 		static constexpr Vector BackVector = CreateOneValue(T{-1}, 2uz);
-
 		return BackVector;
 	}
 
@@ -909,8 +899,8 @@ namespace PonyEngine::Math
 	Vector<T, Size> Vector<T, Size>::Normalized(const T minMagnitude, const T maxMagnitude) const noexcept requires (std::is_floating_point_v<T>)
 	{
 		const T magnitude = Magnitude();
-		const T normalizedMagnitude = (magnitude - minMagnitude) / (maxMagnitude - minMagnitude);
-		return std::clamp(normalizedMagnitude, 0.f, 1.f) / magnitude * *this;
+		const T normalizedMagnitude = NormalizeClamped<T>(magnitude, minMagnitude, maxMagnitude);
+		return normalizedMagnitude / magnitude * *this;
 	}
 
 	template<Utility::Arithmetic T, std::size_t Size> requires (Size >= 1uz)
@@ -980,8 +970,8 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t Size> requires (Size >= 1uz)
 	constexpr T Vector<T, Size>::Sum() const noexcept
 	{
-		T answer = T{0};
-		for (std::size_t i = 0uz; i < Size; ++i)
+		T answer = (*this)[0];
+		for (std::size_t i = 1uz; i < Size; ++i)
 		{
 			answer += (*this)[i];
 		}
@@ -992,8 +982,8 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t Size> requires (Size >= 1uz)
 	constexpr T Vector<T, Size>::Product() const noexcept
 	{
-		T answer = T{1};
-		for (std::size_t i = 0uz; i < Size; ++i)
+		T answer = (*this)[0];
+		for (std::size_t i = 1uz; i < Size; ++i)
 		{
 			answer *= (*this)[i];
 		}
@@ -1046,7 +1036,6 @@ namespace PonyEngine::Math
 	constexpr bool Vector<T, Size>::IsAlmostUniform(const Tolerance<U>& tolerance) const noexcept requires (std::is_floating_point_v<T>)
 	{
 		const auto [min, max] = MinMax();
-
 		return AreAlmostEqual(min, max, tolerance);
 	}
 
@@ -1055,7 +1044,7 @@ namespace PonyEngine::Math
 	{
 		for (const T component : components)
 		{
-			if (!Math::IsFinite(component))
+			if (!std::isfinite(component))
 			{
 				return false;
 			}
@@ -1111,12 +1100,6 @@ namespace PonyEngine::Math
 		return cross;
 	}
 
-	template<Utility::Arithmetic T, std::size_t Size>
-	typename Vector<T, Size>::ComputationalType Distance(const Vector<T, Size>& lhs, const Vector<T, Size>& rhs) noexcept requires (Size >= 1uz)
-	{
-		return std::sqrt(static_cast<typename Vector<T, Size>::ComputationalType>(DistanceSquared(lhs, rhs)));
-	}
-
 	template<std::floating_point T, std::size_t Size>
 	T Distance(const Vector<T, Size>& lhs, const Vector<T, Size>& rhs) noexcept requires (Size >= 1uz)
 	{
@@ -1132,7 +1115,7 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t Size>
 	constexpr T DistanceSquared(const Vector<T, Size>& lhs, const Vector<T, Size>& rhs) noexcept requires (Size >= 1uz)
 	{
-		if constexpr (std::is_floating_point_v<T>)
+		if constexpr (std::is_signed_v<T>)
 		{
 			return (lhs - rhs).MagnitudeSquared();
 		}
@@ -1152,7 +1135,6 @@ namespace PonyEngine::Math
 	T Angle(const Vector<T, Size>& lhs, const Vector<T, Size>& rhs) noexcept requires (Size >= 1uz)
 	{
 		const T dot = std::clamp(Dot(lhs, rhs), T{-1}, T{1});
-
 		return std::acos(dot);
 	}
 
@@ -1161,7 +1143,6 @@ namespace PonyEngine::Math
 	{
 		const T angle = Angle(lhs, rhs);
 		const T zCross = CrossZ(lhs, rhs);
-
 		return std::copysign(angle, zCross);
 	}
 
@@ -1171,7 +1152,6 @@ namespace PonyEngine::Math
 		const Vector3<T> cross = Cross(lhs, rhs);
 		const T dot = Dot(cross, axis);
 		const T angle = Angle(lhs, rhs);
-
 		return std::copysign(angle, dot);
 	}
 
@@ -1235,7 +1215,7 @@ namespace PonyEngine::Math
 		Vector<T, Size> answer;
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
-			answer[i] = Abs(vector[i]);
+			answer[i] = std::abs(vector[i]);
 		}
 
 		return answer;
@@ -1281,7 +1261,6 @@ namespace PonyEngine::Math
 	Vector<T, Size> ClampMagnitude(const Vector<T, Size>& vector, const T magnitude) noexcept requires (Size >= 1uz)
 	{
 		const T vectorMagnitudeSqr = vector.MagnitudeSquared();
-
 		return vectorMagnitudeSqr > magnitude * magnitude
 			? vector * (magnitude / std::sqrt(vectorMagnitudeSqr))
 			: vector;
@@ -1299,7 +1278,14 @@ namespace PonyEngine::Math
 		Vector<T, Size> answer;
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
-			answer[i] = static_cast<T>(from[i] + (to[i] >= from[i] ? (to[i] - from[i]) * time : (from[i] - to[i]) * -time));
+			if constexpr (std::is_signed_v<T>)
+			{
+				answer[i] = static_cast<T>(from[i] + (to[i] - from[i]) * time);
+			}
+			else
+			{
+				answer[i] = static_cast<T>(from[i] + (to[i] >= from[i] ? (to[i] - from[i]) * time : (from[i] - to[i]) * -time));
+			}
 		}
 
 		return answer;

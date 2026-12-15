@@ -187,7 +187,7 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t Dim> requires (Dim >= 1)
 	constexpr CornerBox<T, Dim>::CornerBox(const Box<T, Dim>& box) noexcept :
 		position(box.Min()),
-		size(box.HalfExtents())
+		size(box.HalfExtents() * T{2})
 	{
 	}
 
@@ -218,13 +218,34 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t Dim> requires (Dim >= 1)
 	constexpr T CornerBox<T, Dim>::Surface() const noexcept
 	{
-		return Box<T, Dim>(Abs(size / T{2})).Surface();
+		T answer = T{0};
+		for (std::size_t i = 0uz; i < Dim; ++i)
+		{
+			T product = T{1};
+			for (std::size_t j = 0uz; j < i; ++j)
+			{
+				product *= size[j];
+			}
+			for (std::size_t j = i + 1uz; j < Dim; ++j)
+			{
+				product *= size[j];
+			}
+			answer += product;
+		}
+
+		return answer * T{2};
 	}
 
 	template<Utility::Arithmetic T, std::size_t Dim> requires (Dim >= 1)
 	constexpr T CornerBox<T, Dim>::Volume() const noexcept
 	{
-		return Box<T, Dim>(Abs(size / T{2})).Volume();
+		T answer = T{1};
+		for (std::size_t i = 0uz; i < Dim; ++i)
+		{
+			answer *= size[i];
+		}
+
+		return answer;
 	}
 
 	template<Utility::Arithmetic T, std::size_t Dim> requires (Dim >= 1)
@@ -257,7 +278,7 @@ namespace PonyEngine::Math
 		Vector<T, Dim> corner;
 		for (std::size_t i = 0uz; i < Dim; ++i, index >>= 1uz)
 		{
-			corner[i] = index & 1uz ? Max(i) : Min(i);
+			corner[i] = IsOdd(index) ? Max(i) : Min(i);
 		}
 
 		return corner;
@@ -275,7 +296,7 @@ namespace PonyEngine::Math
 			Vector<T, Dim>& corner = corners[i];
 			for (std::size_t j = 0uz, index = i; j < Dim; ++j, index >>= 1uz)
 			{
-				corner[j] = index & 1uz ? max[j] : min[j];
+				corner[j] = IsOdd(index) ? max[j] : min[j];
 			}
 		}
 
@@ -288,7 +309,7 @@ namespace PonyEngine::Math
 		for (std::size_t i = 0; i < Dim; ++i)
 		{
 			position[i] = std::min(position[i], position[i] + size[i]);
-			size[i] = Abs(size[i]);
+			size[i] = std::abs(size[i]);
 		}
 	}
 
@@ -317,7 +338,6 @@ namespace PonyEngine::Math
 	{
 		const Vector<T, Dim> min = Min();
 		const Vector<T, Dim> max = Max();
-
 		return Clamp(point, Math::Min(min, max), Math::Max(min, max));
 	}
 

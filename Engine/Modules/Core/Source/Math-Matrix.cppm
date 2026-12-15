@@ -48,6 +48,10 @@ export namespace PonyEngine::Math
 		/// @param components Matrix components
 		template<Utility::Arithmetic... Ts> [[nodiscard("Pure constructor")]]
 		explicit constexpr Matrix(Ts... components) noexcept requires (sizeof...(Ts) == RowSize * ColumnSize);
+		/// @brief Creates a matrix and assigns its columns from the argument.
+		/// @param column Column.
+		[[nodiscard("Pure constructor")]]
+		explicit constexpr Matrix(const Vector<T, RowSize>& column) noexcept;
 		/// @brief Creates a matrix and assigns its columns from the arguments.
 		/// @tparam Ts Column types.
 		/// @param columns Matrix columns.
@@ -94,21 +98,21 @@ export namespace PonyEngine::Math
 		/// @brief Gets the matrix span.
 		/// @return Span.
 		[[nodiscard("Pure function")]]
-		std::span<T, RowSize * ColumnSize> Span() noexcept;
+		constexpr std::span<T, RowSize * ColumnSize> Span() noexcept;
 		/// @brief Gets the matrix span.
 		/// @return Span.
 		[[nodiscard("Pure function")]]
-		std::span<const T, RowSize * ColumnSize> Span() const noexcept;
-		/// @brief Gets the matrix span.
-		/// @remark The indexing of this span is [ColumnIndex, RowIndex].
-		/// @return Span.
-		[[nodiscard("Pure function")]]
-		std::mdspan<T, std::extents<std::size_t, ColumnSize, RowSize>> SpanMD() noexcept;
+		constexpr std::span<const T, RowSize * ColumnSize> Span() const noexcept;
 		/// @brief Gets the matrix span.
 		/// @remark The indexing of this span is [ColumnIndex, RowIndex].
 		/// @return Span.
 		[[nodiscard("Pure function")]]
-		std::mdspan<const T, std::extents<std::size_t, ColumnSize, RowSize>> SpanMD() const noexcept;
+		constexpr std::mdspan<T, std::extents<std::size_t, ColumnSize, RowSize>> SpanMD() noexcept;
+		/// @brief Gets the matrix span.
+		/// @remark The indexing of this span is [ColumnIndex, RowIndex].
+		/// @return Span.
+		[[nodiscard("Pure function")]]
+		constexpr std::mdspan<const T, std::extents<std::size_t, ColumnSize, RowSize>> SpanMD() const noexcept;
 		/// @brief Gets a column span.
 		/// @param columnIndex Column index.
 		/// @return Span.
@@ -133,24 +137,11 @@ export namespace PonyEngine::Math
 		/// @param columnIndex Column index.
 		/// @return Column.
 		[[nodiscard("Pure function")]]
-		constexpr Vector<T, RowSize>& Column(std::size_t columnIndex) noexcept;
-		/// @brief Gets a column by the @p columnIndex.
-		/// @param columnIndex Column index.
-		/// @return Column.
-		[[nodiscard("Pure function")]]
-		constexpr const Vector<T, RowSize>& Column(std::size_t columnIndex) const noexcept;
+		constexpr Vector<T, RowSize> Column(std::size_t columnIndex) const noexcept;
 		/// @brief Sets a column by the @p columnIndex.
 		/// @param columnIndex Column index.
 		/// @param value Column components.
 		constexpr void Column(std::size_t columnIndex, const Vector<T, RowSize>& value) noexcept;
-		/// @brief Gets the columns.
-		/// @return Columns.
-		[[nodiscard("Pure function")]]
-		constexpr std::span<Vector<T, RowSize>, ColumnSize> Columns() noexcept;
-		/// @brief Gets the columns.
-		/// @return Columns.
-		[[nodiscard("Pure function")]]
-		constexpr std::span<const Vector<T, RowSize>, ColumnSize> Columns() const noexcept;
 
 		/// @brief Gets the diagonal.
 		/// @return Diagonal.
@@ -174,7 +165,7 @@ export namespace PonyEngine::Math
 		/// @brief Computes a determinant of the matrix.
 		/// @return Determinant.
 		[[nodiscard("Pure function")]]
-		constexpr T Determinant() const noexcept requires (RowSize == ColumnSize);
+		constexpr T Determinant() const noexcept requires (RowSize == ColumnSize && std::is_signed_v<T>);
 
 		/// @brief Computes a transpose of the matrix.
 		/// @return Transpose.
@@ -202,65 +193,65 @@ export namespace PonyEngine::Math
 		/// @param columnIndex Minor column index
 		/// @return Minor.
 		[[nodiscard("Pure function")]]
-		constexpr T Minor(std::size_t rowIndex, std::size_t columnIndex) const noexcept requires (RowSize == ColumnSize && RowSize > 1uz);
+		constexpr T Minor(std::size_t rowIndex, std::size_t columnIndex) const noexcept requires (RowSize == ColumnSize && RowSize > 1uz && std::is_signed_v<T>);
 		/// @brief Computes a minor.
 		/// @param rowIndex Minor row index.
 		/// @return Minor.
 		[[nodiscard("Pure function")]]
-		constexpr T Minor(std::size_t rowIndex) const noexcept requires (RowSize == ColumnSize + 1uz);
+		constexpr T Minor(std::size_t rowIndex) const noexcept requires (RowSize == ColumnSize + 1uz && std::is_signed_v<T>);
 		/// @brief Computes a minor.
 		/// @param columnIndex Minor column index
 		/// @return Minor.
 		[[nodiscard("Pure function")]]
-		constexpr T Minor(std::size_t columnIndex) const noexcept requires (ColumnSize == RowSize + 1uz);
+		constexpr T Minor(std::size_t columnIndex) const noexcept requires (ColumnSize == RowSize + 1uz && std::is_signed_v<T>);
 		/// @brief Computes a minor matrix.
 		/// @return Minor matrix.
 		[[nodiscard("Pure function")]]
-		constexpr Matrix MinorMatrix() const noexcept requires (RowSize == ColumnSize && RowSize > 1uz);
+		constexpr Matrix MinorMatrix() const noexcept requires (RowSize == ColumnSize && RowSize > 1uz && std::is_signed_v<T>);
 		/// @brief Computes a minor vector.
 		/// @return Minor vector.
 		[[nodiscard("Pure function")]]
-		constexpr Vector<T, RowSize> MinorVector() const noexcept requires (RowSize == ColumnSize + 1uz);
+		constexpr Vector<T, RowSize> MinorVector() const noexcept requires (RowSize == ColumnSize + 1uz && std::is_signed_v<T>);
 		/// @brief Computes a minor vector.
 		/// @return Minor vector.
 		[[nodiscard("Pure function")]]
-		constexpr Vector<T, ColumnSize> MinorVector() const noexcept requires (ColumnSize == RowSize + 1uz);
+		constexpr Vector<T, ColumnSize> MinorVector() const noexcept requires (ColumnSize == RowSize + 1uz && std::is_signed_v<T>);
 		/// @brief Computes a cofactor.
 		/// @param rowIndex Cofactor row index.
 		/// @param columnIndex Cofactor column index
 		/// @return Cofactor.
 		[[nodiscard("Pure function")]]
-		constexpr T Cofactor(std::size_t rowIndex, std::size_t columnIndex) const noexcept requires (RowSize == ColumnSize && RowSize > 1uz);
+		constexpr T Cofactor(std::size_t rowIndex, std::size_t columnIndex) const noexcept requires (RowSize == ColumnSize && RowSize > 1uz && std::is_signed_v<T>);
 		/// @brief Computes a cofactor.
 		/// @param rowIndex Cofactor row index.
 		/// @return Cofactor.
 		[[nodiscard("Pure function")]]
-		constexpr T Cofactor(std::size_t rowIndex) const noexcept requires (RowSize == ColumnSize + 1uz);
+		constexpr T Cofactor(std::size_t rowIndex) const noexcept requires (RowSize == ColumnSize + 1uz && std::is_signed_v<T>);
 		/// @brief Computes a cofactor.
 		/// @param columnIndex Cofactor column index
 		/// @return Cofactor.
 		[[nodiscard("Pure function")]]
-		constexpr T Cofactor(std::size_t columnIndex) const noexcept requires (ColumnSize == RowSize + 1uz);
+		constexpr T Cofactor(std::size_t columnIndex) const noexcept requires (ColumnSize == RowSize + 1uz && std::is_signed_v<T>);
 		/// @brief Computes a cofactor matrix.
 		/// @return Cofactor matrix.
 		[[nodiscard("Pure function")]]
-		constexpr Matrix CofactorMatrix() const noexcept requires (RowSize == ColumnSize && RowSize > 1uz);
+		constexpr Matrix CofactorMatrix() const noexcept requires (RowSize == ColumnSize && RowSize > 1uz && std::is_signed_v<T>);
 		/// @brief Computes a cofactor vector.
 		/// @return Cofactor vector.
 		[[nodiscard("Pure function")]]
-		constexpr Vector<T, RowSize> CofactorVector() const noexcept requires (RowSize == ColumnSize + 1uz);
+		constexpr Vector<T, RowSize> CofactorVector() const noexcept requires (RowSize == ColumnSize + 1uz && std::is_signed_v<T>);
 		/// @brief Computes a cofactor vector.
 		/// @return Cofactor vector.
 		[[nodiscard("Pure function")]]
-		constexpr Vector<T, ColumnSize> CofactorVector() const noexcept requires (ColumnSize == RowSize + 1uz);
+		constexpr Vector<T, ColumnSize> CofactorVector() const noexcept requires (ColumnSize == RowSize + 1uz && std::is_signed_v<T>);
 		/// @brief Computes an adjugate of the matrix.
 		/// @return Adjugate.
 		[[nodiscard("Pure function")]]
-		constexpr Matrix Adjugate() const noexcept requires (RowSize == ColumnSize && RowSize > 1uz);
+		constexpr Matrix Adjugate() const noexcept requires (RowSize == ColumnSize && RowSize > 1uz && std::is_signed_v<T>);
 		/// @brief Computes an inverse of the matrix.
 		/// @return Inverse.
 		[[nodiscard("Pure function")]]
-		constexpr Matrix Inverse() const noexcept requires (std::is_floating_point_v<T> && RowSize == ColumnSize && RowSize > 1uz);
+		constexpr Matrix Inverse() const noexcept requires (std::is_floating_point_v<T> && RowSize == ColumnSize && RowSize > 1uz && std::is_floating_point_v<T>);
 
 		/// @brief Checks if this matrix is equal to the zero matrix.
 		/// @return @a True if this matrix is equal to the zero matrix; @a false otherwise.
@@ -350,7 +341,7 @@ export namespace PonyEngine::Math
 		constexpr bool operator ==(const Matrix& other) const noexcept = default;
 
 	private:
-		std::array<Vector<T, RowSize>, ColumnSize> columns; ///< Matrix columns.
+		std::array<T, RowSize * ColumnSize> components; ///< Matrix components.
 	};
 
 	/// @brief Matrix 1x1.
@@ -438,6 +429,26 @@ export namespace PonyEngine::Math
 	/// @return Normalized matrix.
 	template<std::floating_point T, std::size_t RowSize, std::size_t ColumnSize> [[nodiscard("Pure function")]]
 	Matrix<T, RowSize, ColumnSize> NormalizeColumns(const Matrix<T, RowSize, ColumnSize>& matrix) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz);
+	/// @brief Normalizes the columns of the @p matrix.
+	/// @tparam T Component type.
+	/// @tparam RowSize Row count.
+	/// @tparam ColumnSize Column count.
+	/// @param matrix Matrix to normalize.
+	/// @param fallback Fallback vector. This vector is returned if the magnitude of a column is 0.
+	/// @return Normalized matrix.
+	template<std::floating_point T, std::size_t RowSize, std::size_t ColumnSize> [[nodiscard("Pure function")]]
+	Matrix<T, RowSize, ColumnSize> NormalizeColumns(const Matrix<T, RowSize, ColumnSize>& matrix, const Vector<T, RowSize>& fallback) noexcept 
+		requires (RowSize >= 1uz && ColumnSize >= 1uz);
+	/// @brief Normalizes the columns of the @p matrix.
+	/// @tparam T Component type.
+	/// @tparam RowSize Row count.
+	/// @tparam ColumnSize Column count.
+	/// @param matrix Matrix to normalize.
+	/// @param fallbacks Fallback vectors. This vector is returned if the magnitude of a column is 0.
+	/// @return Normalized matrix.
+	template<std::floating_point T, std::size_t RowSize, std::size_t ColumnSize> [[nodiscard("Pure function")]]
+	Matrix<T, RowSize, ColumnSize> NormalizeColumns(const Matrix<T, RowSize, ColumnSize>& matrix, std::span<const Vector<T, RowSize>, ColumnSize> fallbacks) noexcept
+		requires (RowSize >= 1uz && ColumnSize >= 1uz);
 	/// @brief Rounds the floating point matrix to an integral matrix component-wise and returns it as an integral value.
 	/// @tparam From Input type.
 	/// @tparam To Output type.
@@ -673,15 +684,25 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	template<Utility::Arithmetic... Ts>
 	constexpr Matrix<T, RowSize, ColumnSize>::Matrix(Ts... components) noexcept requires (sizeof...(Ts) == RowSize * ColumnSize) :
-		Matrix(std::array<T, RowSize * ColumnSize>{ConvertTo<T>(components)...})
+		components{ConvertTo<T>(components)...}
 	{
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	template<typename... Ts>
-	constexpr Matrix<T, RowSize, ColumnSize>::Matrix(Ts&&... columns) noexcept requires (sizeof...(Ts) == ColumnSize && (std::is_convertible_v<Ts, Vector<T, RowSize>> && ...)) :
-		columns{{static_cast<Vector<T, RowSize>>(std::forward<Ts>(columns))...}}
+	constexpr Matrix<T, RowSize, ColumnSize>::Matrix(const Vector<T, RowSize>& column) noexcept
 	{
+		for (std::size_t i = 0uz; i < ColumnSize; ++i)
+		{
+			Column(i, column);
+		}
+	}
+
+	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
+	template<typename... Ts>
+	constexpr Matrix<T, RowSize, ColumnSize>::Matrix(Ts&&... columns) noexcept requires (sizeof...(Ts) == ColumnSize && (std::is_convertible_v<Ts, Vector<T, RowSize>> && ...))
+	{
+		std::size_t i = 0uz;
+		((Column(i++, std::forward<Ts>(columns))), ...);
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
@@ -689,14 +710,11 @@ namespace PonyEngine::Math
 	{
 		if consteval
 		{
-			for (std::size_t i = 0uz; i < ColumnSize; ++i)
-			{
-				columns[i] = Vector<T, RowSize>(std::span<const T, RowSize>(span.data() + i * RowSize, RowSize));
-			}
+			std::ranges::copy(span, components.data());
 		}
 		else
 		{
-			std::memcpy(columns.data(), span.data(), sizeof(columns));
+			std::memcpy(components.data(), span.data(), sizeof(components));
 		}
 	}
 
@@ -709,13 +727,13 @@ namespace PonyEngine::Math
 			{
 				for (std::size_t j = 0uz; j < RowSize; ++j)
 				{
-					columns[i][j] = span[i, j];
+					components[i * RowSize + j] = span[i, j];
 				}
 			}
 		}
 		else
 		{
-			std::memcpy(columns.data(), span.data_handle(), sizeof(columns));
+			std::memcpy(components.data(), span.data_handle(), sizeof(components));
 		}
 	}
 
@@ -726,12 +744,12 @@ namespace PonyEngine::Math
 		{
 			for (std::size_t i = 0uz; i < ColumnSize; ++i)
 			{
-				columns[i] = span[i];
+				Column(i, span[i]);
 			}
 		}
 		else 
 		{
-			std::memcpy(columns.data(), span.data(), sizeof(columns));
+			std::memcpy(components.data(), span.data(), sizeof(components));
 		}
 	}
 
@@ -739,7 +757,6 @@ namespace PonyEngine::Math
 	constexpr const Matrix<T, RowSize, ColumnSize>& Matrix<T, RowSize, ColumnSize>::Zero() noexcept
 	{
 		static constexpr auto ZeroMatrix = Matrix();
-
 		return ZeroMatrix;
 	}
 
@@ -747,56 +764,55 @@ namespace PonyEngine::Math
 	constexpr const Matrix<T, RowSize, ColumnSize>& Matrix<T, RowSize, ColumnSize>::Identity() noexcept requires (RowSize == ColumnSize)
 	{
 		static constexpr auto IdentityMatrix = Matrix(T{1});
-
 		return IdentityMatrix;
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr T& Matrix<T, RowSize, ColumnSize>::Component(const std::size_t index) noexcept
 	{
-		return (*this)[index % RowSize, index / RowSize];
+		return components[index];
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr const T& Matrix<T, RowSize, ColumnSize>::Component(const std::size_t index) const noexcept
 	{
-		return (*this)[index % RowSize, index / RowSize];
+		return components[index];
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	std::span<T, RowSize * ColumnSize> Matrix<T, RowSize, ColumnSize>::Span() noexcept
+	constexpr std::span<T, RowSize * ColumnSize> Matrix<T, RowSize, ColumnSize>::Span() noexcept
 	{
-		return std::span<T, RowSize * ColumnSize>(reinterpret_cast<T*>(this), RowSize * ColumnSize);
+		return components;
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	std::span<const T, RowSize * ColumnSize> Matrix<T, RowSize, ColumnSize>::Span() const noexcept
+	constexpr std::span<const T, RowSize * ColumnSize> Matrix<T, RowSize, ColumnSize>::Span() const noexcept
 	{
-		return std::span<const T, RowSize * ColumnSize>(reinterpret_cast<const T*>(this), RowSize * ColumnSize);
+		return components;
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	std::mdspan<T, std::extents<std::size_t, ColumnSize, RowSize>> Matrix<T, RowSize, ColumnSize>::SpanMD() noexcept
+	constexpr std::mdspan<T, std::extents<std::size_t, ColumnSize, RowSize>> Matrix<T, RowSize, ColumnSize>::SpanMD() noexcept
 	{
-		return std::mdspan<T, std::extents<std::size_t, ColumnSize, RowSize>>(&columns[0][0], ColumnSize, RowSize);
+		return std::mdspan<T, std::extents<std::size_t, ColumnSize, RowSize>>(components.data(), ColumnSize, RowSize);
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	std::mdspan<const T, std::extents<std::size_t, ColumnSize, RowSize>> Matrix<T, RowSize, ColumnSize>::SpanMD() const noexcept
+	constexpr std::mdspan<const T, std::extents<std::size_t, ColumnSize, RowSize>> Matrix<T, RowSize, ColumnSize>::SpanMD() const noexcept
 	{
-		return std::mdspan<const T, std::extents<std::size_t, ColumnSize, RowSize>>(&columns[0][0], ColumnSize, RowSize);
+		return std::mdspan<const T, std::extents<std::size_t, ColumnSize, RowSize>>(components.data(), ColumnSize, RowSize);
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr std::span<T, RowSize> Matrix<T, RowSize, ColumnSize>::Span(const std::size_t columnIndex) noexcept
 	{
-		return columns[columnIndex].Span();
+		return std::span<T, RowSize>(components.data() + columnIndex * RowSize, RowSize);
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr std::span<const T, RowSize> Matrix<T, RowSize, ColumnSize>::Span(const std::size_t columnIndex) const noexcept
 	{
-		return columns[columnIndex].Span();
+		return std::span<const T, RowSize>(components.data() + columnIndex * RowSize, RowSize);
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
@@ -821,33 +837,23 @@ namespace PonyEngine::Math
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr Vector<T, RowSize>& Matrix<T, RowSize, ColumnSize>::Column(const std::size_t columnIndex) noexcept
+	constexpr Vector<T, RowSize> Matrix<T, RowSize, ColumnSize>::Column(const std::size_t columnIndex) const noexcept
 	{
-		return columns[columnIndex];
-	}
-
-	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr const Vector<T, RowSize>& Matrix<T, RowSize, ColumnSize>::Column(const std::size_t columnIndex) const noexcept
-	{
-		return columns[columnIndex];
+		return Vector<T, RowSize>(Span(columnIndex));
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr void Matrix<T, RowSize, ColumnSize>::Column(const std::size_t columnIndex, const Vector<T, RowSize>& value) noexcept
 	{
-		columns[columnIndex] = value;
-	}
-
-	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr std::span<Vector<T, RowSize>, ColumnSize> Matrix<T, RowSize, ColumnSize>::Columns() noexcept
-	{
-		return columns;
-	}
-
-	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr std::span<const Vector<T, RowSize>, ColumnSize> Matrix<T, RowSize, ColumnSize>::Columns() const noexcept
-	{
-		return columns;
+		const std::span<T, RowSize> columnSpan = Span(columnIndex);
+		if consteval
+		{
+			std::ranges::copy(value.Span(), columnSpan.begin());
+		}
+		else
+		{
+			std::memcpy(columnSpan.data(), value.Span().data(), columnSpan.size_bytes());
+		}
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
@@ -899,7 +905,7 @@ namespace PonyEngine::Math
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr T Matrix<T, RowSize, ColumnSize>::Determinant() const noexcept requires (RowSize == ColumnSize)
+	constexpr T Matrix<T, RowSize, ColumnSize>::Determinant() const noexcept requires (RowSize == ColumnSize && std::is_signed_v<T>)
 	{
 		if constexpr (RowSize == 1uz)
 		{
@@ -961,7 +967,8 @@ namespace PonyEngine::Math
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr Matrix<T, std::max(RowSize - 1uz, 1uz), std::max(ColumnSize - 1uz, 1uz)> Matrix<T, RowSize, ColumnSize>::Submatrix(const std::size_t rowIndex, const std::size_t columnIndex) const noexcept requires (RowSize > 1uz && ColumnSize > 1uz)
+	constexpr Matrix<T, std::max(RowSize - 1uz, 1uz), std::max(ColumnSize - 1uz, 1uz)> Matrix<T, RowSize, ColumnSize>::Submatrix(
+		const std::size_t rowIndex, const std::size_t columnIndex) const noexcept requires (RowSize > 1uz && ColumnSize > 1uz)
 	{
 		Matrix<T, RowSize - 1uz, ColumnSize - 1uz> answer;
 		if consteval
@@ -979,8 +986,8 @@ namespace PonyEngine::Math
 		}
 		else
 		{
-			const T* source = reinterpret_cast<const T*>(this);
-			T* destination = reinterpret_cast<T*>(&answer);
+			const T* source = Span().data();
+			T* destination = answer.Span().data();
 			for (std::size_t i = 0uz; i < columnIndex; ++i, source += RowSize, destination += RowSize - 1uz)
 			{
 				std::memcpy(destination, source, rowIndex * sizeof(T));
@@ -1011,8 +1018,8 @@ namespace PonyEngine::Math
 		}
 		else
 		{
-			const T* source = reinterpret_cast<const T*>(this);
-			T* destination = reinterpret_cast<T*>(&answer);
+			const T* source = Span().data();
+			T* destination = answer.Span().data();
 			for (std::size_t i = 0uz; i < ColumnSize; ++i, source += RowSize, destination += RowSize - 1uz)
 			{
 				std::memcpy(destination, source, rowIndex * sizeof(T));
@@ -1024,7 +1031,8 @@ namespace PonyEngine::Math
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr Matrix<T, RowSize, std::max(ColumnSize - 1uz, 1uz)> Matrix<T, RowSize, ColumnSize>::SubmatrixColumn(const std::size_t columnIndex) const noexcept requires (ColumnSize > 1uz)
+	constexpr Matrix<T, RowSize, std::max(ColumnSize - 1uz, 1uz)> Matrix<T, RowSize, ColumnSize>::SubmatrixColumn(const std::size_t columnIndex) const noexcept 
+		requires (ColumnSize > 1uz)
 	{
 		Matrix<T, RowSize, ColumnSize - 1uz> answer;
 		if consteval
@@ -1040,35 +1048,38 @@ namespace PonyEngine::Math
 		}
 		else
 		{
-			const Vector<T, RowSize>* const source = reinterpret_cast<const Vector<T, RowSize>*>(this);
-			Vector<T, RowSize>* const destination = reinterpret_cast<Vector<T, RowSize>*>(&answer);
-			std::memcpy(destination, source, columnIndex * sizeof(Vector<T, RowSize>));
-			std::memcpy(destination + columnIndex, source + columnIndex + 1uz, (ColumnSize - 1uz - columnIndex) * sizeof(Vector<T, RowSize>));
+			const T* const source = Span().data();
+			T* const destination = answer.Span().data();
+			const std::size_t columnOffset = columnIndex * RowSize;
+			const std::size_t nextColumnOffset = columnOffset + RowSize;
+			std::memcpy(destination, source, columnOffset * sizeof(T));
+			std::memcpy(destination + columnOffset, source + nextColumnOffset, (ColumnSize - 1uz - columnIndex) * sizeof(Vector<T, RowSize>));
 		}
 
 		return answer;
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr T Matrix<T, RowSize, ColumnSize>::Minor(const std::size_t rowIndex, const std::size_t columnIndex) const noexcept requires (RowSize == ColumnSize && RowSize > 1uz)
+	constexpr T Matrix<T, RowSize, ColumnSize>::Minor(const std::size_t rowIndex, const std::size_t columnIndex) const noexcept 
+		requires (RowSize == ColumnSize && RowSize > 1uz && std::is_signed_v<T>)
 	{
 		return Submatrix(rowIndex, columnIndex).Determinant();
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr T Matrix<T, RowSize, ColumnSize>::Minor(const std::size_t rowIndex) const noexcept requires (RowSize == ColumnSize + 1uz)
+	constexpr T Matrix<T, RowSize, ColumnSize>::Minor(const std::size_t rowIndex) const noexcept requires (RowSize == ColumnSize + 1uz && std::is_signed_v<T>)
 	{
 		return SubmatrixRow(rowIndex).Determinant();
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr T Matrix<T, RowSize, ColumnSize>::Minor(const std::size_t columnIndex) const noexcept requires (ColumnSize == RowSize + 1uz)
+	constexpr T Matrix<T, RowSize, ColumnSize>::Minor(const std::size_t columnIndex) const noexcept requires (ColumnSize == RowSize + 1uz && std::is_signed_v<T>)
 	{
 		return SubmatrixColumn(columnIndex).Determinant();
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr Matrix<T, RowSize, ColumnSize> Matrix<T, RowSize, ColumnSize>::MinorMatrix() const noexcept requires (RowSize == ColumnSize && RowSize > 1uz)
+	constexpr Matrix<T, RowSize, ColumnSize> Matrix<T, RowSize, ColumnSize>::MinorMatrix() const noexcept requires (RowSize == ColumnSize && RowSize > 1uz && std::is_signed_v<T>)
 	{
 		Matrix answer;
 		for (std::size_t j = 0uz; j < ColumnSize; ++j)
@@ -1083,7 +1094,7 @@ namespace PonyEngine::Math
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr Vector<T, RowSize> Matrix<T, RowSize, ColumnSize>::MinorVector() const noexcept requires (RowSize == ColumnSize + 1uz)
+	constexpr Vector<T, RowSize> Matrix<T, RowSize, ColumnSize>::MinorVector() const noexcept requires (RowSize == ColumnSize + 1uz && std::is_signed_v<T>)
 	{
 		Vector<T, RowSize> answer;
 		for (std::size_t i = 0uz; i < RowSize; ++i)
@@ -1095,7 +1106,7 @@ namespace PonyEngine::Math
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr Vector<T, ColumnSize> Matrix<T, RowSize, ColumnSize>::MinorVector() const noexcept requires (ColumnSize == RowSize + 1uz)
+	constexpr Vector<T, ColumnSize> Matrix<T, RowSize, ColumnSize>::MinorVector() const noexcept requires (ColumnSize == RowSize + 1uz && std::is_signed_v<T>)
 	{
 		Vector<T, ColumnSize> answer;
 		for (std::size_t i = 0uz; i < ColumnSize; ++i)
@@ -1107,31 +1118,30 @@ namespace PonyEngine::Math
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr T Matrix<T, RowSize, ColumnSize>::Cofactor(const std::size_t rowIndex, const std::size_t columnIndex) const noexcept requires (RowSize == ColumnSize && RowSize > 1uz)
+	constexpr T Matrix<T, RowSize, ColumnSize>::Cofactor(const std::size_t rowIndex, const std::size_t columnIndex) const noexcept 
+		requires (RowSize == ColumnSize && RowSize > 1uz && std::is_signed_v<T>)
 	{
 		const T minor = Minor(rowIndex, columnIndex);
-
 		return IsOdd(rowIndex + columnIndex) ? -minor : minor;
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr T Matrix<T, RowSize, ColumnSize>::Cofactor(const std::size_t rowIndex) const noexcept requires (RowSize == ColumnSize + 1uz)
+	constexpr T Matrix<T, RowSize, ColumnSize>::Cofactor(const std::size_t rowIndex) const noexcept requires (RowSize == ColumnSize + 1uz && std::is_signed_v<T>)
 	{
 		const T minor = Minor(rowIndex);
-
 		return IsOdd(rowIndex) ? -minor : minor;
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr T Matrix<T, RowSize, ColumnSize>::Cofactor(const std::size_t columnIndex) const noexcept requires (ColumnSize == RowSize + 1uz)
+	constexpr T Matrix<T, RowSize, ColumnSize>::Cofactor(const std::size_t columnIndex) const noexcept requires (ColumnSize == RowSize + 1uz && std::is_signed_v<T>)
 	{
 		const T minor = Minor(columnIndex);
-
 		return IsOdd(columnIndex) ? -minor : minor;
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr Matrix<T, RowSize, ColumnSize> Matrix<T, RowSize, ColumnSize>::CofactorMatrix() const noexcept requires (RowSize == ColumnSize && RowSize > 1uz)
+	constexpr Matrix<T, RowSize, ColumnSize> Matrix<T, RowSize, ColumnSize>::CofactorMatrix() const noexcept 
+		requires (RowSize == ColumnSize && RowSize > 1uz && std::is_signed_v<T>)
 	{
 		Matrix answer;
 		for (std::size_t j = 0uz; j < ColumnSize; ++j)
@@ -1146,7 +1156,7 @@ namespace PonyEngine::Math
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr Vector<T, RowSize> Matrix<T, RowSize, ColumnSize>::CofactorVector() const noexcept requires (RowSize == ColumnSize + 1uz)
+	constexpr Vector<T, RowSize> Matrix<T, RowSize, ColumnSize>::CofactorVector() const noexcept requires (RowSize == ColumnSize + 1uz && std::is_signed_v<T>)
 	{
 		Vector<T, RowSize> answer;
 		for (std::size_t i = 0uz; i < RowSize; ++i)
@@ -1158,7 +1168,7 @@ namespace PonyEngine::Math
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr Vector<T, ColumnSize> Matrix<T, RowSize, ColumnSize>::CofactorVector() const noexcept requires (ColumnSize == RowSize + 1uz)
+	constexpr Vector<T, ColumnSize> Matrix<T, RowSize, ColumnSize>::CofactorVector() const noexcept requires (ColumnSize == RowSize + 1uz && std::is_signed_v<T>)
 	{
 		Vector<T, ColumnSize> answer;
 		for (std::size_t i = 0uz; i < ColumnSize; ++i)
@@ -1170,13 +1180,14 @@ namespace PonyEngine::Math
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr Matrix<T, RowSize, ColumnSize> Matrix<T, RowSize, ColumnSize>::Adjugate() const noexcept requires (RowSize == ColumnSize && RowSize > 1uz)
+	constexpr Matrix<T, RowSize, ColumnSize> Matrix<T, RowSize, ColumnSize>::Adjugate() const noexcept requires (RowSize == ColumnSize && RowSize > 1uz && std::is_signed_v<T>)
 	{
 		return CofactorMatrix().Transpose();
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
-	constexpr Matrix<T, RowSize, ColumnSize> Matrix<T, RowSize, ColumnSize>::Inverse() const noexcept requires (std::is_floating_point_v<T> && RowSize == ColumnSize && RowSize > 1uz)
+	constexpr Matrix<T, RowSize, ColumnSize> Matrix<T, RowSize, ColumnSize>::Inverse() const noexcept
+		requires (std::is_floating_point_v<T> && RowSize == ColumnSize && RowSize > 1uz && std::is_floating_point_v<T>)
 	{
 		return Adjugate() * (T{1} / Determinant());
 	}
@@ -1210,9 +1221,9 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr bool Matrix<T, RowSize, ColumnSize>::IsFinite() const noexcept requires (std::is_floating_point_v<T>)
 	{
-		for (std::size_t i = 0uz; i < ColumnSize; ++i)
+		for (std::size_t i = 0uz; i < ComponentCount; ++i)
 		{
-			if (!Column(i).IsFinite())
+			if (!std::isfinite(components[i]))
 			{
 				return false;
 			}
@@ -1224,24 +1235,18 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr void Matrix<T, RowSize, ColumnSize>::Multiply(const Matrix& multiplier) noexcept
 	{
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				(*this)[i, j] *= multiplier[i, j];
-			}
+			components[i] *= multiplier.components[i];
 		}
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr void Matrix<T, RowSize, ColumnSize>::Divide(const Matrix& divisor) noexcept
 	{
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				(*this)[i, j] /= divisor[i, j];
-			}
+			components[i] /= divisor.components[i];
 		}
 	}
 
@@ -1250,12 +1255,9 @@ namespace PonyEngine::Math
 	constexpr Matrix<T, RowSize, ColumnSize>::operator Matrix<U, RowSize, ColumnSize>() const noexcept
 	{
 		Matrix<U, RowSize, ColumnSize> answer;
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				answer[i, j] = static_cast<U>((*this)[i, j]);
-			}
+			answer.Component(i) = static_cast<U>(components[i]);
 		}
 
 		return answer;
@@ -1264,24 +1266,21 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr T& Matrix<T, RowSize, ColumnSize>::operator [](const std::size_t rowIndex, const std::size_t columnIndex) noexcept
 	{
-		return columns[columnIndex][rowIndex];
+		return components[rowIndex + columnIndex * RowSize];
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr const T& Matrix<T, RowSize, ColumnSize>::operator [](const std::size_t rowIndex, const std::size_t columnIndex) const noexcept
 	{
-		return columns[columnIndex][rowIndex];
+		return components[rowIndex + columnIndex * RowSize];
 	}
 
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr Matrix<T, RowSize, ColumnSize>& Matrix<T, RowSize, ColumnSize>::operator +=(const Matrix& other) noexcept
 	{
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				(*this)[i, j] += other[i, j];
-			}
+			components[i] += other.components[i];
 		}
 
 		return *this;
@@ -1290,12 +1289,9 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr Matrix<T, RowSize, ColumnSize>& Matrix<T, RowSize, ColumnSize>::operator -=(const Matrix& other) noexcept
 	{
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				(*this)[i, j] -= other[i, j];
-			}
+			components[i] -= other.components[i];
 		}
 
 		return *this;
@@ -1304,12 +1300,9 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr Matrix<T, RowSize, ColumnSize>& Matrix<T, RowSize, ColumnSize>::operator *=(const T multiplier) noexcept
 	{
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				(*this)[i, j] *= multiplier;
-			}
+			components[i] *= multiplier;
 		}
 
 		return *this;
@@ -1319,12 +1312,9 @@ namespace PonyEngine::Math
 	template<std::floating_point U>
 	constexpr Matrix<T, RowSize, ColumnSize>& Matrix<T, RowSize, ColumnSize>::operator *=(const U multiplier) noexcept requires (std::is_integral_v<T>)
 	{
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				(*this)[i, j] = static_cast<T>((*this)[i, j] * multiplier);
-			}
+			components[i] = static_cast<T>(components[i] * multiplier);
 		}
 
 		return *this;
@@ -1339,12 +1329,9 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t RowSize, std::size_t ColumnSize> requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	constexpr Matrix<T, RowSize, ColumnSize>& Matrix<T, RowSize, ColumnSize>::operator /=(const T divisor) noexcept
 	{
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				(*this)[i, j] /= divisor;
-			}
+			components[i] /= divisor;
 		}
 
 		return *this;
@@ -1354,12 +1341,9 @@ namespace PonyEngine::Math
 	template<std::floating_point U>
 	constexpr Matrix<T, RowSize, ColumnSize>& Matrix<T, RowSize, ColumnSize>::operator /=(const U divisor) noexcept requires (std::is_integral_v<T>)
 	{
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				(*this)[i, j] = static_cast<T>((*this)[i, j] / divisor);
-			}
+			components[i] = static_cast<T>(components[i] / divisor);
 		}
 
 		return *this;
@@ -1375,12 +1359,9 @@ namespace PonyEngine::Math
 	constexpr Matrix<T, RowSize, ColumnSize> Multiply(const Matrix<T, RowSize, ColumnSize>& lhs, const Matrix<T, RowSize, ColumnSize>& rhs) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	{
 		Matrix<T, RowSize, ColumnSize> answer;
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < Matrix<T, RowSize, ColumnSize>::ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				answer[i, j] = lhs[i, j] * rhs[i, j];
-			}
+			answer.Component(i) = lhs.Component(i) * rhs.Component(i);
 		}
 
 		return answer;
@@ -1390,12 +1371,9 @@ namespace PonyEngine::Math
 	constexpr Matrix<T, RowSize, ColumnSize> Divide(const Matrix<T, RowSize, ColumnSize>& lhs, const Matrix<T, RowSize, ColumnSize>& rhs) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	{
 		Matrix<T, RowSize, ColumnSize> answer;
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < Matrix<T, RowSize, ColumnSize>::ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				answer[i, j] = lhs[i, j] / rhs[i, j];
-			}
+			answer.Component(i) = lhs.Component(i) / rhs.Component(i);
 		}
 
 		return answer;
@@ -1420,12 +1398,9 @@ namespace PonyEngine::Math
 	constexpr Matrix<T, RowSize, ColumnSize> Abs(const Matrix<T, RowSize, ColumnSize>& matrix) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	{
 		Matrix<T, RowSize, ColumnSize> answer;
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < Matrix<T, RowSize, ColumnSize>::ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				answer[i, j] = Abs(matrix[i, j]);
-			}
+			answer.Component(i) = std::abs(matrix.Component(i));
 		}
 
 		return answer;
@@ -1443,16 +1418,39 @@ namespace PonyEngine::Math
 		return answer;
 	}
 
+	template<std::floating_point T, std::size_t RowSize, std::size_t ColumnSize>
+	Matrix<T, RowSize, ColumnSize> NormalizeColumns(const Matrix<T, RowSize, ColumnSize>& matrix, const Vector<T, RowSize>& fallback) noexcept 
+		requires (RowSize >= 1uz && ColumnSize >= 1uz)
+	{
+		Matrix<T, RowSize, ColumnSize> answer;
+		for (std::size_t i = 0uz; i < ColumnSize; ++i)
+		{
+			answer.Column(i, matrix.Column(i).Normalized(fallback));
+		}
+
+		return answer;
+	}
+
+	template<std::floating_point T, std::size_t RowSize, std::size_t ColumnSize>
+	Matrix<T, RowSize, ColumnSize> NormalizeColumns(const Matrix<T, RowSize, ColumnSize>& matrix, const std::span<const Vector<T, RowSize>, ColumnSize> fallbacks) noexcept
+		requires (RowSize >= 1uz && ColumnSize >= 1uz)
+	{
+		Matrix<T, RowSize, ColumnSize> answer;
+		for (std::size_t i = 0uz; i < ColumnSize; ++i)
+		{
+			answer.Column(i, matrix.Column(i).Normalized(fallbacks[i]));
+		}
+
+		return answer;
+	}
+
 	template<std::integral To, std::floating_point From, std::size_t RowSize, std::size_t ColumnSize>
 	constexpr Matrix<To, RowSize, ColumnSize> RoundToIntegral(const Matrix<From, RowSize, ColumnSize>& from) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	{
 		Matrix<To, RowSize, ColumnSize> answer;
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < Matrix<To, RowSize, ColumnSize>::ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				answer[i, j] = RoundToIntegral<To>(from[i, j]);
-			}
+			answer.Component(i) = RoundToIntegral<To>(from.Component(i));
 		}
 
 		return answer;
@@ -1461,9 +1459,9 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t RowSize, std::size_t ColumnSize>
 	constexpr bool AreAlmostEqual(const Matrix<T, RowSize, ColumnSize>& lhs, const Matrix<T, RowSize, ColumnSize>& rhs, const Tolerance<T>& tolerance) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	{
-		for (std::size_t i = 0uz; i < ColumnSize; ++i)
+		for (std::size_t i = 0uz; i < Matrix<T, RowSize, ColumnSize>::ComponentCount; ++i)
 		{
-			if (!AreAlmostEqual(lhs.Column(i), rhs.Column(i), tolerance))
+			if (!AreAlmostEqual(lhs.Component(i), rhs.Component(i), tolerance))
 			{
 				return false;
 			}
@@ -1476,12 +1474,9 @@ namespace PonyEngine::Math
 	constexpr Matrix<T, RowSize, ColumnSize> operator +(const Matrix<T, RowSize, ColumnSize>& lhs, const Matrix<T, RowSize, ColumnSize>& rhs) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	{
 		Matrix<T, RowSize, ColumnSize> answer;
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < Matrix<T, RowSize, ColumnSize>::ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				answer[i, j] = lhs[i, j] + rhs[i, j];
-			}
+			answer.Component(i) = lhs.Component(i) + rhs.Component(i);
 		}
 
 		return answer;
@@ -1491,12 +1486,9 @@ namespace PonyEngine::Math
 	constexpr Matrix<T, RowSize, ColumnSize> operator -(const Matrix<T, RowSize, ColumnSize>& matrix) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	{
 		Matrix<T, RowSize, ColumnSize> answer;
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < Matrix<T, RowSize, ColumnSize>::ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				answer[i, j] = -matrix[i, j];
-			}
+			answer.Component(i) = -matrix.Component(i);
 		}
 
 		return answer;
@@ -1506,12 +1498,9 @@ namespace PonyEngine::Math
 	constexpr Matrix<T, RowSize, ColumnSize> operator -(const Matrix<T, RowSize, ColumnSize>& lhs, const Matrix<T, RowSize, ColumnSize>& rhs) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	{
 		Matrix<T, RowSize, ColumnSize> answer;
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < Matrix<T, RowSize, ColumnSize>::ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				answer[i, j] = lhs[i, j] - rhs[i, j];
-			}
+			answer.Component(i) = lhs.Component(i) - rhs.Component(i);
 		}
 
 		return answer;
@@ -1521,12 +1510,9 @@ namespace PonyEngine::Math
 	constexpr Matrix<T, RowSize, ColumnSize> operator *(const Matrix<T, RowSize, ColumnSize>& matrix, const T multiplier) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	{
 		Matrix<T, RowSize, ColumnSize> answer;
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < Matrix<T, RowSize, ColumnSize>::ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				answer[i, j] = matrix[i, j] * multiplier;
-			}
+			answer.Component(i) = matrix.Component(i) * multiplier;
 		}
 
 		return answer;
@@ -1536,12 +1522,9 @@ namespace PonyEngine::Math
 	constexpr Matrix<T, RowSize, ColumnSize> operator *(const Matrix<T, RowSize, ColumnSize>& matrix, const U multiplier) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	{
 		Matrix<T, RowSize, ColumnSize> answer;
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < Matrix<T, RowSize, ColumnSize>::ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				answer[i, j] = static_cast<T>(matrix[i, j] * multiplier);
-			}
+			answer.Component(i) = static_cast<T>(matrix.Component(i) * multiplier);
 		}
 
 		return answer;
@@ -1581,12 +1564,9 @@ namespace PonyEngine::Math
 	constexpr Matrix<T, RowSize, ColumnSize> operator /(const Matrix<T, RowSize, ColumnSize>& matrix, const T divisor) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	{
 		Matrix<T, RowSize, ColumnSize> answer;
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < Matrix<T, RowSize, ColumnSize>::ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				answer[i, j] = matrix[i, j] / divisor;
-			}
+			answer.Component(i) = matrix.Component(i) / divisor;
 		}
 
 		return answer;
@@ -1596,12 +1576,9 @@ namespace PonyEngine::Math
 	constexpr Matrix<T, RowSize, ColumnSize> operator /(const Matrix<T, RowSize, ColumnSize>& matrix, const U divisor) noexcept requires (RowSize >= 1uz && ColumnSize >= 1uz)
 	{
 		Matrix<T, RowSize, ColumnSize> answer;
-		for (std::size_t j = 0uz; j < ColumnSize; ++j)
+		for (std::size_t i = 0uz; i < Matrix<T, RowSize, ColumnSize>::ComponentCount; ++i)
 		{
-			for (std::size_t i = 0uz; i < RowSize; ++i)
-			{
-				answer[i, j] = static_cast<T>(matrix[i, j] / divisor);
-			}
+			answer.Component(i) = static_cast<T>(matrix.Component(i) / divisor);
 		}
 
 		return answer;

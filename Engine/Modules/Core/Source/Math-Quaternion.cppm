@@ -400,7 +400,6 @@ namespace PonyEngine::Math
 	constexpr const Quaternion<T>& Quaternion<T>::Identity() noexcept
 	{
 		static constexpr auto IdentityQuaternion = Quaternion(T{0}, T{0}, T{0}, T{1});
-
 		return IdentityQuaternion;
 	}
 
@@ -408,7 +407,6 @@ namespace PonyEngine::Math
 	constexpr const Quaternion<T>& Quaternion<T>::RotationX90() noexcept
 	{
 		static constexpr auto RotationX90Quaternion = Quaternion(T{1} / std::numbers::sqrt2_v<T>, T{0}, T{0}, T{1} / std::numbers::sqrt2_v<T>);
-
 		return RotationX90Quaternion;
 	}
 
@@ -416,7 +414,6 @@ namespace PonyEngine::Math
 	constexpr const Quaternion<T>& Quaternion<T>::RotationX180() noexcept
 	{
 		static constexpr auto RotationX180Quaternion = Quaternion(T{1}, T{0}, T{0}, T{0});
-
 		return RotationX180Quaternion;
 	}
 
@@ -424,7 +421,6 @@ namespace PonyEngine::Math
 	constexpr const Quaternion<T>& Quaternion<T>::RotationX270() noexcept
 	{
 		static constexpr auto RotationX270Quaternion = Quaternion(T{-1} / std::numbers::sqrt2_v<T>, T{0}, T{0}, T{1} / std::numbers::sqrt2_v<T>);
-
 		return RotationX270Quaternion;
 	}
 
@@ -432,7 +428,6 @@ namespace PonyEngine::Math
 	constexpr const Quaternion<T>& Quaternion<T>::RotationY90() noexcept
 	{
 		static constexpr auto RotationY90Quaternion = Quaternion(T{0}, T{1} / std::numbers::sqrt2_v<T>, T{0}, T{1} / std::numbers::sqrt2_v<T>);
-
 		return RotationY90Quaternion;
 	}
 
@@ -440,7 +435,6 @@ namespace PonyEngine::Math
 	constexpr const Quaternion<T>& Quaternion<T>::RotationY180() noexcept
 	{
 		static constexpr auto RotationY180Quaternion = Quaternion(T{0}, T{1}, T{0}, T{0});
-
 		return RotationY180Quaternion;
 	}
 
@@ -448,7 +442,6 @@ namespace PonyEngine::Math
 	constexpr const Quaternion<T>& Quaternion<T>::RotationY270() noexcept
 	{
 		static constexpr auto RotationY270Quaternion = Quaternion(T{0}, T{-1} / std::numbers::sqrt2_v<T>, T{0}, T{1} / std::numbers::sqrt2_v<T>);
-
 		return RotationY270Quaternion;
 	}
 
@@ -456,7 +449,6 @@ namespace PonyEngine::Math
 	constexpr const Quaternion<T>& Quaternion<T>::RotationZ90() noexcept
 	{
 		static constexpr auto RotationZ90Quaternion = Quaternion(T{0}, T{0}, T{1} / std::numbers::sqrt2_v<T>, T{1} / std::numbers::sqrt2_v<T>);
-
 		return RotationZ90Quaternion;
 	}
 
@@ -464,7 +456,6 @@ namespace PonyEngine::Math
 	constexpr const Quaternion<T>& Quaternion<T>::RotationZ180() noexcept
 	{
 		static constexpr auto RotationZ180Quaternion = Quaternion(T{0}, T{0}, T{1}, T{0});
-
 		return RotationZ180Quaternion;
 	}
 
@@ -472,7 +463,6 @@ namespace PonyEngine::Math
 	constexpr const Quaternion<T>& Quaternion<T>::RotationZ270() noexcept
 	{
 		static constexpr auto RotationZ270Quaternion = Quaternion(T{0}, T{0}, T{-1} / std::numbers::sqrt2_v<T>, T{1} / std::numbers::sqrt2_v<T>);
-
 		return RotationZ270Quaternion;
 	}
 
@@ -675,7 +665,6 @@ namespace PonyEngine::Math
 	{
 		const T dot = Dot(lhs, rhs);
 		const T halfCos = std::min(std::abs(dot), T{1});
-
 		return T{2} * std::acos(halfCos);
 	}
 
@@ -729,7 +718,7 @@ namespace PonyEngine::Math
 
 		if (AreAlmostEqual(halfCos, T{1})) [[unlikely]]
 		{
-			return Lerp(from, dot < T{0} ? Negate(to) : to, time).Normalized();
+			return Lerp(from, dot < T{0} ? Negate(to) : to, time);
 		}
 
 		const T halfAngle = std::acos(halfCos);

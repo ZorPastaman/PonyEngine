@@ -143,14 +143,14 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	constexpr Ball<T, Size>::Ball(const T radius) noexcept :
 		center(Vector<T, Size>::Zero()),
-		radius{Abs(radius)}
+		radius{std::abs(radius)}
 	{
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	constexpr Ball<T, Size>::Ball(const Vector<T, Size>& center, const T radius) noexcept :
 		center(center),
-		radius{Abs(radius)}
+		radius{std::abs(radius)}
 	{
 	}
 
@@ -175,7 +175,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	constexpr void Ball<T, Size>::Radius(const T radius) noexcept
 	{
-		this->radius = Abs(radius);
+		this->radius = std::abs(radius);
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
@@ -229,7 +229,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	constexpr bool Ball<T, Size>::IsFinite() const noexcept
 	{
-		return center.IsFinite() && Math::IsFinite(radius);
+		return center.IsFinite() && std::isfinite(radius);
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)

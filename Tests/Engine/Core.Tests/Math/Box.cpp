@@ -123,9 +123,9 @@ TEST_CASE("Box access", "[Math][Box]")
 	constexpr auto cuboid = PonyEngine::Math::Cuboid<float>(center, extents);
 	STATIC_REQUIRE(cuboid.Center() == center);
 	STATIC_REQUIRE(cuboid.HalfExtents() == PonyEngine::Math::Abs(extents));
-	STATIC_REQUIRE(cuboid.HalfExtent(0) == PonyEngine::Math::Abs(extents[0]));
-	STATIC_REQUIRE(cuboid.HalfExtent(1) == PonyEngine::Math::Abs(extents[1]));
-	STATIC_REQUIRE(cuboid.HalfExtent(2) == PonyEngine::Math::Abs(extents[2]));
+	STATIC_REQUIRE(cuboid.HalfExtent(0) == std::abs(extents[0]));
+	STATIC_REQUIRE(cuboid.HalfExtent(1) == std::abs(extents[1]));
+	STATIC_REQUIRE(cuboid.HalfExtent(2) == std::abs(extents[2]));
 
 	constexpr auto copy = test(cuboid);
 	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(center + PonyEngine::Math::Vector3<float>(1.f), copy.Center()));

@@ -95,7 +95,7 @@ export namespace PonyEngine::Math
 		/// @param index Axis index. Must be in range [0, Size).
 		/// @return Axis.
 		[[nodiscard("Pure function")]]
-		constexpr const Vector<T, Size>& Axis(std::size_t index) const noexcept;
+		constexpr Vector<T, Size> Axis(std::size_t index) const noexcept;
 		/// @brief Sets the axis.
 		/// @param index Axis index. Must be in range [0, Size).
 		/// @param axis Axis. Must be perpendicular to other axes. It is normalized automatically with a fallback to a zero vector.
@@ -129,13 +129,6 @@ export namespace PonyEngine::Math
 		[[nodiscard("Pure function")]]
 		constexpr CornersType Corners() const noexcept requires (Size <= std::numeric_limits<std::size_t>::digits);
 
-		/// @brief Normalizes the oriented box: normalizes the axes and modifies the half-extents.
-		void Normalize() noexcept;
-		/// @brief Gets a normalized oriented box: normalizes the axes and modifies the half-extents.
-		/// @return Normalized oriented box.
-		[[nodiscard("Pure function")]]
-		OrientedBox Normalized() const noexcept;
-
 		/// @brief Checks if all the data is finite.
 		/// @return @a True if they are finite; @a false otherwise.
 		[[nodiscard("Pure function")]]
@@ -144,10 +137,6 @@ export namespace PonyEngine::Math
 		/// @return @a True if they are mutually perpendicular; @a false otherwise.
 		[[nodiscard("Pure function")]]
 		constexpr bool AreAxesPerpendicular() const noexcept;
-		/// @brief Checks if at least one axis is zero.
-		/// @return @a True if at least one axis is zero; @a false otherwise.
-		[[nodiscard("Pure function")]]
-		constexpr bool HasZeroAxis() const noexcept;
 
 		/// @brief Checks if the box contains the @p point.
 		/// @param point Point to check.
@@ -172,6 +161,21 @@ export namespace PonyEngine::Math
 		constexpr bool operator ==(const OrientedBox& other) const noexcept = default;
 
 	private:
+		/// @brief Creates default axes.
+		/// @return Default axes.
+		[[nodiscard("Pure function")]]
+		static constexpr std::array<Vector<T, Size>, Size> CreateDefaultAxes() noexcept
+		{
+			std::array<Vector<T, Size>, Size> axes;
+			for (std::size_t i = 0uz; i < Size; ++i)
+			{
+				axes[i] = Box<T, Size>::Axes.Column(i);
+			}
+
+			return axes;
+		}
+		static constexpr std::array<Vector<T, Size>, Size> DefaultAxes = CreateDefaultAxes(); ///< Default axes.
+
 		Vector<T, Size> center; ///< Center.
 		Vector<T, Size> halfExtents; ///< Half-extents.
 		Matrix<T, Size, Size> axes; ///< Axes.
@@ -227,7 +231,7 @@ namespace PonyEngine::Math
 	OrientedBox<T, Size>::OrientedBox(const Vector<T, Size>& center, const Vector<T, Size>& halfExtents, const Matrix<T, Size, Size>& axes) noexcept :
 		center(center),
 		halfExtents(Abs(halfExtents)),
-		axes(axes)
+		axes(NormalizeColumns(axes, std::span(DefaultAxes)))
 	{
 	}
 
@@ -264,7 +268,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	constexpr void OrientedBox<T, Size>::HalfExtent(const std::size_t index, const T halfExtent) noexcept
 	{
-		halfExtents[index] = Abs(halfExtent);
+		halfExtents[index] = std::abs(halfExtent);
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
@@ -276,11 +280,11 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	void OrientedBox<T, Size>::Axes(const Matrix<T, Size, Size>& axes) noexcept
 	{
-		this->axes = axes;
+		this->axes = NormalizeColumns(axes, std::span(DefaultAxes));
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
-	constexpr const Vector<T, Size>& OrientedBox<T, Size>::Axis(const std::size_t index) const noexcept
+	constexpr Vector<T, Size> OrientedBox<T, Size>::Axis(const std::size_t index) const noexcept
 	{
 		return axes.Column(index);
 	}
@@ -288,7 +292,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	void OrientedBox<T, Size>::Axis(const std::size_t index, const Vector<T, Size>& axis) noexcept
 	{
-		axes.Column(index, axis);
+		axes.Column(index, axis.Normalized(DefaultAxes[index]));
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
@@ -306,13 +310,13 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	constexpr T OrientedBox<T, Size>::Surface() const noexcept
 	{
-		return Box<T, Size>(axes * halfExtents).Surface();
+		return Box<T, Size>(halfExtents).Surface();
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	constexpr T OrientedBox<T, Size>::Volume() const noexcept
 	{
-		return Box<T, Size>(axes * halfExtents).Volume();
+		return Box<T, Size>(halfExtents).Volume();
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
@@ -362,30 +366,6 @@ namespace PonyEngine::Math
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
-	void OrientedBox<T, Size>::Normalize() noexcept
-	{
-		for (std::size_t i = 0uz; i < Size; ++i)
-		{
-			const Vector<T, Size>& axis = axes.Column(i);
-			const T magnitude = axis.Magnitude();
-			const bool isMagnitudeZero = AreAlmostEqual(magnitude, T{0});
-			const T extentMultiplier = isMagnitudeZero ? T{0} : magnitude;
-			const T axisMultiplier = isMagnitudeZero ? T{0} : T{1} / magnitude;
-
-			halfExtents[i] *= magnitude;
-			axes.Column(i, axis * axisMultiplier);
-		}
-	}
-
-	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
-	OrientedBox<T, Size> OrientedBox<T, Size>::Normalized() const noexcept
-	{
-		OrientedBox box = *this;
-		box.Normalize();
-		return box;
-	}
-
-	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	constexpr bool OrientedBox<T, Size>::IsFinite() const noexcept
 	{
 		return center.IsFinite() && halfExtents.IsFinite() && axes.IsFinite();
@@ -394,21 +374,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	constexpr bool OrientedBox<T, Size>::AreAxesPerpendicular() const noexcept
 	{
-		return AreAlmostEqual(Abs(axes.Determinant()), T{1});
-	}
-
-	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
-	constexpr bool OrientedBox<T, Size>::HasZeroAxis() const noexcept
-	{
-		for (std::size_t i = 0uz; i < Size; ++i)
-		{
-			if (axes.Column(i).IsAlmostZero())
-			{
-				return true;
-			}
-		}
-
-		return false;
+		return AreAlmostEqual(std::abs(axes.Determinant()), T{1});
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
@@ -417,7 +383,7 @@ namespace PonyEngine::Math
 		const Vector<T, Size> delta = point - center;
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
-			if (Abs(Dot(delta, axes.Column(i))) > halfExtents[i])
+			if (std::abs(Dot(delta, axes.Column(i))) > halfExtents[i])
 			{
 				return false;
 			}

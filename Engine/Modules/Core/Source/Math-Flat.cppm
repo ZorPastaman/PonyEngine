@@ -30,16 +30,16 @@ export namespace PonyEngine::Math
 
 		static constexpr std::size_t Dimension = Size; ///< Dimension.
 
-		/// @brief Creates a zero flat.
+		/// @brief Creates a flat that intersects the origin and has a normal which first component is 1.
 		[[nodiscard("Pure constructor")]]
 		Flat() noexcept;
 		/// @brief Creates a flat.
-		/// @param normal Flat normal. It's normalized automatically with a fallback to a zero vector.
+		/// @param normal Flat normal. It's normalized automatically with a fallback to a normal which first component is 1.
 		/// @param distance Distance from the origin. If it's positive, the flat normal looks at the origin; otherwise it looks away from it.
 		[[nodiscard("Pure constructor")]]
 		explicit Flat(const Vector<T, Size>& normal, T distance = T{0}) noexcept;
 		/// @brief Creates a flat that passes the @p point.
-		/// @param normal Flat normal. It's normalized automatically with a fallback to a zero vector.
+		/// @param normal Flat normal. It's normalized automatically with a fallback to a normal which first component is 1.
 		/// @param point Point that is intersected by the flat.
 		[[nodiscard("Pure constructor")]]
 		Flat(const Vector<T, Size>& normal, const Vector<T, Size>& point) noexcept;
@@ -63,7 +63,7 @@ export namespace PonyEngine::Math
 		[[nodiscard("Pure function")]]
 		const Vector<T, Size>& Normal() const noexcept;
 		/// @brief Sets the normal.
-		/// @param normal Normal. It's normalized automatically with a fallback to a zero vector.
+		/// @param normal Normal. It's normalized automatically with a fallback to a normal which first component is 1.
 		void Normal(const Vector<T, Size>& normal) noexcept;
 		/// @brief Gets the flat distance from the origin.
 		/// @return Distance from the origin. If it's positive, the flat normal looks at the origin; otherwise it looks away from it.
@@ -113,6 +113,8 @@ export namespace PonyEngine::Math
 		bool operator ==(const Flat& other) const noexcept = default;
 
 	private:
+		static constexpr auto DefaultNormal = Vector<T, Size>::CreateOneValue(T{1}, 0uz); ///< Default normal.
+
 		Vector<T, Size> normal; ///< Normal.
 		T distance; ///< Distance from the origin. If it's positive, the normal looks at the origin; otherwise it looks away from it.
 	};
@@ -145,21 +147,21 @@ namespace PonyEngine::Math
 {
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	Flat<T, Size>::Flat() noexcept :
-		normal(Vector<T, Size>::Zero()),
+		normal(DefaultNormal),
 		distance{0}
 	{
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	Flat<T, Size>::Flat(const Vector<T, Size>& normal, const T distance) noexcept :
-		normal(normal.Normalized(Vector<T, Size>::Zero())),
+		normal(normal.Normalized(DefaultNormal)),
 		distance{distance}
 	{
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	Flat<T, Size>::Flat(const Vector<T, Size>& normal, const Vector<T, Size>& point) noexcept :
-		normal(normal.Normalized(Vector<T, Size>::Zero())),
+		normal(normal.Normalized(DefaultNormal)),
 		distance{-Dot(this->normal, point)}
 	{
 	}
@@ -169,7 +171,7 @@ namespace PonyEngine::Math
 	{
 		if constexpr (Size == 1)
 		{
-			return Flat(Vector<T, Size>::One(), points[0]);
+			return Flat(DefaultNormal, points[0]);
 		}
 		if constexpr (Size == 2)
 		{
@@ -204,7 +206,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	void Flat<T, Size>::Normal(const Vector<T, Size>& normal) noexcept
 	{
-		this->normal = normal.Normalized(Vector<T, Size>::Zero());
+		this->normal = normal.Normalized(DefaultNormal);
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
@@ -239,7 +241,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	bool Flat<T, Size>::IsFinite() const noexcept
 	{
-		return normal.IsFinite() && Math::IsFinite(distance);
+		return normal.IsFinite() && std::isfinite(distance);
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)

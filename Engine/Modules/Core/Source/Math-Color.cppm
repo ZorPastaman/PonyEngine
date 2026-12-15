@@ -861,7 +861,6 @@ namespace PonyEngine::Math
 	constexpr const Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::Red() noexcept requires (HasRed)
 	{
 		static constexpr Color RedColor = CreatePredefined<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>(std::array{ RedIndex.value() });
-
 		return RedColor;
 	}
 
@@ -869,7 +868,6 @@ namespace PonyEngine::Math
 	constexpr const Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::Green() noexcept requires (HasGreen)
 	{
 		static constexpr Color GreenColor = CreatePredefined<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>(std::array{ GreenIndex.value() });
-
 		return GreenColor;
 	}
 
@@ -877,7 +875,6 @@ namespace PonyEngine::Math
 	constexpr const Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::Blue() noexcept requires (HasBlue)
 	{
 		static constexpr Color BlueColor = CreatePredefined<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>(std::array{ BlueIndex.value() });
-
 		return BlueColor;
 	}
 
@@ -885,7 +882,6 @@ namespace PonyEngine::Math
 	constexpr const Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::Black() noexcept
 	{
 		static constexpr Color BlackColor = CreatePredefined<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>(std::array<std::size_t, 0>{ });
-
 		return BlackColor;
 	}
 
@@ -893,7 +889,6 @@ namespace PonyEngine::Math
 	constexpr const Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::White() noexcept requires (HasFullColor)
 	{
 		static constexpr Color WhiteColor = CreatePredefined<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>(std::array{ RedIndex.value(), GreenIndex.value(), BlueIndex.value() });
-
 		return WhiteColor;
 	}
 
@@ -901,7 +896,6 @@ namespace PonyEngine::Math
 	constexpr const Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::Clear() noexcept requires (HasAlpha)
 	{
 		static constexpr Color ClearColor = CreatePredefined<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel, false>(std::array<std::size_t, 0>{ });
-
 		return ClearColor;
 	}
 
@@ -909,7 +903,6 @@ namespace PonyEngine::Math
 	constexpr const Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::Gray() noexcept requires (HasFullColor)
 	{
 		static constexpr Color GrayColor = CreatePredefined<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>(std::array{ RedIndex.value(), GreenIndex.value(), BlueIndex.value() }, true);
-
 		return GrayColor;
 	}
 
@@ -917,7 +910,6 @@ namespace PonyEngine::Math
 	constexpr const Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::Yellow() noexcept requires (HasRed && HasGreen)
 	{
 		static constexpr Color YellowColor = CreatePredefined<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>(std::array{ RedIndex.value(), GreenIndex.value() });
-
 		return YellowColor;
 	}
 
@@ -925,7 +917,6 @@ namespace PonyEngine::Math
 	constexpr const Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::Magenta() noexcept requires (HasRed && HasBlue)
 	{
 		static constexpr Color MagentaColor = CreatePredefined<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>(std::array{ RedIndex.value(), BlueIndex.value() });
-
 		return MagentaColor;
 	}
 
@@ -933,7 +924,6 @@ namespace PonyEngine::Math
 	constexpr const Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::Cyan() noexcept requires (HasGreen && HasBlue)
 	{
 		static constexpr Color CyanColor = CreatePredefined<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>(std::array{ GreenIndex.value(), BlueIndex.value() });
-
 		return CyanColor;
 	}
 
@@ -941,7 +931,6 @@ namespace PonyEngine::Math
 	constexpr T& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::R() noexcept requires (HasRed)
 	{
 		static constexpr std::size_t Index = RedIndex.value();
-
 		return channels[Index];
 	}
 
@@ -949,7 +938,6 @@ namespace PonyEngine::Math
 	constexpr const T& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::R() const noexcept requires (HasRed)
 	{
 		static constexpr std::size_t Index = RedIndex.value();
-
 		return channels[Index];
 	}
 
@@ -957,7 +945,6 @@ namespace PonyEngine::Math
 	constexpr T& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::G() noexcept requires (HasGreen)
 	{
 		static constexpr std::size_t Index = GreenIndex.value();
-
 		return channels[Index];
 	}
 
@@ -965,7 +952,6 @@ namespace PonyEngine::Math
 	constexpr const T& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::G() const noexcept requires (HasGreen)
 	{
 		static constexpr std::size_t Index = GreenIndex.value();
-
 		return channels[Index];
 	}
 
@@ -973,7 +959,6 @@ namespace PonyEngine::Math
 	constexpr T& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::B() noexcept requires (HasBlue)
 	{
 		static constexpr std::size_t Index = BlueIndex.value();
-
 		return channels[Index];
 	}
 
@@ -981,7 +966,6 @@ namespace PonyEngine::Math
 	constexpr const T& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::B() const noexcept requires (HasBlue)
 	{
 		static constexpr std::size_t Index = BlueIndex.value();
-
 		return channels[Index];
 	}
 
@@ -989,7 +973,6 @@ namespace PonyEngine::Math
 	constexpr T& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::A() noexcept requires (HasAlpha)
 	{
 		static constexpr std::size_t Index = AlphaIndex.value();
-
 		return channels[Index];
 	}
 
@@ -997,7 +980,6 @@ namespace PonyEngine::Math
 	constexpr const T& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::A() const noexcept requires (HasAlpha)
 	{
 		static constexpr std::size_t Index = AlphaIndex.value();
-
 		return channels[Index];
 	}
 
@@ -1110,7 +1092,6 @@ namespace PonyEngine::Math
 	constexpr bool Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::IsOpaque() const noexcept requires (HasAlpha)
 	{
 		static constexpr T Value = std::is_floating_point_v<T> ? T{1} : std::numeric_limits<T>::max();
-
 		return A() == Value;
 	}
 
@@ -1274,7 +1255,6 @@ namespace PonyEngine::Math
 	constexpr Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::operator *=(const Color& other) noexcept requires (std::is_floating_point_v<T>)
 	{
 		channels.Multiply(other.channels);
-
 		return *this;
 	}
 
@@ -1282,7 +1262,6 @@ namespace PonyEngine::Math
 	constexpr Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::operator *=(const T multiplier) noexcept requires (std::is_floating_point_v<T>)
 	{
 		channels *= multiplier;
-
 		return *this;
 	}
 
@@ -1290,7 +1269,6 @@ namespace PonyEngine::Math
 	constexpr Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::operator /=(const Color& other) noexcept requires (std::is_floating_point_v<T>)
 	{
 		channels.Divide(other.channels);
-
 		return *this;
 	}
 
@@ -1298,7 +1276,6 @@ namespace PonyEngine::Math
 	constexpr Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>& Color<T, FirstChannel, SecondChannel, ThirdChannel, FourthChannel>::operator /=(const T divisor) noexcept requires (std::is_floating_point_v<T>)
 	{
 		channels /= divisor;
-
 		return *this;
 	}
 

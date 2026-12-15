@@ -888,12 +888,12 @@ namespace PonyEngine::Math
 	template<std::floating_point T>
 	std::optional<Ray3D<T>> IntersectionRay(const Plane<T>& lhs, const Plane<T>& rhs) noexcept
 	{
-		const Vector3<T> direction = Cross(lhs.Normal(), rhs.Normal());
-		if (direction.IsAlmostZero()) [[unlikely]]
+		if (AreAlmostEqual(std::min(std::abs(Dot(lhs.Normal(), rhs.Normal())), T{1}), T{1})) [[unlikely]]
 		{
 			return std::nullopt;
 		}
 
+		const Vector3<T> direction = Cross(lhs.Normal(), rhs.Normal());
 		const Vector3<T> origin = Cross(lhs.Normal() * rhs.Distance() - rhs.Normal() * lhs.Distance(), direction) * (T{1} / direction.MagnitudeSquared());
 		return Ray3D<T>(origin, direction);
 	}
@@ -934,14 +934,6 @@ namespace PonyEngine::Math
 		if constexpr (Size == 1)
 		{
 			return false;
-		}
-		else if constexpr (Size == 2)
-		{
-			return !AreAlmostEqual(CrossZ(lhs.Normal(), rhs.Normal()), T{0});
-		}
-		else if constexpr (Size == 3)
-		{
-			return !Cross(lhs.Normal(), rhs.Normal()).IsAlmostZero();
 		}
 		else
 		{
@@ -1011,7 +1003,7 @@ namespace PonyEngine::Math
 	{
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
-			if (Abs(lhs.Center()[i] - rhs.Center()[i]) > lhs.HalfExtent(i) + rhs.HalfExtent(i))
+			if (std::abs(lhs.Center()[i] - rhs.Center()[i]) > lhs.HalfExtent(i) + rhs.HalfExtent(i))
 			{
 				return false;
 			}
@@ -1047,7 +1039,7 @@ namespace PonyEngine::Math
 		const Vector<T, Size> rightProjections = absAxes * rhs.HalfExtents();
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
-			if (Abs(delta[i]) > lhs.HalfExtent(i) + rightProjections[i])
+			if (std::abs(delta[i]) > lhs.HalfExtent(i) + rightProjections[i])
 			{
 				return false;
 			}
@@ -1058,7 +1050,7 @@ namespace PonyEngine::Math
 			const T leftProjection = Dot(absAxes.Column(i), lhs.HalfExtents());
 			const T projection = Dot(rhs.Axis(i), delta);
 
-			if (Abs(projection) > leftProjection + rhs.HalfExtent(i))
+			if (std::abs(projection) > leftProjection + rhs.HalfExtent(i))
 			{
 				return false;
 			}
@@ -1074,7 +1066,7 @@ namespace PonyEngine::Math
 					const T rightProjection = rhs.HalfExtent((j + 1) % 3) * absAxes[i, (j + 2) % 3] + rhs.HalfExtent((j + 2) % 3) * absAxes[i, (j + 1) % 3];
 					const T projection = delta[(i + 2) % 3] * rhs.Axes()[(i + 1) % 3, j] - delta[(i + 1) % 3] * rhs.Axes()[(i + 2) % 3, j];
 
-					if (Abs(projection) > leftProjection + rightProjection)
+					if (std::abs(projection) > leftProjection + rightProjection)
 					{
 						return false;
 					}
@@ -1096,7 +1088,7 @@ namespace PonyEngine::Math
 		const Vector<T, Size> rightProjections = rotationAbs * rhs.HalfExtents();
 		for (std::size_t i = 0; i < Size; ++i)
 		{
-			if (Abs(rotatedDelta[i]) > lhs.HalfExtent(i) + rightProjections[i])
+			if (std::abs(rotatedDelta[i]) > lhs.HalfExtent(i) + rightProjections[i])
 			{
 				return false;
 			}
@@ -1107,7 +1099,7 @@ namespace PonyEngine::Math
 			const T leftProjection = Dot(lhs.HalfExtents(), rotationAbs.Column(i));
 			const T projection = Dot(rotation.Column(i), rotatedDelta);
 
-			if (Abs(projection) > leftProjection + rhs.HalfExtent(i))
+			if (std::abs(projection) > leftProjection + rhs.HalfExtent(i))
 			{
 				return false;
 			}
@@ -1123,7 +1115,7 @@ namespace PonyEngine::Math
 					const T rightProjection = rhs.HalfExtent((j + 1) % 3) * rotationAbs[i, (j + 2) % 3] + rhs.HalfExtent((j + 2) % 3) * rotationAbs[i, (j + 1) % 3];
 					const T projection = rotatedDelta[(i + 2) % 3] * rotation[(i + 1) % 3, j] - rotatedDelta[(i + 1) % 3] * rotation[(i + 2) % 3, j];
 
-					if (Abs(projection) > leftProjection + rightProjection)
+					if (std::abs(projection) > leftProjection + rightProjection)
 					{
 						return false;
 					}

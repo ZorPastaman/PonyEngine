@@ -114,7 +114,7 @@ namespace PonyEngine::Math
 	{
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
-			if (Abs(small.Center()[i] - large.Center()[i]) > large.HalfExtent(i) - small.Radius())
+			if (std::abs(small.Center()[i] - large.Center()[i]) > large.HalfExtent(i) - small.Radius())
 			{
 				return false;
 			}
@@ -129,7 +129,7 @@ namespace PonyEngine::Math
 		const Vector<T, Size> delta = small.Center() - large.Center();
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
-			if (const T distance = Dot(delta, large.Axis(i)); Abs(distance) > large.HalfExtent(i) - small.Radius())
+			if (const T distance = Dot(delta, large.Axis(i)); std::abs(distance) > large.HalfExtent(i) - small.Radius())
 			{
 				return false;
 			}
@@ -143,7 +143,7 @@ namespace PonyEngine::Math
 	{
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
-			if (Abs(small.Center()[i] - large.Center()[i]) > large.HalfExtent(i) - small.HalfExtent(i))
+			if (std::abs(small.Center()[i] - large.Center()[i]) > large.HalfExtent(i) - small.HalfExtent(i))
 			{
 				return false;
 			}
@@ -169,7 +169,6 @@ namespace PonyEngine::Math
 	{
 		const Matrix<T, Size, Size> transpose = large.Axes().Transpose();
 		const Vector<T, Size> center = transpose * (small.Center() - large.Center());
-
 		return IsInside(OrientedBox<T, Size>(center, small.HalfExtents(), transpose), Box<T, Size>(large.HalfExtents()));
 	}
 
@@ -178,7 +177,6 @@ namespace PonyEngine::Math
 	{
 		const Vector<T, Size> center = TransformTranspose(large.Axes(), small.Center() - large.Center());
 		const Matrix<T, Size, Size> axes = MultiplyTranspose(large.Axes(), small.Axes());
-
 		return IsInside(OrientedBox<T, Size>(center, small.HalfExtents(), axes), Box<T, Size>(large.HalfExtents()));
 	}
 

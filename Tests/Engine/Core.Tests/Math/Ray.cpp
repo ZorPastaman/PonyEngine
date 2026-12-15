@@ -57,7 +57,7 @@ TEST_CASE("Ray main constructor", "[Math][Ray]")
 
 	const auto ray1 = PonyEngine::Math::Ray3D<float>(origin, PonyEngine::Math::Vector3<float>::Zero());
 	REQUIRE(ray1.Origin() == origin);
-	REQUIRE(ray1.Direction() == PonyEngine::Math::Vector3<float>());
+	REQUIRE(ray1.Direction() == PonyEngine::Math::Vector3<float>::Right());
 
 #if PONY_ENGINE_TESTING_BENCHMARK
 	BENCHMARK("Correct direction")
@@ -101,7 +101,7 @@ TEST_CASE("Ray create by target", "[Math][Ray]")
 
 	const auto ray1 = PonyEngine::Math::Ray3D<float>::CreateByTarget(origin, origin);
 	REQUIRE(ray1.Origin() == origin);
-	REQUIRE(ray1.Direction() == PonyEngine::Math::Vector3<float>());
+	REQUIRE(ray1.Direction() == PonyEngine::Math::Vector3<float>::Right());
 
 #if PONY_ENGINE_TESTING_BENCHMARK
 	BENCHMARK("Correct direction")
