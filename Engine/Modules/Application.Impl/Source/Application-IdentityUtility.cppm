@@ -15,7 +15,7 @@ export module PonyEngine.Application.Impl:IdentityUtility;
 
 import std;
 
-import PonyEngine.Meta;
+import PonyEngine.Utility;
 
 export namespace PonyEngine::Application
 {
@@ -26,7 +26,7 @@ export namespace PonyEngine::Application
 	/// @brief Gets the engine version.
 	/// @return Engine version.
 	[[nodiscard("Pure function")]]
-	constexpr Meta::Version EngineVersion() noexcept;
+	constexpr Utility::Version EngineVersion() noexcept;
 	/// @brief Gets the engine title.
 	/// @return Engine title.
 	[[nodiscard("Pure function")]]
@@ -43,7 +43,7 @@ export namespace PonyEngine::Application
 	/// @brief Gets the project version.
 	/// @return Project version.
 	[[nodiscard("Pure function")]]
-	constexpr Meta::Version ProjectVersion() noexcept;
+	constexpr Utility::Version ProjectVersion() noexcept;
 	/// @brief Gets the company title.
 	/// @return Company title.
 	[[nodiscard("Pure function")]]
@@ -61,9 +61,9 @@ namespace PonyEngine::Application
 		return PONY_STRINGIFY_VALUE(PONY_ENGINE_NAME);
 	}
 
-	constexpr Meta::Version EngineVersion() noexcept
+	constexpr Utility::Version EngineVersion() noexcept
 	{
-		return Meta::Version(PONY_ENGINE_VERSION_MAJOR, PONY_ENGINE_VERSION_MINOR, PONY_ENGINE_VERSION_PATCH, PONY_ENGINE_VERSION_TWEAK);
+		return Utility::Version(PONY_ENGINE_VERSION_MAJOR, PONY_ENGINE_VERSION_MINOR, PONY_ENGINE_VERSION_PATCH, PONY_ENGINE_VERSION_TWEAK);
 	}
 
 	constexpr std::string_view EngineTitle() noexcept
@@ -81,9 +81,9 @@ namespace PonyEngine::Application
 		return PONY_STRINGIFY_VALUE(PONY_PROJECT_NAME);
 	}
 
-	constexpr Meta::Version ProjectVersion() noexcept
+	constexpr Utility::Version ProjectVersion() noexcept
 	{
-		return Meta::Version(PONY_PROJECT_VERSION_MAJOR, PONY_PROJECT_VERSION_MINOR, PONY_PROJECT_VERSION_PATCH, PONY_PROJECT_VERSION_TWEAK);
+		return Utility::Version(PONY_PROJECT_VERSION_MAJOR, PONY_PROJECT_VERSION_MINOR, PONY_PROJECT_VERSION_PATCH, PONY_PROJECT_VERSION_TWEAK);
 	}
 
 	constexpr std::string_view CompanyTitle() noexcept

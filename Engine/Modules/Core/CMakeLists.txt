@@ -42,14 +42,13 @@ target_sources(PonyEngine.Core PUBLIC FILE_SET CXX_MODULES FILES
 	"Source/Memory.cppm"
 	"Source/Memory-Arena.cppm"
 	"Source/Memory-Utility.cppm"
-	"Source/Meta.cppm"
-	"Source/Meta-Version.cppm"
 	"Source/Thread.cppm"
 	"Source/Thread-Spin.cppm"
 	"Source/Utility.cppm"
 	"Source/Utility-Concepts.cppm"
 	"Source/Utility-Overload.cppm"
 	"Source/Utility-ScopeGuard.cppm"
+	"Source/Utility-Version.cppm"
 )
 
 set_target_properties(PonyEngine.Core PROPERTIES

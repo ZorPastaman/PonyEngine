@@ -12,11 +12,11 @@
 
 import std;
 
-import PonyEngine.Meta;
+import PonyEngine.Utility;
 
-TEST_CASE("Version: Default constructor", "[Meta][Version]")
+TEST_CASE("Version: Default constructor", "[Utility][Version]")
 {
-	constexpr auto version = PonyEngine::Meta::Version();
+	constexpr auto version = PonyEngine::Utility::Version();
 
 	STATIC_REQUIRE(version.Major() == 0u);
 	STATIC_REQUIRE(version.Minor() == 0u);
@@ -24,9 +24,9 @@ TEST_CASE("Version: Default constructor", "[Meta][Version]")
 	STATIC_REQUIRE(version.Tweak() == 0u);
 }
 
-TEST_CASE("Version: Single parameter constructor", "[Meta][Version]")
+TEST_CASE("Version: Single parameter constructor", "[Utility][Version]")
 {
-	constexpr auto version = PonyEngine::Meta::Version(5u);
+	constexpr auto version = PonyEngine::Utility::Version(5u);
 
 	STATIC_REQUIRE(version.Major() == 5u);
 	STATIC_REQUIRE(version.Minor() == 0u);
@@ -34,9 +34,9 @@ TEST_CASE("Version: Single parameter constructor", "[Meta][Version]")
 	STATIC_REQUIRE(version.Tweak() == 0u);
 }
 
-TEST_CASE("Version: Two parameter constructor", "[Meta][Version]")
+TEST_CASE("Version: Two parameter constructor", "[Utility][Version]")
 {
-	constexpr auto version = PonyEngine::Meta::Version(2u, 3u);
+	constexpr auto version = PonyEngine::Utility::Version(2u, 3u);
 
 	STATIC_REQUIRE(version.Major() == 2u);
 	STATIC_REQUIRE(version.Minor() == 3u);
@@ -44,9 +44,9 @@ TEST_CASE("Version: Two parameter constructor", "[Meta][Version]")
 	STATIC_REQUIRE(version.Tweak() == 0u);
 }
 
-TEST_CASE("Version: Three parameter constructor", "[Meta][Version]")
+TEST_CASE("Version: Three parameter constructor", "[Utility][Version]")
 {
-	constexpr auto version = PonyEngine::Meta::Version(1u, 5u, 7u);
+	constexpr auto version = PonyEngine::Utility::Version(1u, 5u, 7u);
 
 	STATIC_REQUIRE(version.Major() == 1u);
 	STATIC_REQUIRE(version.Minor() == 5u);
@@ -54,9 +54,9 @@ TEST_CASE("Version: Three parameter constructor", "[Meta][Version]")
 	STATIC_REQUIRE(version.Tweak() == 0u);
 }
 
-TEST_CASE("Version: Four parameter constructor", "[Meta][Version]")
+TEST_CASE("Version: Four parameter constructor", "[Utility][Version]")
 {
-	constexpr auto version = PonyEngine::Meta::Version(3u, 2u, 1u, 4u);
+	constexpr auto version = PonyEngine::Utility::Version(3u, 2u, 1u, 4u);
 
 	STATIC_REQUIRE(version.Major() == 3u);
 	STATIC_REQUIRE(version.Minor() == 2u);
@@ -64,10 +64,10 @@ TEST_CASE("Version: Four parameter constructor", "[Meta][Version]")
 	STATIC_REQUIRE(version.Tweak() == 4u);
 }
 
-TEST_CASE("Version: Copy constructor", "[Meta][Version]")
+TEST_CASE("Version: Copy constructor", "[Utility][Version]")
 {
-	constexpr auto original = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
-	constexpr PonyEngine::Meta::Version copy = original;
+	constexpr auto original = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
+	constexpr PonyEngine::Utility::Version copy = original;
 
 	STATIC_REQUIRE(copy.Major() == original.Major());
 	STATIC_REQUIRE(copy.Minor() == original.Minor());
@@ -75,9 +75,9 @@ TEST_CASE("Version: Copy constructor", "[Meta][Version]")
 	STATIC_REQUIRE(copy.Tweak() == original.Tweak());
 }
 
-TEST_CASE("Version: Move constructor", "[Meta][Version]")
+TEST_CASE("Version: Move constructor", "[Utility][Version]")
 {
-	auto original = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
+	auto original = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
 	const auto moved = std::move(original);
 
 	REQUIRE(moved.Major() == 1u);
@@ -86,10 +86,10 @@ TEST_CASE("Version: Move constructor", "[Meta][Version]")
 	REQUIRE(moved.Tweak() == 4u);
 }
 
-TEST_CASE("Version: Copy assignment", "[Meta][Version]")
+TEST_CASE("Version: Copy assignment", "[Utility][Version]")
 {
-	auto version1 = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
-	PonyEngine::Meta::Version version2;
+	auto version1 = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
+	PonyEngine::Utility::Version version2;
 	version2 = version1;
 
 	REQUIRE(version2.Major() == 1u);
@@ -98,10 +98,10 @@ TEST_CASE("Version: Copy assignment", "[Meta][Version]")
 	REQUIRE(version2.Tweak() == 4u);
 }
 
-TEST_CASE("Version: Move assignment", "[Meta][Version]")
+TEST_CASE("Version: Move assignment", "[Utility][Version]")
 {
-	auto version1 = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
-	PonyEngine::Meta::Version version2;
+	auto version1 = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
+	PonyEngine::Utility::Version version2;
 	version2 = std::move(version1);
 
 	REQUIRE(version2.Major() == 1u);
@@ -110,75 +110,75 @@ TEST_CASE("Version: Move assignment", "[Meta][Version]")
 	REQUIRE(version2.Tweak() == 4u);
 }
 
-TEST_CASE("Version: Major accessor", "[Meta][Version]")
+TEST_CASE("Version: Major accessor", "[Utility][Version]")
 {
 	SECTION("Const access")
 	{
-		constexpr auto version = PonyEngine::Meta::Version(5u, 0u, 0u, 0u);
+		constexpr auto version = PonyEngine::Utility::Version(5u, 0u, 0u, 0u);
 		STATIC_REQUIRE(version.Major() == 5u);
 	}
 
 	SECTION("Mutable access")
 	{
-		auto version = PonyEngine::Meta::Version();
+		auto version = PonyEngine::Utility::Version();
 		version.Major() = 10u;
 		REQUIRE(version.Major() == 10u);
 	}
 }
 
-TEST_CASE("Version: Minor accessor", "[Meta][Version]")
+TEST_CASE("Version: Minor accessor", "[Utility][Version]")
 {
 	SECTION("Const access")
 	{
-		constexpr auto version = PonyEngine::Meta::Version(0u, 7u, 0u, 0u);
+		constexpr auto version = PonyEngine::Utility::Version(0u, 7u, 0u, 0u);
 		STATIC_REQUIRE(version.Minor() == 7u);
 	}
 
 	SECTION("Mutable access")
 	{
-		auto version = PonyEngine::Meta::Version();
+		auto version = PonyEngine::Utility::Version();
 		version.Minor() = 15u;
 		REQUIRE(version.Minor() == 15u);
 	}
 }
 
-TEST_CASE("Version: Patch accessor", "[Meta][Version]")
+TEST_CASE("Version: Patch accessor", "[Utility][Version]")
 {
 	SECTION("Const access")
 	{
-		constexpr auto version = PonyEngine::Meta::Version(0u, 0u, 3u, 0u);
+		constexpr auto version = PonyEngine::Utility::Version(0u, 0u, 3u, 0u);
 		STATIC_REQUIRE(version.Patch() == 3u);
 	}
 
 	SECTION("Mutable access")
 	{
-		auto version = PonyEngine::Meta::Version();
+		auto version = PonyEngine::Utility::Version();
 		version.Patch() = 20u;
 		REQUIRE(version.Patch() == 20u);
 	}
 }
 
-TEST_CASE("Version: Tweak accessor", "[Meta][Version]")
+TEST_CASE("Version: Tweak accessor", "[Utility][Version]")
 {
 	SECTION("Const access")
 	{
-		constexpr auto version = PonyEngine::Meta::Version(0u, 0u, 0u, 9u);
+		constexpr auto version = PonyEngine::Utility::Version(0u, 0u, 0u, 9u);
 		STATIC_REQUIRE(version.Tweak() == 9u);
 	}
 
 	SECTION("Mutable access")
 	{
-		auto version = PonyEngine::Meta::Version();
+		auto version = PonyEngine::Utility::Version();
 		version.Tweak() = 25u;
 		REQUIRE(version.Tweak() == 25u);
 	}
 }
 
-TEST_CASE("Version: Data accessor", "[Meta][Version]")
+TEST_CASE("Version: Data accessor", "[Utility][Version]")
 {
 	SECTION("Const access")
 	{
-		constexpr auto version = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
+		constexpr auto version = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
 		const auto* data = version.Data();
 
 		REQUIRE(data[0] == 1u);
@@ -189,7 +189,7 @@ TEST_CASE("Version: Data accessor", "[Meta][Version]")
 
 	SECTION("Mutable access")
 	{
-		auto version = PonyEngine::Meta::Version();
+		auto version = PonyEngine::Utility::Version();
 		auto* data = version.Data();
 		data[0] = 5u;
 		data[1] = 6u;
@@ -203,11 +203,11 @@ TEST_CASE("Version: Data accessor", "[Meta][Version]")
 	}
 }
 
-TEST_CASE("Version: Subscript operator", "[Meta][Version]")
+TEST_CASE("Version: Subscript operator", "[Utility][Version]")
 {
 	SECTION("Const access")
 	{
-		constexpr auto version = PonyEngine::Meta::Version(10u, 20u, 30u, 40u);
+		constexpr auto version = PonyEngine::Utility::Version(10u, 20u, 30u, 40u);
 
 		STATIC_REQUIRE(version[0] == 10u);
 		STATIC_REQUIRE(version[1] == 20u);
@@ -217,7 +217,7 @@ TEST_CASE("Version: Subscript operator", "[Meta][Version]")
 
 	SECTION("Mutable access")
 	{
-		auto version = PonyEngine::Meta::Version();
+		auto version = PonyEngine::Utility::Version();
 		version[0] = 11u;
 		version[1] = 22u;
 		version[2] = 33u;
@@ -230,13 +230,13 @@ TEST_CASE("Version: Subscript operator", "[Meta][Version]")
 	}
 }
 
-TEST_CASE("Version: Comparison operators", "[Meta][Version]")
+TEST_CASE("Version: Comparison operators", "[Utility][Version]")
 {
 	SECTION("Equality")
 	{
-		constexpr auto v1 = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
-		constexpr auto v2 = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
-		constexpr auto v3 = PonyEngine::Meta::Version(1u, 2u, 3u, 5u);
+		constexpr auto v1 = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
+		constexpr auto v2 = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
+		constexpr auto v3 = PonyEngine::Utility::Version(1u, 2u, 3u, 5u);
 
 		STATIC_REQUIRE(v1 == v2);
 		STATIC_REQUIRE_FALSE(v1 == v3);
@@ -244,8 +244,8 @@ TEST_CASE("Version: Comparison operators", "[Meta][Version]")
 
 	SECTION("Inequality")
 	{
-		constexpr auto v1 = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
-		constexpr auto v2 = PonyEngine::Meta::Version(1u, 2u, 3u, 5u);
+		constexpr auto v1 = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
+		constexpr auto v2 = PonyEngine::Utility::Version(1u, 2u, 3u, 5u);
 
 		STATIC_REQUIRE(v1 != v2);
 		STATIC_REQUIRE_FALSE(v1 != v1);
@@ -253,9 +253,9 @@ TEST_CASE("Version: Comparison operators", "[Meta][Version]")
 
 	SECTION("Less than")
 	{
-		constexpr auto v1 = PonyEngine::Meta::Version(1u, 0u, 0u, 0u);
-		constexpr auto v2 = PonyEngine::Meta::Version(2u, 0u, 0u, 0u);
-		constexpr auto v3 = PonyEngine::Meta::Version(1u, 1u, 0u, 0u);
+		constexpr auto v1 = PonyEngine::Utility::Version(1u, 0u, 0u, 0u);
+		constexpr auto v2 = PonyEngine::Utility::Version(2u, 0u, 0u, 0u);
+		constexpr auto v3 = PonyEngine::Utility::Version(1u, 1u, 0u, 0u);
 
 		STATIC_REQUIRE(v1 < v2);
 		STATIC_REQUIRE(v1 < v3);
@@ -264,9 +264,9 @@ TEST_CASE("Version: Comparison operators", "[Meta][Version]")
 
 	SECTION("Less than or equal")
 	{
-		constexpr auto v1 = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
-		constexpr auto v2 = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
-		constexpr auto v3 = PonyEngine::Meta::Version(1u, 2u, 3u, 5u);
+		constexpr auto v1 = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
+		constexpr auto v2 = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
+		constexpr auto v3 = PonyEngine::Utility::Version(1u, 2u, 3u, 5u);
 
 		STATIC_REQUIRE(v1 <= v2);
 		STATIC_REQUIRE(v1 <= v3);
@@ -275,9 +275,9 @@ TEST_CASE("Version: Comparison operators", "[Meta][Version]")
 
 	SECTION("Greater than")
 	{
-		constexpr auto v1 = PonyEngine::Meta::Version(2u, 0u, 0u, 0u);
-		constexpr auto v2 = PonyEngine::Meta::Version(1u, 0u, 0u, 0u);
-		constexpr auto v3 = PonyEngine::Meta::Version(2u, 1u, 0u, 0u);
+		constexpr auto v1 = PonyEngine::Utility::Version(2u, 0u, 0u, 0u);
+		constexpr auto v2 = PonyEngine::Utility::Version(1u, 0u, 0u, 0u);
+		constexpr auto v3 = PonyEngine::Utility::Version(2u, 1u, 0u, 0u);
 
 		STATIC_REQUIRE(v1 > v2);
 		STATIC_REQUIRE(v3 > v2);
@@ -286,9 +286,9 @@ TEST_CASE("Version: Comparison operators", "[Meta][Version]")
 
 	SECTION("Greater than or equal")
 	{
-		constexpr auto v1 = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
-		constexpr auto v2 = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
-		constexpr auto v3 = PonyEngine::Meta::Version(1u, 2u, 3u, 5u);
+		constexpr auto v1 = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
+		constexpr auto v2 = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
+		constexpr auto v3 = PonyEngine::Utility::Version(1u, 2u, 3u, 5u);
 
 		STATIC_REQUIRE(v1 >= v2);
 		STATIC_REQUIRE(v3 >= v1);
@@ -297,9 +297,9 @@ TEST_CASE("Version: Comparison operators", "[Meta][Version]")
 
 	SECTION("Spaceship operator")
 	{
-		constexpr auto v1 = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
-		constexpr auto v2 = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
-		constexpr auto v3 = PonyEngine::Meta::Version(1u, 2u, 3u, 5u);
+		constexpr auto v1 = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
+		constexpr auto v2 = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
+		constexpr auto v3 = PonyEngine::Utility::Version(1u, 2u, 3u, 5u);
 
 		STATIC_REQUIRE((v1 <=> v2) == std::strong_ordering::equal);
 		STATIC_REQUIRE((v1 <=> v3) == std::strong_ordering::less);
@@ -307,46 +307,46 @@ TEST_CASE("Version: Comparison operators", "[Meta][Version]")
 	}
 }
 
-TEST_CASE("Version: Version number count constant", "[Meta][Version]")
+TEST_CASE("Version: Version number count constant", "[Utility][Version]")
 {
-	STATIC_REQUIRE(PonyEngine::Meta::Version::VersionNumberCount == 4uz);
+	STATIC_REQUIRE(PonyEngine::Utility::Version::VersionNumberCount == 4uz);
 }
 
-TEST_CASE("Version: Format - Default (3 numbers)", "[Meta][Version]")
+TEST_CASE("Version: Format - Default (3 numbers)", "[Utility][Version]")
 {
-	constexpr auto version = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
+	constexpr auto version = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
 	const auto formatted = std::format("{}", version);
 
 	REQUIRE(formatted == "1.2.3");
 }
 
-TEST_CASE("Version: Format - With :n1", "[Meta][Version]")
+TEST_CASE("Version: Format - With :n1", "[Utility][Version]")
 {
-	constexpr auto version = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
+	constexpr auto version = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
 	const auto formatted = std::format("{:n1}", version);
 
 	REQUIRE(formatted == "1");
 }
 
-TEST_CASE("Version: Format - With :n2", "[Meta][Version]")
+TEST_CASE("Version: Format - With :n2", "[Utility][Version]")
 {
-	constexpr auto version = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
+	constexpr auto version = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
 	const auto formatted = std::format("{:n2}", version);
 
 	REQUIRE(formatted == "1.2");
 }
 
-TEST_CASE("Version: Format - With :n3", "[Meta][Version]")
+TEST_CASE("Version: Format - With :n3", "[Utility][Version]")
 {
-	constexpr auto version = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
+	constexpr auto version = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
 	const auto formatted = std::format("{:n3}", version);
 
 	REQUIRE(formatted == "1.2.3");
 }
 
-TEST_CASE("Version: Format - With :n4", "[Meta][Version]")
+TEST_CASE("Version: Format - With :n4", "[Utility][Version]")
 {
-	constexpr auto version = PonyEngine::Meta::Version(1u, 2u, 3u, 4u);
+	constexpr auto version = PonyEngine::Utility::Version(1u, 2u, 3u, 4u);
 	const auto formatted = std::format("{:n4}", version);
 
 	REQUIRE(formatted == "1.2.3.4");

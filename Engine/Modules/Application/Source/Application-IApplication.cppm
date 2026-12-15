@@ -16,7 +16,7 @@ export module PonyEngine.Application:IApplication;
 import std;
 
 import PonyEngine.Chrono;
-import PonyEngine.Meta;
+import PonyEngine.Utility;
 
 import :IBuffer;
 import :ISleeper;
@@ -41,7 +41,7 @@ export namespace PonyEngine::Application
 		/// @return Engine version.
 		/// @note The function is thread-safe.
 		[[nodiscard("Pure function")]]
-		virtual Meta::Version EngineVersion() const noexcept = 0;
+		virtual Utility::Version EngineVersion() const noexcept = 0;
 		/// @brief Gets the engine title.
 		/// @return Engine title.
 		/// @remark The title is a string to use in views. To get a name for code, use @p EngineName().
@@ -65,7 +65,7 @@ export namespace PonyEngine::Application
 		/// @return Project version.
 		/// @note The function is thread-safe.
 		[[nodiscard("Pure function")]]
-		virtual Meta::Version ProjectVersion() const noexcept = 0;
+		virtual Utility::Version ProjectVersion() const noexcept = 0;
 		/// @brief Gets the company title.
 		/// @return Company title.
 		/// @remark The title is a string to use in views. To get a name for code, use @p CompanyName().

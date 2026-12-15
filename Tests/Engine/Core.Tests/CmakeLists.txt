@@ -27,9 +27,9 @@ target_sources(PonyEngine.Core.Tests PRIVATE
 	"Math/Transformations.cpp"
 	"Math/Vector.cpp"
 	"Memory/Arena.cpp"
-	"Meta/Version.cpp"
 	"Utility/Concepts.cpp"
 	"Utility/Enum.cpp"
+	"Utility/Version.cpp"
 )
 
 target_compile_definitions(PonyEngine.Core.Tests PRIVATE 

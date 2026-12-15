@@ -57,7 +57,7 @@ export namespace PonyEngine::Application
 		[[nodiscard("Pure function")]] 
 		virtual std::string_view EngineName() const noexcept override;
 		[[nodiscard("Pure function")]] 
-		virtual Meta::Version EngineVersion() const noexcept override;
+		virtual Utility::Version EngineVersion() const noexcept override;
 		[[nodiscard("Pure function")]] 
 		virtual std::string_view EngineTitle() const noexcept override;
 
@@ -66,7 +66,7 @@ export namespace PonyEngine::Application
 		[[nodiscard("Pure function")]] 
 		virtual std::string_view ProjectName() const noexcept override;
 		[[nodiscard("Pure function")]] 
-		virtual Meta::Version ProjectVersion() const noexcept override;
+		virtual Utility::Version ProjectVersion() const noexcept override;
 		[[nodiscard("Pure function")]] 
 		virtual std::string_view CompanyTitle() const noexcept override;
 		[[nodiscard("Pure function")]] 
@@ -442,7 +442,7 @@ namespace PonyEngine::Application
 		return Application::EngineName();
 	}
 
-	Meta::Version App::EngineVersion() const noexcept
+	Utility::Version App::EngineVersion() const noexcept
 	{
 		return Application::EngineVersion();
 	}
@@ -462,7 +462,7 @@ namespace PonyEngine::Application
 		return Application::ProjectName();
 	}
 
-	Meta::Version App::ProjectVersion() const noexcept
+	Utility::Version App::ProjectVersion() const noexcept
 	{
 		return Application::ProjectVersion();
 	}

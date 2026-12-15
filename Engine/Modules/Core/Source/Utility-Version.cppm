@@ -7,11 +7,11 @@
  * Repo: https://github.com/ZorPastaman/PonyEngine *
  ***************************************************/
 
-export module PonyEngine.Meta:Version;
+export module PonyEngine.Utility:Version;
 
 import std;
 
-export namespace PonyEngine::Meta
+export namespace PonyEngine::Utility
 {
 	/// @brief Version.
 	class Version final
@@ -118,7 +118,7 @@ export namespace PonyEngine::Meta
 /// @details The format is ":<version_args>".
 ///          Version args: n[1:4] - version number count.
 template<>
-struct std::formatter<PonyEngine::Meta::Version, char>
+struct std::formatter<PonyEngine::Utility::Version, char>
 {
 private:
 	std::size_t numbers = 3; ///< Version number count.
@@ -165,7 +165,7 @@ public:
 		return it;
 	}
 
-	std::format_context::iterator format(const PonyEngine::Meta::Version& version, std::format_context& context) const
+	std::format_context::iterator format(const PonyEngine::Utility::Version& version, std::format_context& context) const
 	{
 		auto it = context.out();
 
@@ -183,7 +183,7 @@ public:
 	}
 };
 
-namespace PonyEngine::Meta
+namespace PonyEngine::Utility
 {
 	constexpr Version::Version(const std::uint32_t major) noexcept :
 		Version(major, 0u, 0u, 0u)

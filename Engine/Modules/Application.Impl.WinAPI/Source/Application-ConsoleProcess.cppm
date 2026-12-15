@@ -60,11 +60,6 @@ namespace PonyEngine::Application
 	ConsoleProcess::ConsoleProcess(const std::span<const std::string_view> commandLine) :
 		Process(commandLine)
 	{
-		PONY_LOG(Application().LogService(), Log::LogType::Info, "Setting console ctrl handler.");
-		if (!SetConsoleCtrlHandler(&CtrlHandler, TRUE)) [[unlikely]]
-		{
-			PONY_LOG(Application().LogService(), Log::LogType::Error, "Failed to set console ctrl handler.");
-		}
 	}
 
 	void ConsoleProcess::CreateConsole() noexcept
@@ -78,6 +73,12 @@ namespace PonyEngine::Application
 		if (!SetConsoleOutputCP(CP_UTF8)) [[unlikely]]
 		{
 			PONY_LOG(Application().LogService(), Log::LogType::Error, "Failed to set output console CP. ErrorCode: '0x{:X}'.", GetLastError());
+		}
+
+		PONY_LOG(Application().LogService(), Log::LogType::Info, "Setting console ctrl handler.");
+		if (!SetConsoleCtrlHandler(&CtrlHandler, TRUE)) [[unlikely]]
+		{
+			PONY_LOG(Application().LogService(), Log::LogType::Error, "Failed to set console ctrl handler.");
 		}
 	}
 

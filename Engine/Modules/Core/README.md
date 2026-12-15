@@ -107,13 +107,6 @@ Classes:
 - [Arena](Source/Memory-Arena.cppm) - arena memory allocator;
 - [Utility](Source/Memory-Utility.cppm) - utilities for memory management.
 
-### [PonyEngine.Meta](Source/Meta.cppm)
-
-Utilities for describing different meta info.
-
-Classes:
-- [Version](Source/Meta-Version.cppm) - class that represents a standard 4-value version.
-
 ### [PonyEngine.Thread](Source/Thread.cppm)
 
 Utilities for threads.
@@ -129,7 +122,8 @@ Basic utilities.
 Utilities:
 - [Concepts](Source/Utility-Concepts.cppm) - basic concepts;
 - [Overload](Source/Utility-Overload.cppm) - overload pattern implementation;
-- [ScopeGuard](Source/Utility-ScopeGuard.cppm) - scope guard implementation.
+- [ScopeGuard](Source/Utility-ScopeGuard.cppm) - scope guard implementation;
+- [Version](Source/Utility-Version.cppm) - class that represents a standard 4-value version.
 
 ## C\++ headers
 

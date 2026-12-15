@@ -118,10 +118,6 @@ export namespace PonyEngine::Application
 		/// @brief Sets this process priority.
 		void SetProcessPriority() const noexcept;
 
-		/// @brief Initializes the application.
-		void Initialize();
-		/// @brief Finalizes the application.
-		void Finalize();
 		/// @brief Runs the main loop.
 		/// @return Exit code.
 		[[nodiscard("Pure function")]]
@@ -154,14 +150,28 @@ namespace PonyEngine::Application
 #ifndef NDEBUG
 		assert(sleeperCount.load(std::memory_order::relaxed) == 0uz && "Some sleepers weren't destroyed.");
 #endif
+		assert(mainThreadMmcss == nullptr && "Main thread mmcss wasn't reverted.");
 	}
 
 	int Process::Run()
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Wrong thread.");
 
-		Initialize();
-		const auto finalizeGuard = Utility::ScopeGuard([&]() noexcept { Finalize(); });
+		application->InitializeEarly();
+		const auto initializeEarlyScopeGuard = Utility::ScopeGuard([&]() noexcept { application->FinalizeEarly(); });
+		CreateConsole();
+		const auto consoleScopeGuard = Utility::ScopeGuard([&]() noexcept { DestroyConsole(); });
+		application->LogBasicInfo();
+		SetProcessPriority();
+		SetMainThreadRole();
+		const auto mainThreadRoleScopeGuard = Utility::ScopeGuard([&]() noexcept { RevertMainThreadMmcss(); });
+		AddProcessInterfaces();
+		const auto processInterfacesScopeGuard = Utility::ScopeGuard([&]() noexcept { RemoveProcessInterfaces(); });
+		application->InitializeNormal();
+		const auto initializeNormalScopeGuard = Utility::ScopeGuard([&]() noexcept { application->FinalizeNormal(); });
+		application->InitializeLate();
+		const auto initializeLateScopeGuard = Utility::ScopeGuard([&]() noexcept { application->FinalizeLate(); });
+
 		return RunMainLoop();
 	}
 
@@ -311,37 +321,6 @@ namespace PonyEngine::Application
 		{
 			PONY_LOG(application->LogService(), Log::LogType::Error, std::current_exception(), "Failed to set process priority. ErrorCode: '0x{:X}'.", GetLastError());
 		}
-	}
-
-	void Process::Initialize()
-	{
-		auto scopeGuardFlag = Utility::ScopeGuardFlag();
-
-		application->InitializeEarly();
-		const auto initializeEarlyScopeGuard = Utility::ScopeGuard([&]() noexcept { application->FinalizeEarly(); }, scopeGuardFlag);
-		CreateConsole();
-		const auto consoleScopeGuard = Utility::ScopeGuard([&]() noexcept { DestroyConsole(); }, scopeGuardFlag);
-		application->LogBasicInfo();
-		SetProcessPriority();
-		SetMainThreadRole();
-		const auto mainThreadRoleScopeGuard = Utility::ScopeGuard([&]() noexcept { RevertMainThreadMmcss(); }, scopeGuardFlag);
-		AddProcessInterfaces();
-		const auto processInterfacesScopeGuard = Utility::ScopeGuard([&]() noexcept { RemoveProcessInterfaces(); }, scopeGuardFlag);
-		application->InitializeNormal();
-		const auto initializeNormalScopeGuard = Utility::ScopeGuard([&]() noexcept { application->FinalizeNormal(); }, scopeGuardFlag);
-		application->InitializeLate();
-
-		scopeGuardFlag.Release();
-	}
-
-	void Process::Finalize()
-	{
-		application->FinalizeLate();
-		application->FinalizeNormal();
-		RemoveProcessInterfaces();
-		RevertMainThreadMmcss();
-		DestroyConsole();
-		application->FinalizeEarly();
 	}
 
 	int Process::RunMainLoop()
