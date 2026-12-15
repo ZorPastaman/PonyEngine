@@ -3,9 +3,9 @@
 This repo uses the following third-party libraries:
 
 ## Catch2
-- Version: v3.8.1
-- Repo: https://github.com/catchorg/Catch2/tree/v3.8.1
-- License: https://github.com/catchorg/Catch2/blob/v3.8.1/LICENSE.txt
+- Version: v3.16.1
+- Repo: https://github.com/catchorg/Catch2/tree/v3.16.1
+- License: https://github.com/catchorg/Catch2/blob/v3.16.1/LICENSE.txt
 - Integration: CMake Git dependency.
 - Modules that use it: none, only [unit tests](Tests) use it.
 
