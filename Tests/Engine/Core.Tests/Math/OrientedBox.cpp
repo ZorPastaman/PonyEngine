@@ -97,9 +97,9 @@ TEST_CASE("OrientedBox main constructor", "[Math][OrientedBox]")
 	REQUIRE(obb.HalfExtent(0) == -extents[0]);
 	REQUIRE(obb.HalfExtent(1) == extents[1]);
 	REQUIRE(obb.HalfExtent(2) == extents[2]);
-	REQUIRE(obb.Axis(0) == right);
-	REQUIRE(obb.Axis(1) == up);
-	REQUIRE(obb.Axis(2) == forward);
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(0), right.Normalized()));
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(1), up.Normalized()));
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(2), forward.Normalized()));
 
 #if PONY_ENGINE_TESTING_BENCHMARK
 	BENCHMARK("Bench")
@@ -180,25 +180,25 @@ TEST_CASE("OrientedBox access axis", "[Math][OrientedBox]")
 	constexpr auto forward = PonyEngine::Math::Vector3<float>(-4.f, 1.f, 2.f);
 	auto obb = PonyEngine::Math::OrientedCuboid<float>();
 	obb.Axis(1, up);
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(1), up));
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(1), up.Normalized()));
 	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.HalfExtent(1), 0.f));
 
 	obb.HalfExtent(2, 5.f);
 	obb.Axis(2, forward);
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(2), forward));
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(2), forward.Normalized()));
 	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.HalfExtent(2), 5.f));
 
 	obb.HalfExtent(0, 8.f);
 	obb.Axis(0, PonyEngine::Math::Vector3<float>::Zero());
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(0), PonyEngine::Math::Vector3<float>::Zero()));
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(0), PonyEngine::Math::Vector3<float>::Right()));
 	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.HalfExtent(0), 8.f));
 
 	constexpr auto extents = PonyEngine::Math::Vector3<float>(-3.f, 2.f, 6.f);
 	obb = PonyEngine::Math::OrientedCuboid<float>(extents);
 	obb.Axes(PonyEngine::Math::Matrix3x3<float>(right, up, forward));
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(0), right));
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(1), up));
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(2), forward));
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(0), right.Normalized()));
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(1), up.Normalized()));
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(obb.Axis(2), forward.Normalized()));
 	REQUIRE(obb.Axes().Column(0) == obb.Axis(0));
 	REQUIRE(obb.Axes().Column(1) == obb.Axis(1));
 	REQUIRE(obb.Axes().Column(2) == obb.Axis(2));
@@ -326,54 +326,6 @@ TEST_CASE("OrientedBox corner", "[Math][OrientedBox]")
 #endif
 }
 
-TEST_CASE("OrientedBox normalize", "[Math][OrientedBox]")
-{
-	constexpr auto center = PonyEngine::Math::Vector3<float>::Zero();
-	constexpr auto halfExtents = PonyEngine::Math::Vector3<float>::One();
-	constexpr auto axes = PonyEngine::Math::Matrix3x3<float>(
-		PonyEngine::Math::Vector3<float>(2.f, 0.f, 0.f),
-		PonyEngine::Math::Vector3<float>(0.f, 0.f, 0.f),
-		PonyEngine::Math::Vector3<float>(0.f, 0.f, 4.f)
-	);
-	auto box = PonyEngine::Math::OrientedCuboid<float>(center, halfExtents, axes);
-	const auto normalized = box.Normalized();
-	box.Normalize();
-
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(box.Axis(0).Magnitude(), 1.f));
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(box.Axis(1).Magnitude(), 0.f));
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(box.Axis(2).Magnitude(), 1.f));
-
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(box.HalfExtent(0), 2.f));
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(box.HalfExtent(1), 0.f));
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(box.HalfExtent(2), 4.f));
-
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(normalized, box));
-
-#if PONY_ENGINE_TESTING_BENCHMARK
-	BENCHMARK("Normalize")
-	{
-		auto testBox = PonyEngine::Math::OrientedCuboid<float>(PonyEngine::Math::Vector3<float>(4.f, -5.f, 1.f), PonyEngine::Math::Vector3<float>(41.f, 5.f, 12.f), 
-			PonyEngine::Math::Matrix3x3<float>(
-				PonyEngine::Math::Vector3<float>(2.f, 0.f, 0.f),
-				PonyEngine::Math::Vector3<float>(0.f, 0.f, 0.f),
-				PonyEngine::Math::Vector3<float>(0.f, 0.f, 4.f)
-		));
-		testBox.Normalize();
-		return testBox;
-	};
-	BENCHMARK("Normalized")
-	{
-		const auto testBox = PonyEngine::Math::OrientedCuboid<float>(PonyEngine::Math::Vector3<float>(4.f, -5.f, 1.f), PonyEngine::Math::Vector3<float>(41.f, 5.f, 12.f),
-			PonyEngine::Math::Matrix3x3<float>(
-				PonyEngine::Math::Vector3<float>(2.f, 0.f, 0.f),
-				PonyEngine::Math::Vector3<float>(0.f, 0.f, 0.f),
-				PonyEngine::Math::Vector3<float>(0.f, 0.f, 4.f)
-		));
-		return testBox.Normalized();
-	};
-#endif
-}
-
 TEST_CASE("OrientedBox isFinite", "[Math][OrientedBox]")
 {
 	constexpr auto center = PonyEngine::Math::Vector3<float>(4.f, -5.f, 1.f);
@@ -427,31 +379,6 @@ TEST_CASE("OrientedBox are axes perpendicular", "[Math][OrientedBox]")
 	BENCHMARK("Bench")
 	{
 		return PonyEngine::Math::OrientedCuboid<float>(PonyEngine::Math::Vector3<float>(4.f, -5.f, 1.f), PonyEngine::Math::Vector3<float>(3.f, 2.f, 6.f)).AreAxesPerpendicular();
-	};
-#endif
-}
-
-TEST_CASE("OrientedBox has zero axis", "[Math][OrientedBox]")
-{
-	constexpr auto center = PonyEngine::Math::Vector3<float>(4.f, -5.f, 1.f);
-	constexpr auto extents = PonyEngine::Math::Vector3<float>(3.f, 2.f, 6.f);
-	auto axes = PonyEngine::Math::RotationMatrix(PonyEngine::Math::Vector3<float>(2.3f, -1.8f, 3.f));
-	auto cuboid = PonyEngine::Math::OrientedCuboid<float>(center, extents, axes);
-	REQUIRE_FALSE(cuboid.HasZeroAxis());
-
-	for (std::size_t i = 0; i < 3; ++i)
-	{
-		auto ax = axes;
-		ax.Column(i, PonyEngine::Math::Vector3<float>::Zero());
-		cuboid.Axes(ax);
-		REQUIRE(cuboid.HasZeroAxis());
-		cuboid.Axes(axes);
-	}
-
-#if PONY_ENGINE_TESTING_BENCHMARK
-	BENCHMARK("Bench")
-	{
-		return PonyEngine::Math::OrientedCuboid<float>(PonyEngine::Math::Vector3<float>(4.f, -5.f, 1.f), PonyEngine::Math::Vector3<float>(3.f, 2.f, 6.f)).HasZeroAxis();
 	};
 #endif
 }

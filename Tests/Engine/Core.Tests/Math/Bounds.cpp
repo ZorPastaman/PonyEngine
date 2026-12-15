@@ -226,7 +226,7 @@ TEST_CASE("Bounding box to oriented box with compact trs", "[Math][Bounds]")
 	const auto orientedBox = PonyEngine::Math::OrientedBoundingBox(cuboid, axes);
 	REQUIRE(PonyEngine::Math::AreAlmostEqual(orientedBox.Center(), PonyEngine::Math::TransformPoint(axes, center)));
 	REQUIRE(PonyEngine::Math::AreAlmostEqual(orientedBox.HalfExtents(), cuboid.HalfExtents()));
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(orientedBox.Axes(), PonyEngine::Math::ExtractRSMatrixFromTRS(axes)));
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(orientedBox.Axes(), PonyEngine::Math::ExtractRotationMatrixFromTRS(axes)));
 
 #if PONY_ENGINE_TESTING_BENCHMARK
 	BENCHMARK("Bench")
@@ -248,7 +248,7 @@ TEST_CASE("Bounding box to oriented box with trs", "[Math][Bounds]")
 	const auto orientedBox = PonyEngine::Math::OrientedBoundingBox(cuboid, axes);
 	REQUIRE(PonyEngine::Math::AreAlmostEqual(orientedBox.Center(), PonyEngine::Math::TransformPoint(axes, center)));
 	REQUIRE(PonyEngine::Math::AreAlmostEqual(orientedBox.HalfExtents(), cuboid.HalfExtents()));
-	REQUIRE(PonyEngine::Math::AreAlmostEqual(orientedBox.Axes(), PonyEngine::Math::ExtractRSMatrixFromTRS(axes)));
+	REQUIRE(PonyEngine::Math::AreAlmostEqual(orientedBox.Axes(), PonyEngine::Math::ExtractRotationMatrixFromTRS(axes)));
 
 #if PONY_ENGINE_TESTING_BENCHMARK
 	BENCHMARK("Bench")

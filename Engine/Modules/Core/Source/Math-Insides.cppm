@@ -169,7 +169,6 @@ namespace PonyEngine::Math
 	{
 		const Matrix<T, Size, Size> transpose = large.Axes().Transpose();
 		const Vector<T, Size> center = transpose * (small.Center() - large.Center());
-
 		return IsInside(OrientedBox<T, Size>(center, small.HalfExtents(), transpose), Box<T, Size>(large.HalfExtents()));
 	}
 
@@ -178,7 +177,6 @@ namespace PonyEngine::Math
 	{
 		const Vector<T, Size> center = TransformTranspose(large.Axes(), small.Center() - large.Center());
 		const Matrix<T, Size, Size> axes = MultiplyTranspose(large.Axes(), small.Axes());
-
 		return IsInside(OrientedBox<T, Size>(center, small.HalfExtents(), axes), Box<T, Size>(large.HalfExtents()));
 	}
 

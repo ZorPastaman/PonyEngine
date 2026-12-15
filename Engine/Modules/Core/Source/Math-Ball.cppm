@@ -229,7 +229,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	constexpr bool Ball<T, Size>::IsFinite() const noexcept
 	{
-		return center.IsFinite() && Math::IsFinite(radius);
+		return center.IsFinite() && std::isfinite(radius);
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)

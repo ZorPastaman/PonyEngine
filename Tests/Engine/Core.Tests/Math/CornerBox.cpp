@@ -127,11 +127,11 @@ TEST_CASE("CornerBox access", "[Math][CornerBox]")
 
 TEST_CASE("CornerBox surface", "[Math][CornerBox]")
 {
-	constexpr auto size2 = PonyEngine::Math::Vector2<float>(-6.f, 4.f);
+	constexpr auto size2 = PonyEngine::Math::Vector2<float>(6.f, 4.f);
 	constexpr auto rect = PonyEngine::Math::CornerRect<float>(size2);
 	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(20.f, rect.Surface()));
 
-	constexpr auto size = PonyEngine::Math::Vector3<float>(-6.f, 4.f, 12.f);
+	constexpr auto size = PonyEngine::Math::Vector3<float>(6.f, 4.f, 12.f);
 	constexpr auto cuboid = PonyEngine::Math::CornerCuboid<float>(size);
 	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(288.f, cuboid.Surface()));
 
@@ -149,11 +149,11 @@ TEST_CASE("CornerBox surface", "[Math][CornerBox]")
 
 TEST_CASE("CornerBox volume", "[Math][CornerBox]")
 {
-	constexpr auto size2 = PonyEngine::Math::Vector2<float>(-6.f, 4.f);
+	constexpr auto size2 = PonyEngine::Math::Vector2<float>(6.f, 4.f);
 	constexpr auto rect = PonyEngine::Math::CornerRect<float>(size2);
 	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(24.f, rect.Volume()));
 
-	constexpr auto size = PonyEngine::Math::Vector3<float>(-6.f, 4.f, 12.f);
+	constexpr auto size = PonyEngine::Math::Vector3<float>(6.f, 4.f, 12.f);
 	constexpr auto cuboid = PonyEngine::Math::CornerCuboid<float>(size);
 	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(288.f, cuboid.Volume()));
 

@@ -291,6 +291,8 @@ TEST_CASE("Float to unorm", "[Math][Common]")
 	STATIC_REQUIRE(PonyEngine::Math::NormalizedToUnorm<std::uint32_t>(-0.5) == 0u);
 	STATIC_REQUIRE(PonyEngine::Math::NormalizedToUnorm<std::uint32_t>(1.5) == std::numeric_limits<std::uint32_t>::max());
 
+	STATIC_REQUIRE(PonyEngine::Math::NormalizedToUnorm<std::uint32_t, 4, 5>(1.) == ((1u << 5) - 1) << 4);
+
 	STATIC_REQUIRE(PonyEngine::Math::NormalizedToUnorm<std::uint32_t>(0.f) == 0u);
 	STATIC_REQUIRE(PonyEngine::Math::NormalizedToUnorm<std::uint32_t>(1.f) == std::numeric_limits<std::uint32_t>::max());
 	STATIC_REQUIRE(PonyEngine::Math::NormalizedToUnorm<std::uint32_t>(0.5f) == std::numeric_limits<std::uint32_t>::max() / 2u + 1);
@@ -345,6 +347,9 @@ TEST_CASE("Unorm to unorm", "[Math][Common]")
 	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint8_t>(std::numeric_limits<std::uint32_t>::max()) == 255u);
 	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint8_t>(std::numeric_limits<std::uint32_t>::max() / 2) == 127u);
 
+	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint32_t, 4, 4, std::uint8_t, 2, 4>(std::uint8_t{((1 << 4) - 1) << 2}) == ((1u << 4) - 1) << 4);
+	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint64_t, 40, 4, std::uint8_t, 2, 4>(std::uint8_t{ ((1 << 4) - 1) << 2 }) == ((1ull << 4) - 1) << 40);
+
 	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint32_t>(std::uint8_t{0}) == 0u);
 	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint32_t>(std::uint8_t{255}) == std::numeric_limits<std::uint32_t>::max());
 	STATIC_REQUIRE(PonyEngine::Math::UnormToUnorm<std::uint32_t>(std::uint8_t{128}) == 2155905152u);
@@ -362,6 +367,8 @@ TEST_CASE("Unorm to float", "[Math][Common]")
 	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<float>(std::uint8_t{0}), 0.f));
 	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<float>(std::uint8_t{255}), 1.f));
 	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<float>(std::uint8_t{128}), 0.5f, PonyEngine::Math::Tolerance<float>{.absolute = 0.01f}));
+
+	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<float, std::uint8_t, 2, 4>(std::uint8_t{((1 << 4) - 1) << 2}), 1.f));
 
 	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<double>(0u), 0.));
 	STATIC_REQUIRE(PonyEngine::Math::AreAlmostEqual(PonyEngine::Math::UnormToNormalized<double>(std::numeric_limits<std::uint32_t>::max()), 1.));

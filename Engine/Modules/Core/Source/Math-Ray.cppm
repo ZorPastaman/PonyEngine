@@ -51,12 +51,12 @@ export namespace PonyEngine::Math
 
 		static constexpr std::size_t Dimension = Size; ///< Dimension.
 
-		/// @brief Creates a ray with a zero ray.
+		/// @brief Creates a ray with a zero origin and a direction which first component is 1.
 		[[nodiscard("Pure constructor")]]
 		Ray() noexcept;
 		/// @brief Creates a ray.
 		/// @param origin Ray origin.
-		/// @param direction Ray direction. It's normalized automatically with a fallback to a zero vector.
+		/// @param direction Ray direction. It's normalized automatically with a fallback to a vector which first component is 1.
 		[[nodiscard("Pure constructor")]]
 		Ray(const Vector<T, Size>& origin, const Vector<T, Size>& direction) noexcept;
 		[[nodiscard("Pure constructor")]]
@@ -85,7 +85,7 @@ export namespace PonyEngine::Math
 		[[nodiscard("Pure constructor")]]
 		const Vector<T, Size>& Direction() const noexcept;
 		/// @brief Sets the ray direction.
-		/// @param direction Direction. It's normalized automatically with a fallback to a zero vector.
+		/// @param direction Direction. It's normalized automatically with a fallback to a vector which first component is 1.
 		void Direction(const Vector<T, Size>& direction) noexcept;
 
 		/// @brief Creates a ray with the same origin but an opposite direction.
@@ -129,6 +129,8 @@ export namespace PonyEngine::Math
 		bool operator ==(const Ray& other) const noexcept = default;
 
 	private:
+		static constexpr Vector<T, Size> DefaultDirection = Vector<T, Size>::CreateOneValue(T{1}, 0uz); ///< Default direction.
+
 		Vector<T, Size> origin; ///< Ray origin.
 		Vector<T, Size> direction; ///< Ray direction.
 	};
@@ -183,14 +185,14 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	Ray<T, Size>::Ray() noexcept :
 		origin(Vector<T, Size>::Zero()),
-		direction(Vector<T, Size>::Zero())
+		direction(DefaultDirection)
 	{
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	Ray<T, Size>::Ray(const Vector<T, Size>& origin, const Vector<T, Size>& direction) noexcept :
 		origin(origin),
-		direction(direction.Normalized(Vector<T, Size>::Zero()))
+		direction(direction.Normalized(DefaultDirection))
 	{
 	}
 
@@ -221,7 +223,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
 	void Ray<T, Size>::Direction(const Vector<T, Size>& direction) noexcept
 	{
-		this->direction = direction.Normalized(Vector<T, Size>::Zero());
+		this->direction = direction.Normalized(DefaultDirection);
 	}
 
 	template<std::floating_point T, std::size_t Size> requires (Size >= 1)
@@ -250,7 +252,6 @@ namespace PonyEngine::Math
 	Vector<T, Size> Ray<T, Size>::Project(const Vector<T, Size>& point, const RayBounds<T>& bounds) const noexcept
 	{
 		const T normalized = std::clamp(Normalize(point), bounds.min, bounds.max);
-
 		return Unnormalize(normalized);
 	}
 

@@ -162,12 +162,13 @@ export namespace PonyEngine::Math
 
 	/// @brief Converts the normalized floating point value to a unorm value.
 	/// @tparam To Target unorm type.
-	/// @tparam ToBitCount Number of bits in the target unorm type. Must be greater than 0 and less than or equal to the number of bits in the target unorm type.
+	/// @tparam ToBitOffset Bit offset in the target unorm type.
+	/// @tparam ToBitCount Number of bits in the target unorm type.
 	/// @tparam From Source floating point type.
 	/// @param from Floating point value. Clamped to [0, 1] automatically.
 	/// @return Unorm value.
-	template<std::unsigned_integral To, std::size_t ToBitCount = std::numeric_limits<To>::digits, std::floating_point From> [[nodiscard("Pure function")]]
-	constexpr To NormalizedToUnorm(From from) noexcept requires(ToBitCount > 0 && ToBitCount <= std::numeric_limits<To>::digits);
+	template<std::unsigned_integral To, std::size_t ToBitOffset = 0, std::size_t ToBitCount = std::numeric_limits<To>::digits, std::floating_point From> [[nodiscard("Pure function")]]
+	constexpr To NormalizedToUnorm(From from) noexcept requires(ToBitCount > 0 && ToBitOffset + ToBitCount <= std::numeric_limits<To>::digits);
 	/// @brief Converts the normalized floating point value to a snorm value.
 	/// @tparam To Target snorm type.
 	/// @tparam From Source floating point type.
@@ -178,23 +179,26 @@ export namespace PonyEngine::Math
 	constexpr To NormalizedToSnorm(From from) noexcept;
 	/// @brief Converts the unorm value to a unorm value of another type.
 	/// @tparam To Target unorm type.
-	/// @tparam ToBitCount Number of bits in the target unorm type. Must be greater than 0 and less than or equal to the number of bits in the target unorm type.
+	/// @tparam ToBitOffset Bit offset in the target unorm type.
+	/// @tparam ToBitCount Number of bits in the target unorm type.
 	/// @tparam From Source unorm type.
-	/// @tparam FromBitCount Number of bits in the source unorm type. Must be greater than 0 and less than or equal to the number of bits in the source unorm type.
+	/// @tparam FromBitOffset Bit offset in the source unorm type.
+	/// @tparam FromBitCount Number of bits in the source unorm type.
 	/// @param from Unorm value.
 	/// @return Unorm value.
-	template<std::unsigned_integral To, std::size_t ToBitCount = std::numeric_limits<To>::digits, 
-		std::unsigned_integral From, std::size_t FromBitCount = std::numeric_limits<From>::digits> [[nodiscard("Pure function")]]
-	constexpr To UnormToUnorm(From from) noexcept requires(ToBitCount > 0 && ToBitCount <= std::numeric_limits<To>::digits && 
-		FromBitCount > 0 && FromBitCount <= std::numeric_limits<From>::digits);
+	template<std::unsigned_integral To, std::size_t ToBitOffset = 0, std::size_t ToBitCount = std::numeric_limits<To>::digits, 
+		std::unsigned_integral From, std::size_t FromBitOffset = 0, std::size_t FromBitCount = std::numeric_limits<From>::digits> [[nodiscard("Pure function")]]
+	constexpr To UnormToUnorm(From from) noexcept requires(ToBitCount > 0 && ToBitOffset + ToBitCount <= std::numeric_limits<To>::digits && 
+		FromBitCount > 0 && FromBitOffset + FromBitCount <= std::numeric_limits<From>::digits);
 	/// @brief Converts the unorm value to a normalized floating point value.
 	/// @tparam To Target floating point type.
 	/// @tparam From Source unorm type.
-	/// @tparam FromBitCount Number of bits in the source unorm type. Must be greater than 0 and less than or equal to the number of bits in the source unorm type.
+	/// @tparam FromBitOffset Bit offset in the source unorm type.
+	/// @tparam FromBitCount Number of bits in the source unorm type.
 	/// @param from Unorm value.
 	/// @return Floating point value.
-	template<std::floating_point To, std::unsigned_integral From, std::size_t FromBitCount = std::numeric_limits<From>::digits> [[nodiscard("Pure function")]]
-	constexpr To UnormToNormalized(From from) noexcept requires(FromBitCount > 0 && FromBitCount <= std::numeric_limits<From>::digits);
+	template<std::floating_point To, std::unsigned_integral From, std::size_t FromBitOffset = 0, std::size_t FromBitCount = std::numeric_limits<From>::digits> [[nodiscard("Pure function")]]
+	constexpr To UnormToNormalized(From from) noexcept requires(FromBitCount > 0 && FromBitOffset + FromBitCount <= std::numeric_limits<From>::digits);
 	/// @brief Converts the snorm value to a snorm value of another type.
 	/// @tparam To Target snorm type.
 	/// @tparam From Source snorm type.
@@ -354,7 +358,7 @@ namespace PonyEngine::Math
 	}
 
 	template<std::floating_point Normalized, Utility::Arithmetic Value, Utility::Arithmetic Distance>
-	constexpr Normalized NormalizeDistance(Value value, Value origin, Distance distance) noexcept
+	constexpr Normalized NormalizeDistance(const Value value, const Value origin, const Distance distance) noexcept
 	{
 		using FloatingValue = FloatingFor<Value>;
 		using FloatingDistance = FloatingFor<Distance>;
@@ -380,17 +384,17 @@ namespace PonyEngine::Math
 		return std::clamp(NormalizeDistance<Normalized>(value, origin, distance), Normalized{-1}, Normalized{1});
 	}
 
-	template<std::unsigned_integral To, std::size_t ToBitCount, std::floating_point From>
-	constexpr To NormalizedToUnorm(const From from) noexcept requires (ToBitCount > 0 && ToBitCount <= std::numeric_limits<To>::digits)
+	template<std::unsigned_integral To, std::size_t ToBitOffset, std::size_t ToBitCount, std::floating_point From>
+	constexpr To NormalizedToUnorm(const From from) noexcept requires (ToBitCount > 0 && ToBitOffset + ToBitCount <= std::numeric_limits<To>::digits)
 	{
 		using FloatingUnorm = FloatingFor<To>;
 		using Floating = std::conditional_t<sizeof(FloatingUnorm) < sizeof(From), From, FloatingUnorm>;
 
-		constexpr To maxValue = static_cast<To>((1ull << ToBitCount) - 1ull);
+		constexpr To maxValue = static_cast<To>(std::numeric_limits<To>::max() >> (std::numeric_limits<To>::digits - ToBitCount));
 		constexpr Floating maxValueFloat = static_cast<Floating>(maxValue);
 
 		const Floating value = static_cast<Floating>(std::clamp(from, From{0}, From{1}));
-		return RoundToIntegral<To>(value * maxValueFloat);
+		return static_cast<To>(RoundToIntegral<To>(value * maxValueFloat) << ToBitOffset);
 	}
 
 	template<std::signed_integral To, std::floating_point From>
@@ -406,13 +410,23 @@ namespace PonyEngine::Math
 		return RoundToIntegral<To>(value * maxValueFloat);
 	}
 
-	template<std::unsigned_integral To, std::size_t ToBitCount, std::unsigned_integral From, std::size_t FromBitCount>
-	constexpr To UnormToUnorm(const From from) noexcept requires (ToBitCount > 0 && ToBitCount <= std::numeric_limits<To>::digits && 
-		FromBitCount > 0 && FromBitCount <= std::numeric_limits<From>::digits)
+	template<std::unsigned_integral To, std::size_t ToBitOffset, std::size_t ToBitCount, std::unsigned_integral From, std::size_t FromBitOffset, std::size_t FromBitCount>
+	constexpr To UnormToUnorm(const From from) noexcept requires (ToBitCount > 0 && ToBitOffset + ToBitCount <= std::numeric_limits<To>::digits && 
+		FromBitCount > 0 && FromBitOffset + FromBitCount <= std::numeric_limits<From>::digits)
 	{
-		if constexpr (std::is_same_v<To, From> && ToBitCount == FromBitCount)
+		if constexpr (ToBitCount == FromBitCount)
 		{
-			return from;
+			constexpr From maxValue = static_cast<From>(std::numeric_limits<From>::max() >> (std::numeric_limits<From>::digits - FromBitCount));
+			const auto value = (from >> FromBitOffset) & maxValue;
+
+			if constexpr (sizeof(To) > sizeof(value))
+			{
+				return static_cast<To>(value) << ToBitOffset;
+			}
+			else
+			{
+				return static_cast<To>(value << ToBitOffset);
+			}
 		}
 		else
 		{
@@ -420,20 +434,20 @@ namespace PonyEngine::Math
 			using ToFloating = FloatingFor<To>;
 			using Floating = std::conditional_t<sizeof(FromFloating) < sizeof(ToFloating), ToFloating, FromFloating>;
 
-			return NormalizedToUnorm<To, ToBitCount, Floating>(UnormToNormalized<Floating, From, FromBitCount>(from));
+			return NormalizedToUnorm<To, ToBitOffset, ToBitCount, Floating>(UnormToNormalized<Floating, From, FromBitOffset, FromBitCount>(from));
 		}
 	}
 
-	template<std::floating_point To, std::unsigned_integral From, std::size_t FromBitCount>
-	constexpr To UnormToNormalized(const From from) noexcept requires (FromBitCount > 0 && FromBitCount <= std::numeric_limits<From>::digits)
+	template<std::floating_point To, std::unsigned_integral From, std::size_t FromBitOffset, std::size_t FromBitCount>
+	constexpr To UnormToNormalized(const From from) noexcept requires (FromBitCount > 0 && FromBitOffset + FromBitCount <= std::numeric_limits<From>::digits)
 	{
 		using FloatingUnorm = FloatingFor<From>;
 		using Floating = std::conditional_t<sizeof(FloatingUnorm) < sizeof(To), To, FloatingUnorm>;
 
-		constexpr From maxValue = static_cast<From>((1ull << FromBitCount) - 1ull);
+		constexpr From maxValue = static_cast<From>(std::numeric_limits<From>::max() >> (std::numeric_limits<From>::digits - FromBitCount));
 		constexpr Floating maxValueFloat = static_cast<Floating>(maxValue);
 
-		const To value = static_cast<To>(static_cast<Floating>(from) / maxValueFloat);
+		const To value = static_cast<To>(static_cast<Floating>((from >> FromBitOffset) & maxValue) / maxValueFloat);
 		return std::clamp(value, To{0}, To{1});
 	}
 

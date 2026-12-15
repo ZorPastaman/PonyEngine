@@ -434,10 +434,20 @@ export namespace PonyEngine::Math
 	/// @tparam RowSize Row count.
 	/// @tparam ColumnSize Column count.
 	/// @param matrix Matrix to normalize.
-	/// @param fallback Fallback vector. This vector is returned if the magnitude of the vector is 0.
+	/// @param fallback Fallback vector. This vector is returned if the magnitude of a column is 0.
 	/// @return Normalized matrix.
 	template<std::floating_point T, std::size_t RowSize, std::size_t ColumnSize> [[nodiscard("Pure function")]]
 	Matrix<T, RowSize, ColumnSize> NormalizeColumns(const Matrix<T, RowSize, ColumnSize>& matrix, const Vector<T, RowSize>& fallback) noexcept 
+		requires (RowSize >= 1uz && ColumnSize >= 1uz);
+	/// @brief Normalizes the columns of the @p matrix.
+	/// @tparam T Component type.
+	/// @tparam RowSize Row count.
+	/// @tparam ColumnSize Column count.
+	/// @param matrix Matrix to normalize.
+	/// @param fallbacks Fallback vectors. This vector is returned if the magnitude of a column is 0.
+	/// @return Normalized matrix.
+	template<std::floating_point T, std::size_t RowSize, std::size_t ColumnSize> [[nodiscard("Pure function")]]
+	Matrix<T, RowSize, ColumnSize> NormalizeColumns(const Matrix<T, RowSize, ColumnSize>& matrix, std::span<const Vector<T, RowSize>, ColumnSize> fallbacks) noexcept
 		requires (RowSize >= 1uz && ColumnSize >= 1uz);
 	/// @brief Rounds the floating point matrix to an integral matrix component-wise and returns it as an integral value.
 	/// @tparam From Input type.
@@ -1416,6 +1426,19 @@ namespace PonyEngine::Math
 		for (std::size_t i = 0uz; i < ColumnSize; ++i)
 		{
 			answer.Column(i, matrix.Column(i).Normalized(fallback));
+		}
+
+		return answer;
+	}
+
+	template<std::floating_point T, std::size_t RowSize, std::size_t ColumnSize>
+	Matrix<T, RowSize, ColumnSize> NormalizeColumns(const Matrix<T, RowSize, ColumnSize>& matrix, const std::span<const Vector<T, RowSize>, ColumnSize> fallbacks) noexcept
+		requires (RowSize >= 1uz && ColumnSize >= 1uz)
+	{
+		Matrix<T, RowSize, ColumnSize> answer;
+		for (std::size_t i = 0uz; i < ColumnSize; ++i)
+		{
+			answer.Column(i, matrix.Column(i).Normalized(fallbacks[i]));
 		}
 
 		return answer;

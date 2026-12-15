@@ -292,17 +292,19 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t Size> requires (Size >= 1)
 	constexpr T Box<T, Size>::Surface() const noexcept
 	{
+		const Vector<T, Size> extents = Extents();
+
 		T answer = T{0};
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
 			T product = T{1};
 			for (std::size_t j = 0uz; j < i; ++j)
 			{
-				product *= Extent(j);
+				product *= extents[j];
 			}
 			for (std::size_t j = i + 1uz; j < Size; ++j)
 			{
-				product *= Extent(j);
+				product *= extents[j];
 			}
 			answer += product;
 		}
@@ -331,13 +333,7 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t Size> requires (Size >= 1)
 	constexpr Vector<T, Size> Box<T, Size>::Min() const noexcept
 	{
-		Vector<T, Size> answer;
-		for (std::size_t i = 0uz; i < Size; ++i)
-		{
-			answer[i] = Min(i);
-		}
-
-		return answer;
+		return center - halfExtents;
 	}
 
 	template<Utility::Arithmetic T, std::size_t Size> requires (Size >= 1)
@@ -349,13 +345,7 @@ namespace PonyEngine::Math
 	template<Utility::Arithmetic T, std::size_t Size> requires (Size >= 1)
 	constexpr Vector<T, Size> Box<T, Size>::Max() const noexcept
 	{
-		Vector<T, Size> answer;
-		for (std::size_t i = 0uz; i < Size; ++i)
-		{
-			answer[i] = Max(i);
-		}
-
-		return answer;
+		return center + halfExtents;
 	}
 
 	template<Utility::Arithmetic T, std::size_t Size> requires (Size >= 1)
@@ -364,7 +354,7 @@ namespace PonyEngine::Math
 		Vector<T, Size> corner;
 		for (std::size_t i = 0uz; i < Size; ++i, index >>= 1uz)
 		{
-			corner[i] = index & 1uz ? Max(i) : Min(i);
+			corner[i] = center[i] + (IsOdd(index) ? halfExtents[i] : -halfExtents[i]);
 		}
 
 		return corner;
@@ -382,7 +372,7 @@ namespace PonyEngine::Math
 			Vector<T, Size>& corner = corners[i];
 			for (std::size_t j = 0uz, index = i; j < Size; ++j, index >>= 1uz)
 			{
-				corner[j] = index & 1uz ? max[j] : min[j];
+				corner[j] = IsOdd(index) ? max[j] : min[j];
 			}
 		}
 
