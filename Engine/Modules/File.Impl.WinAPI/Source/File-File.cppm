@@ -51,6 +51,9 @@ export namespace PonyEngine::File
 		[[nodiscard("Pure function")]] 
 		virtual FileFlag Flags() const noexcept override;
 
+		[[nodiscard("Pure function")]]
+		virtual std::size_t Size() const override;
+
 		[[nodiscard("Must be used")]] 
 		virtual std::shared_ptr<IReadRequest> Read(const ReadParams& params, std::move_only_function<void(const IReadRequest&) noexcept> callback) override;
 		[[nodiscard("Must be used")]] 
@@ -118,6 +121,17 @@ namespace PonyEngine::File
 	FileFlag File::Flags() const noexcept
 	{
 		return fileInfo.Flags();
+	}
+
+	std::size_t File::Size() const
+	{
+		LARGE_INTEGER fileSize;
+		if (!GetFileSizeEx(fileHandle, &fileSize)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to get file size: Error code = '0x{:X}'", GetLastError()));
+		}
+
+		return static_cast<std::size_t>(fileSize.QuadPart);
 	}
 
 	std::shared_ptr<IReadRequest> File::Read(const ReadParams& params, std::move_only_function<void(const IReadRequest&) noexcept> callback)

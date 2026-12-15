@@ -42,6 +42,11 @@ export namespace PonyEngine::File
 		[[nodiscard("Pure function")]]
 		virtual FileFlag Flags() const noexcept = 0;
 
+		/// @brief Gets the file size.
+		/// @return File size in bytes.
+		[[nodiscard("Pure function")]]
+		virtual std::size_t Size() const = 0;
+
 		/// @brief Makes a read request.
 		/// @param params Read parameters.
 		/// @param callback Callback. Can be nullptr. It will be called on the caller thread or on an io thread. It may be called before the function returns.
