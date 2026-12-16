@@ -1275,7 +1275,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size>
 	constexpr Vector<T, Size - 1> ExtractTranslationFromTRS(const Matrix<T, Size, Size>& trsMatrix) noexcept requires (Size > 1)
 	{
-		return Vector<T, Size - 1>(trsMatrix.Span(Size - 1).subspan<0, Size - 1>());
+		return Vector<T, Size - 1>(trsMatrix.Span(Size - 1).template subspan<0, Size - 1>());
 	}
 
 	template<std::floating_point T, std::size_t Size>
@@ -1416,7 +1416,7 @@ namespace PonyEngine::Math
 		Matrix<T, Size - 1, Size - 1> rsMatrix;
 		for (std::size_t i = 0uz; i < Size - 1; ++i)
 		{
-			const auto vector = Vector<T, Size - 1>(trsMatrix.Span(i).subspan<0, Size - 1>());
+			const auto vector = Vector<T, Size - 1>(trsMatrix.Span(i).template subspan<0, Size - 1>());
 			rsMatrix.Column(i, vector);
 		}
 
@@ -1426,7 +1426,7 @@ namespace PonyEngine::Math
 	template<std::floating_point T, std::size_t Size>
 	constexpr Matrix<T, Size, Size> ExtractRSMatrixFromTRS(const Matrix<T, Size, Size + 1>& trsMatrix) noexcept
 	{
-		return Matrix<T, Size, Size>(trsMatrix.Span().subspan<0, Size * Size>());
+		return Matrix<T, Size, Size>(trsMatrix.Span().template subspan<0, Size * Size>());
 	}
 
 	template<std::floating_point T, std::size_t Size>
@@ -1435,7 +1435,7 @@ namespace PonyEngine::Math
 		Matrix<T, Size - 1, Size> trsMatrixCompact;
 		for (std::size_t i = 0uz; i < Size; ++i)
 		{
-			const auto vector = Vector<T, Size - 1>(trsMatrix.Span(i).subspan<0, Size - 1>());
+			const auto vector = Vector<T, Size - 1>(trsMatrix.Span(i).template subspan<0, Size - 1>());
 			trsMatrixCompact.Column(i, vector);
 		}
 
@@ -1531,7 +1531,7 @@ namespace PonyEngine::Math
 	constexpr Vector<T, Size> TransformPoint(const Matrix<T, Size + 1, Size + 1>& transformationMatrix, const Vector<T, Size>& vector) noexcept
 	{
 		const Vector<T, Size + 1> homogeneous = TransformHomogeneous(transformationMatrix, vector, T{1});
-		auto transformed = Vector<T, Size>(homogeneous.Span().subspan<0, Size>());
+		auto transformed = Vector<T, Size>(homogeneous.Span().template subspan<0, Size>());
 		if constexpr (PerspectiveDivision)
 		{
 			transformed *= T{1} / homogeneous[Size];
@@ -1550,7 +1550,7 @@ namespace PonyEngine::Math
 	constexpr Vector<T, Size> TransformDirection(const Matrix<T, Size + 1, Size + 1>& transformationMatrix, const Vector<T, Size>& vector) noexcept
 	{
 		const Vector<T, Size + 1> homogeneous = TransformHomogeneous(transformationMatrix, vector, T{0});
-		return Vector<T, Size>(homogeneous.Span().subspan<0, Size>());
+		return Vector<T, Size>(homogeneous.Span().template subspan<0, Size>());
 	}
 
 	template<std::floating_point T, std::size_t Size>

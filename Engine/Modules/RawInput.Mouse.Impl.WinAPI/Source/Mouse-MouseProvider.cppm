@@ -213,8 +213,8 @@ namespace PonyEngine::RawInput::Mouse
 	{
 		constexpr auto wheelMap = std::array<std::pair<USHORT, MouseWheel>, MouseWheelCount>
 		{
-			std::pair(RI_MOUSE_WHEEL, MouseWheel::Vertical),
-			std::pair(RI_MOUSE_HWHEEL, MouseWheel::Horizontal)
+			std::pair(USHORT{RI_MOUSE_WHEEL}, MouseWheel::Vertical),
+			std::pair(USHORT{RI_MOUSE_HWHEEL}, MouseWheel::Horizontal)
 		};
 
 		const float input = ToWheelInputValue(source.usButtonData);
