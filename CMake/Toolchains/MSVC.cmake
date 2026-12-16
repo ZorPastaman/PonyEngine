@@ -1,3 +1,2 @@
 set(CMAKE_CXX_COMPILER "cl.exe")
-
-include("${CMAKE_CURRENT_LIST_DIR}/MSVCCompatible.cmake")
+set(CMAKE_USER_MAKE_RULES_OVERRIDE_CXX "${CMAKE_CURRENT_LIST_DIR}/MSVCRules.cmake")

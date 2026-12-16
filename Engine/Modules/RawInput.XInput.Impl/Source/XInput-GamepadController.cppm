@@ -226,20 +226,20 @@ namespace PonyEngine::RawInput::XInput
 	{
 		static constexpr std::array<std::pair<WORD, Button>, ButtonCount> ButtonMap
 		{
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_DPAD_UP, Button::DpadUp),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_DPAD_DOWN, Button::DpadDown),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_DPAD_LEFT, Button::DpadLeft),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_DPAD_RIGHT, Button::DpadRight),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_START, Button::Start),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_BACK, Button::Back),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_LEFT_THUMB, Button::LeftThumb),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_RIGHT_THUMB, Button::RightThumb),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_LEFT_SHOULDER, Button::LeftShoulder),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_RIGHT_SHOULDER, Button::RightShoulder),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_A, Button::A),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_B, Button::B),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_X, Button::X),
-			std::pair<WORD, Button>(XINPUT_GAMEPAD_Y, Button::Y)
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_DPAD_UP}, Button::DpadUp),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_DPAD_DOWN}, Button::DpadDown),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_DPAD_LEFT}, Button::DpadLeft),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_DPAD_RIGHT}, Button::DpadRight),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_START}, Button::Start),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_BACK}, Button::Back),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_LEFT_THUMB}, Button::LeftThumb),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_RIGHT_THUMB}, Button::RightThumb),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_LEFT_SHOULDER}, Button::LeftShoulder),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_RIGHT_SHOULDER}, Button::RightShoulder),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_A}, Button::A),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_B}, Button::B),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_X}, Button::X),
+			std::pair<WORD, Button>(WORD{XINPUT_GAMEPAD_Y}, Button::Y)
 		};
 
 		std::size_t count = 0uz;

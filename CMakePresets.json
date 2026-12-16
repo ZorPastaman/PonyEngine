@@ -74,7 +74,7 @@
 			"inherits": "Runtime",
 			"hidden": true,
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "Debug",
+				"CMAKE_BUILD_TYPE": "PONY_DEBUG",
 				"PONY_ENGINE_LOG_LEVEL": "Debug",
 				"PONY_ENGINE_LOG_STACKTRACE_LEVEL": "Error",
 				"PONY_MAKE_GROUPS": true
@@ -85,8 +85,7 @@
 			"inherits": "Runtime",
 			"hidden": true,
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "Debug",
-				"PONY_ENGINE_OPTIMIZED_DEBUG": true,
+				"CMAKE_BUILD_TYPE": "PONY_OPTIMIZED",
 				"PONY_ENGINE_LOG_LEVEL": "Info",
 				"PONY_ENGINE_LOG_STACKTRACE_LEVEL": "Fatal",
 				"PONY_MAKE_GROUPS": true
@@ -97,7 +96,7 @@
 			"inherits": "Runtime",
 			"hidden": true,
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "RelWithDebInfo",
+				"CMAKE_BUILD_TYPE": "PONY_RELEASE",
 				"PONY_ENGINE_LOG_LEVEL": "Warning",
 				"PONY_ENGINE_LOG_STACKTRACE_LEVEL": "Fatal",
 				"PONY_MAKE_GROUPS": false
@@ -108,7 +107,7 @@
 			"inherits": "Runtime",
 			"hidden": true,
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "Release",
+				"CMAKE_BUILD_TYPE": "PONY_SHIPPING",
 				"PONY_ENGINE_LOG_LEVEL": "Error",
 				"PONY_ENGINE_LOG_STACKTRACE_LEVEL": "Fatal",
 				"PONY_MAKE_GROUPS": false
@@ -253,7 +252,7 @@
 			"inherits": "Tools",
 			"hidden": true,
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "Debug"
+				"CMAKE_BUILD_TYPE": "PONY_DEBUG"
 			}
 		},
 		{
@@ -261,8 +260,7 @@
 			"inherits": "Tools",
 			"hidden": true,
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "Debug",
-				"PONY_ENGINE_OPTIMIZED_DEBUG": true
+				"CMAKE_BUILD_TYPE": "PONY_OPTIMIZED"
 			}
 		},
 		{
@@ -270,7 +268,7 @@
 			"inherits": "Tools",
 			"hidden": true,
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "RelWithDebInfo"
+				"CMAKE_BUILD_TYPE": "PONY_RELEASE"
 			}
 		},
 		{
@@ -278,7 +276,7 @@
 			"inherits": "Tools",
 			"hidden": true,
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "Release"
+				"CMAKE_BUILD_TYPE": "PONY_SHIPPING"
 			}
 		},
 		{
