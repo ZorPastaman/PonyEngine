@@ -7,7 +7,7 @@
  * Repo: https://github.com/ZorPastaman/PonyEngine *
  ***************************************************/
 
-#include "toml++/toml.hpp"
+#include <cstdlib>
 
 import std;
 
@@ -16,6 +16,8 @@ import PonyEngine.FileSystem;
 import PonyTools.DepFile;
 import PonyTools.FileSystem;
 import PonyTools.World;
+
+import tomlplusplus;
 
  /// @brief Parsed command.
 struct Command final

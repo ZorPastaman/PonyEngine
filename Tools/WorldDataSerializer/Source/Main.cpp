@@ -9,14 +9,14 @@
 
 #include "PonyEngine/Macro/Compiler.h"
 
-#include "toml++/toml.hpp"
-
 import std;
 
 import PonyEngine.Math;
 import PonyEngine.World.Meta;
 
 import PonyTools.Memory;
+
+import tomlplusplus;
 
 constexpr std::string_view NamePropertyName = "name"; ///< Name property name.
 constexpr std::string_view ObjectPropertyName = "object"; ///< Object property name.

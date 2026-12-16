@@ -10,9 +10,9 @@ This repo uses the following third-party libraries:
 - Modules that use it: none, only [unit tests](Tests) use it.
 
 ## TOML++
-- Version: v3.4.0
-- Repo: https://github.com/marzer/tomlplusplus/tree/v3.4.0
-- License: https://github.com/marzer/tomlplusplus/blob/v3.4.0/LICENSE
+- Version: v3.5.1
+- Repo: https://github.com/marzer/tomlplusplus/tree/v3.5.1
+- License: https://github.com/marzer/tomlplusplus/blob/v3.5.1/LICENSE
 - Integration: CMake Git dependency.
 - Modules that use it:
 	- [PonyTools.TextCompiler](Tools/TextCompiler)

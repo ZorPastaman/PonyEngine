@@ -9,12 +9,12 @@
 
 #include <cstdlib>
 
-#include "toml++/toml.hpp"
-
 import std;
 
 import PonyTools.DepFile;
 import PonyTools.FileSystem;
+
+import tomlplusplus;
 
 /// @brief Parsed load command.
 struct LoadCommand final

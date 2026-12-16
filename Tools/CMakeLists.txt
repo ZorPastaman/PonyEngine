@@ -3,10 +3,11 @@ message(STATUS "Configuring tools")
 include(FetchContent)
 
 message(STATUS "Fetching TOML++")
+set(TOMLPLUSPLUS_BUILD_MODULES ON)
 FetchContent_Declare(
 	tomlplusplus
 	GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
-	GIT_TAG v3.4.0
+	GIT_TAG v3.5.1
 	GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(tomlplusplus)

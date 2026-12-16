@@ -9,14 +9,14 @@
 
 #include <cstdlib>
 
-#include "toml++/toml.hpp"
-
 import std;
 
 import PonyTools.DepFile;
 import PonyTools.FileSystem;
 import PonyTools.PackManifest;
 import PonyTools.Serialization;
+
+import tomlplusplus;
 
 /// @brief Parsed manifest command.
 struct ManifestCommand final

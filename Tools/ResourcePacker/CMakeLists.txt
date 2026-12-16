@@ -23,5 +23,5 @@ set_target_properties(PonyTools.ResourcePacker PROPERTIES
 
 target_link_libraries(PonyTools.ResourcePacker PRIVATE
 	PonyTools.Utility
-	tomlplusplus::tomlplusplus
+	tomlplusplus::modules
 )
