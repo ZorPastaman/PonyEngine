@@ -120,6 +120,23 @@ namespace PonyTools::DepFile
 
 	std::string DepData::ConvertPathToDepPath(const std::filesystem::path& path)
 	{
-		return '"' + path.generic_string() + '"';
+		const std::string genericPath = path.generic_string();
+
+		std::string depPath;
+		depPath.reserve(genericPath.size());
+
+		for (const char c : genericPath)
+		{
+			if (c == ' ') [[unlikely]]
+			{
+				depPath += "\\ ";
+			}
+			else [[likely]]
+			{
+				depPath += c;
+			}
+		}
+
+		return depPath;
 	}
 }
