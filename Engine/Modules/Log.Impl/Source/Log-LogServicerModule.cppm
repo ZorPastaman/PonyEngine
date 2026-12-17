@@ -45,6 +45,11 @@ namespace PonyEngine::Log
 {
 	void LogServiceModule::StartUp(Application::IModuleContext& context)
 	{
+		if (std::ranges::contains(context.Application().CommandLine(), "--no-log")) [[unlikely]]
+		{
+			return;
+		}
+
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
 		logService = std::make_unique<LogService>(context.Application());
@@ -58,6 +63,11 @@ namespace PonyEngine::Log
 
 	void LogServiceModule::ShutDown(Application::IModuleContext& context)
 	{
+		if (!logService) [[unlikely]]
+		{
+			return;
+		}
+
 		context.RemoveInterface<ILogHub>(*logService);
 		context.RemoveInterface<ILogService>(*logService);
 		logService.reset();

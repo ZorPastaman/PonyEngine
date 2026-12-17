@@ -49,7 +49,11 @@ namespace PonyEngine::Log::File
 {
 	void FileLoggerModule::StartUp(Application::IModuleContext& context)
 	{
-		ILogHub& logHub = context.Application().GetInterface<ILogHub>();
+		ILogHub* const logHub = context.Application().FindInterface<ILogHub>();
+		if (!logHub) [[unlikely]]
+		{
+			return;
+		}
 
 		const std::filesystem::path logPath = (context.Application().LocalDataDirectory() / PONY_STRINGIFY_VALUE(PONY_ENGINE_LOG_FILE_PATH)).lexically_normal();
 		if (std::filesystem::exists(logPath)) [[likely]]
@@ -66,13 +70,18 @@ namespace PonyEngine::Log::File
 
 		logger = std::make_unique<FileLogger>(logPath);
 		const auto loggerScopeGuard = Utility::ScopeGuard([&]() noexcept { logger.reset(); }, scopeGuardFlag);
-		logHub.AddLogger(*logger);
+		logHub->AddLogger(*logger);
 
 		scopeGuardFlag.Release();
 	}
 
 	void FileLoggerModule::ShutDown(Application::IModuleContext& context)
 	{
+		if (!logger) [[unlikely]]
+		{
+			return;
+		}
+
 		ILogHub& logHub = context.Application().GetInterface<ILogHub>();
 		logHub.RemoveLogger(*logger);
 		logger.reset();

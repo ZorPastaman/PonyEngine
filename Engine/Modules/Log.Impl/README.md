@@ -19,6 +19,12 @@ These variables are used to configure the build of the module:
 |:------------------------|:-------------:|:-------------------------------------------------|
 | `PONY_ENGINE_LOG_ORDER` | p             | PonyEngine.Log.Impl module initialization order. |
 
+## Command line
+
+| Param name | Values | Description                               |
+|:-----------|:-------|:------------------------------------------|
+| --no-log   | N/A    | If set, the log service won't be created. |
+
 ## For Pony Engine developers
 
 Main submodules:

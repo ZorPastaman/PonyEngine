@@ -45,18 +45,28 @@ namespace PonyEngine::Log::Console
 {
 	void ConsoleLoggerModule::StartUp(Application::IModuleContext& context)
 	{
+		ILogHub* const logHub = context.Application().FindInterface<ILogHub>();
+		if (!logHub) [[unlikely]]
+		{
+			return;
+		}
+
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 
-		ILogHub& logHub = context.Application().GetInterface<ILogHub>();
 		logger = std::make_unique<ConsoleLogger>();
 		const auto loggerScopeGuard = Utility::ScopeGuard([&]() noexcept { logger.reset(); }, scopeGuardFlag);
-		logHub.AddLogger(*logger);
+		logHub->AddLogger(*logger);
 
 		scopeGuardFlag.Release();
 	}
 
 	void ConsoleLoggerModule::ShutDown(Application::IModuleContext& context)
 	{
+		if (!logger) [[unlikely]]
+		{
+			return;
+		}
+
 		ILogHub& logHub = context.Application().GetInterface<ILogHub>();
 		logHub.RemoveLogger(*logger);
 		logger.reset();
