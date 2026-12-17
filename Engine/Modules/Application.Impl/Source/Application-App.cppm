@@ -544,7 +544,7 @@ namespace PonyEngine::Application
 		else
 		{
 			this->exitCode = exitCode;
-			PONY_LOG(logService, Log::LogType::Info, "Application stopped. Exit code: '{}'.", *this->exitCode);
+			Log::LogToLogService(logService, Log::LogType::Info, "Application stopped. Exit code: '{}'.", *this->exitCode);
 		}
 	}
 
@@ -941,31 +941,35 @@ namespace PonyEngine::Application
 	{
 		try
 		{
-			PONY_LOG(logService, Log::LogType::Info, "{} v{}", EngineTitle(), EngineVersion());
-			PONY_LOG(logService, Log::LogType::Info, "{} v{}", ProjectTitle(), ProjectVersion());
+			Log::LogToLogService(logService, Log::LogType::Info, "{} v{}", EngineTitle(), EngineVersion());
+			Log::LogToLogService(logService, Log::LogType::Info, "{} v{}", ProjectTitle(), ProjectVersion());
 
-			PONY_LOG(logService, Log::LogType::Info, "Hardware concurrency: '{}'.", std::thread::hardware_concurrency());
+			Log::LogToLogService(logService, Log::LogType::Info, "Hardware concurrency: '{}'.", std::thread::hardware_concurrency());
 			const MemoryStatus memoryStatus = GetMemoryStatus();
-			PONY_LOG(logService, Log::LogType::Info, "Physical memory: '{}' B ('{}' GiB).",
+			Log::LogToLogService(logService, Log::LogType::Info, "Physical memory: '{}' B ('{}' GiB).",
 				memoryStatus.physicalMemory.total, memoryStatus.physicalMemory.total / 1073741824ull);
 
-			PONY_LOG(logService, Log::LogType::Info, "Process ID: '{}'.", ProcessID());
-			PONY_LOG(logService, Log::LogType::Info, "Main thread ID: '{}'.", mainThreadId);
-			PONY_LOG(logService, Log::LogType::Info, "Command line:{}", MakeCommandLineString());
+			Log::LogToLogService(logService, Log::LogType::Info, "Process ID: '{}'.", ProcessID());
+			Log::LogToLogService(logService, Log::LogType::Info, "Main thread ID: '{}'.", mainThreadId);
+			Log::LogToLogService(logService, Log::LogType::Info, "Command line:{}", MakeCommandLineString());
 
-			PONY_LOG(logService, Log::LogType::Info, "Executable path: '{}'; Executable directory: '{}'; Root directory: '{}'.",
+			Log::LogToLogService(logService, Log::LogType::Info, "Executable path: '{}'; Executable directory: '{}'; Root directory: '{}'.",
 				executableFile.string(), executableDirectory.string(), rootDirectory.string());
-			PONY_LOG(logService, Log::LogType::Info, "Local data directory: '{}'; User data directory: '{}'; Temp data directory: '{}'.",
+			Log::LogToLogService(logService, Log::LogType::Info, "Local data directory: '{}'; User data directory: '{}'; Temp data directory: '{}'.",
 				localDataDirectory.string(), userDataDirectory.string(), tempDataDirectory.string());
-			PONY_LOG(logService, Log::LogType::Info, "Working directory: '{}'.", std::filesystem::current_path().string());
+			Log::LogToLogService(logService, Log::LogType::Info, "Working directory: '{}'.", std::filesystem::current_path().string());
 
-			process->LogThreadRoles();
+			Log::LogToLogService(logService, Log::LogType::Info, "Thread roles:");
+			for (std::size_t i = 0uz; i < process->ThreadRoleCount(); ++i)
+			{
+				Log::LogToLogService(logService, Log::LogType::Info, "Role: '{}'; {}.", process->ThreadRole(i), process->ThreadRoleDescription(i));
+			}
 
-			PONY_LOG(logService, Log::LogType::Info, "Engine start time point: '{}'.", startTimePoint.time_since_epoch());
+			Log::LogToLogService(logService, Log::LogType::Info, "Engine start time point: '{}'.", startTimePoint.time_since_epoch());
 		}
 		catch (...)
 		{
-			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On logging basic info.");
+			Log::LogToLogService(logService, Log::LogType::Error, std::current_exception(), "On logging basic info.");
 			// Strange but it's ok to ignore.
 		}
 	}
@@ -1243,7 +1247,7 @@ namespace PonyEngine::Application
 	{
 		for (const ITickable* const tickable : tickables)
 		{
-			PONY_LOG(logService, Log::LogType::Info, "{}", typeid(*tickable).name());
+			PONY_LOG(logService, Log::LogType::Info, typeid(*tickable).name());
 		}
 	}
 

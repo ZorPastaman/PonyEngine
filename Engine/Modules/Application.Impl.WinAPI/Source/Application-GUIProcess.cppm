@@ -118,8 +118,6 @@ namespace PonyEngine::Application
 	void GUIProcess::CreateConsole() noexcept
 	{
 #ifdef PONY_ENGINE_APPLICATION_CREATE_CONSOLE
-		PONY_LOG(Application().LogService(), Log::LogType::Info, "Creating console.");
-
 		if (!AllocConsole()) [[unlikely]]
 		{
 			PONY_LOG(Application().LogService(), Log::LogType::Error, "Failed to allocate console. ErrorCode = '0x{:X}'.", GetLastError());
@@ -159,8 +157,6 @@ namespace PonyEngine::Application
 		{
 			return;
 		}
-
-		PONY_LOG(Application().LogService(), Log::LogType::Info, "Destroying console.");
 
 		FILE* fp;
 		if (const errno_t error = freopen_s(&fp, "NUL", "w", stdout)) [[unlikely]]
@@ -223,7 +219,7 @@ namespace PonyEngine::Application
 			if (message.message == WM_QUIT) [[unlikely]]
 			{
 				const int exitCode = static_cast<int>(message.wParam);
-				PONY_LOG(Application().LogService(), Log::LogType::Info, "Quit message received. Stopping application with code '{}'.", exitCode);
+				Log::LogToLogService(Application().LogService(), Log::LogType::Info, "Quit message received. Stopping application with code '{}'.", exitCode);
 				Application().Stop(exitCode);
 			}
 

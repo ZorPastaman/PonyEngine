@@ -85,11 +85,11 @@ export namespace PonyEngine::Application
 		virtual MemoryStatus GetMemoryStatus() const override;
 
 		[[nodiscard("Pure function")]]
-		virtual void LogThreadRoles() const noexcept override;
-		[[nodiscard("Pure function")]]
 		virtual std::size_t ThreadRoleCount() const noexcept override;
 		[[nodiscard("Pure function")]]
 		virtual std::string_view ThreadRole(std::size_t index) const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::string ThreadRoleDescription(std::size_t index) override;
 		[[nodiscard("Pure function")]]
 		virtual std::optional<std::size_t> FindThreadRole(std::string_view role) const noexcept override;
 		[[nodiscard("Pure function")]] 
@@ -201,11 +201,6 @@ namespace PonyEngine::Application
 		};
 	}
 
-	void Process::LogThreadRoles() const noexcept
-	{
-		Application::LogThreadRoles(application->LogService());
-	}
-
 	std::size_t Process::ThreadRoleCount() const noexcept
 	{
 		return Application::ThreadRoleCount;
@@ -214,6 +209,11 @@ namespace PonyEngine::Application
 	std::string_view Process::ThreadRole(const std::size_t index) const noexcept
 	{
 		return GetThreadRoleID(index);
+	}
+
+	std::string Process::ThreadRoleDescription(const std::size_t index)
+	{
+		return Application::ThreadRoleDescription(index);
 	}
 
 	std::optional<std::size_t> Process::FindThreadRole(const std::string_view role) const noexcept
@@ -316,10 +316,10 @@ namespace PonyEngine::Application
 
 	void Process::SetProcessPriority() const noexcept
 	{
-		PONY_LOG(application->LogService(), Log::LogType::Info, "Setting process priority. Priority: '{}'.", PONY_ENGINE_APPLICATION_PROCESS_PRIORITY);
+		Log::LogToLogService(application->LogService(), Log::LogType::Info, "Setting process priority. Priority: '{}'.", PONY_ENGINE_APPLICATION_PROCESS_PRIORITY);
 		if (!SetPriorityClass(GetCurrentProcess(), PONY_ENGINE_APPLICATION_PROCESS_PRIORITY)) [[unlikely]]
 		{
-			PONY_LOG(application->LogService(), Log::LogType::Error, std::current_exception(), "Failed to set process priority. ErrorCode: '0x{:X}'.", GetLastError());
+			Log::LogToLogService(application->LogService(), Log::LogType::Error, std::current_exception(), "Failed to set process priority. ErrorCode: '0x{:X}'.", GetLastError());
 		}
 	}
 
@@ -344,7 +344,7 @@ namespace PonyEngine::Application
 	void Process::SetMainThreadRole() noexcept
 	{
 		constexpr std::string_view mainThreadRole = PONY_STRINGIFY_VALUE(PONY_ENGINE_APPLICATION_MAIN_THREAD_ROLE);
-		PONY_LOG(application->LogService(), Log::LogType::Info, "Setting main thread role. Role: '{}'.", mainThreadRole);
+		Log::LogToLogService(application->LogService(), Log::LogType::Info, "Setting main thread role. Role: '{}'.", mainThreadRole);
 
 		if (mainThreadRole.empty())
 		{
@@ -354,7 +354,7 @@ namespace PonyEngine::Application
 		const std::optional<std::size_t> threadRoleIndex = GetThreadRoleIndex(mainThreadRole);
 		if (!threadRoleIndex) [[unlikely]]
 		{
-			PONY_LOG(application->LogService(), Log::LogType::Warning, "Failed to find thread role index.");
+			Log::LogToLogService(application->LogService(), Log::LogType::Warning, "Failed to find thread role index.");
 			return;
 		}
 
@@ -370,7 +370,7 @@ namespace PonyEngine::Application
 		}
 		catch (...)
 		{
-			PONY_LOG(application->LogService(), Log::LogType::Error, std::current_exception(), "On setting main thread role.");
+			Log::LogToLogService(application->LogService(), Log::LogType::Error, std::current_exception(), "On setting main thread role.");
 		}
 	}
 
@@ -378,14 +378,14 @@ namespace PonyEngine::Application
 	{
 		if (mainThreadMmcss)
 		{
-			PONY_LOG(application->LogService(), Log::LogType::Info, "Reverting main thread mmcss.");
+			Log::LogToLogService(application->LogService(), Log::LogType::Info, "Reverting main thread mmcss.");
 			try
 			{
 				RevertThreadMMCSS(mainThreadMmcss);
 			}
 			catch (...)
 			{
-				PONY_LOG(application->LogService(), Log::LogType::Error, std::current_exception(), "On reverting main thread MMCSS.");
+				Log::LogToLogService(application->LogService(), Log::LogType::Error, std::current_exception(), "On reverting main thread MMCSS.");
 			}
 			mainThreadMmcss = nullptr;
 		}

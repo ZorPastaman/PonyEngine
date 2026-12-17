@@ -67,8 +67,6 @@ namespace PonyEngine::Application
 
 	void ConsoleProcess::CreateConsole() noexcept
 	{
-		PONY_LOG(Application().LogService(), Log::LogType::Info, "Setting console cp to UTF-8.");
-
 		if (!SetConsoleCP(CP_UTF8)) [[unlikely]]
 		{
 			PONY_LOG(Application().LogService(), Log::LogType::Error, "Failed to set console CP. ErrorCode: '0x{:X}'.", GetLastError());
@@ -78,7 +76,6 @@ namespace PonyEngine::Application
 			PONY_LOG(Application().LogService(), Log::LogType::Error, "Failed to set output console CP. ErrorCode: '0x{:X}'.", GetLastError());
 		}
 
-		PONY_LOG(Application().LogService(), Log::LogType::Info, "Setting console ctrl handler.");
 		if (!SetConsoleCtrlHandler(&CtrlHandler, TRUE)) [[unlikely]]
 		{
 			PONY_LOG(Application().LogService(), Log::LogType::Error, "Failed to set console ctrl handler.");
@@ -90,7 +87,7 @@ namespace PonyEngine::Application
 		PONY_LOG(Application().LogService(), Log::LogType::Verbose, "Checking for CTRL+C event...");
 		if (CtrlExit.load(std::memory_order::relaxed)) [[unlikely]]
 		{
-			PONY_LOG(Application().LogService(), Log::LogType::Info, "Stop command received.");
+			Log::LogToLogService(Application().LogService(), Log::LogType::Info, "Stop command received.");
 			Application().Stop();
 		}
 		PONY_LOG(Application().LogService(), Log::LogType::Verbose, "Checking for CTRL+C event done.");

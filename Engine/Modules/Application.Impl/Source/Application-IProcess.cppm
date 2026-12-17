@@ -34,9 +34,6 @@ export namespace PonyEngine::Application
 		[[nodiscard("Pure function")]]
 		virtual MemoryStatus GetMemoryStatus() const = 0;
 
-		/// @brief Logs thread roles.
-		[[nodiscard("Pure function")]]
-		virtual void LogThreadRoles() const noexcept = 0;
 		/// @brief Gets a thread role count.
 		/// @return Thread role count.
 		[[nodiscard("Pure function")]]
@@ -46,6 +43,11 @@ export namespace PonyEngine::Application
 		/// @return Thread role.
 		[[nodiscard("Pure function")]]
 		virtual std::string_view ThreadRole(std::size_t index) const noexcept = 0;
+		/// @brief Gets a thread role description.
+		/// @param index Thread role index.
+		/// @return Thread role description.
+		[[nodiscard("Pure function")]]
+		virtual std::string ThreadRoleDescription(std::size_t index) = 0;
 		/// @brief Tries to find a thread role index.
 		/// @param role Thread role.
 		/// @return Thread role index or @p nullopt if not found.

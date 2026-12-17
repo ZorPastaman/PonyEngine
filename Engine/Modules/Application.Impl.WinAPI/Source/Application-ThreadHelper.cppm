@@ -163,9 +163,11 @@ export namespace PonyEngine::Application
 	/// @return Thread role index.
 	[[nodiscard("Pure function")]]
 	std::optional<std::size_t> GetThreadRoleIndex(std::string_view role) noexcept;
-	/// @brief Logs thread roles.
-	/// @param logService Log service.
-	void LogThreadRoles(const Log::ILogService* logService) noexcept;
+	/// @brief Gets a thread role description.
+	/// @param index Thread role index.
+	/// @return Thread role description.
+	[[nodiscard("Pure function")]]
+	std::string ThreadRoleDescription(std::size_t index);
 
 	/// @brief Sets thread priority.
 	/// @param thread Thread.
@@ -200,15 +202,10 @@ namespace PonyEngine::Application
 		return index < ThreadRoleNameHashes.size() && ThreadRoles[index].first == role ? index : std::optional<std::size_t>();
 	}
 
-	void LogThreadRoles(const Log::ILogService* const logService) noexcept
+	std::string ThreadRoleDescription(const std::size_t index)
 	{
-		PONY_LOG(logService, Log::LogType::Info, "Thread roles:");
-		for (std::size_t i = 0uz; i < ThreadRoles.size(); ++i)
-		{
-			const auto& [roleId, role] = ThreadRoles[i];
-			PONY_LOG(logService, Log::LogType::Info, "Role: '{}'; Priority: '{}'; MMCSS: '{}'; MMCSS Priority: '{}'.",
-				roleId, role.threadPriority, role.mmcssTask, std::to_underlying(role.mmcssPriority));
-		}
+		const ThreadRole& role = ThreadRoles[index].second;
+		return std::format("Priority: '{}'; MMCSS: '{}'; MMCSS Priority: '{}'", role.threadPriority, role.mmcssTask, std::to_underlying(role.mmcssPriority));
 	}
 
 	void SetThreadPriority(const HANDLE thread, const std::size_t roleIndex)
