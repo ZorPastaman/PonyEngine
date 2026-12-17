@@ -17,6 +17,14 @@ Pony Engine is a modular game engine with a minimal core. Users can easily add t
 - C\++ 23 compiler;
 - Platform SDKs.
 
+## Host and Target platoform requirements:
+
+- CHAR_BIT == 8
+- sizeof(float) == 4
+- std::numeric_limits<float>::is_iec559 == true
+- sizeof(double) == 8
+- std::numeric_limits<double>::is_iec559 == true
+
 ## Supported platforms
 
 The engine core is written in platform independent way. But some features require platform specific implementations.

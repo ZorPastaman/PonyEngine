@@ -127,14 +127,20 @@ namespace PonyTools::DepFile
 
 		for (const char c : genericPath)
 		{
-			if (c == ' ') [[unlikely]]
+			switch (c)
 			{
-				depPath += "\\ ";
+			case ' ':
+			case '#':
+				depPath += '\\';
+				break;
+			case '$':
+				depPath += '$';
+				break;
+			default: [[likely]]
+				break;
 			}
-			else [[likely]]
-			{
-				depPath += c;
-			}
+
+			depPath += c;
 		}
 
 		return depPath;
