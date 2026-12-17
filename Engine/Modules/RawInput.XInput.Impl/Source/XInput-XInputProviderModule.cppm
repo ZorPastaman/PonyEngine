@@ -44,11 +44,19 @@ namespace PonyEngine::RawInput::XInput
 {
 	void XInputProviderModule::StartUp(Application::IModuleContext& context)
 	{
+		if (std::ranges::contains(context.Application().CommandLine(), "--disable-xinput")) [[unlikely]]
+		{
+			return;
+		}
+
 		xinputProvider = std::make_unique<XInputProvider>(context.Application());
 	}
 
 	void XInputProviderModule::ShutDown(Application::IModuleContext& context)
 	{
-		xinputProvider.reset();
+		if (xinputProvider) [[likely]]
+		{
+			xinputProvider.reset();
+		}
 	}
 }

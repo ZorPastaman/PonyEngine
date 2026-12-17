@@ -15,6 +15,12 @@ Adds `PonyEngine.RawInput.XInput.Impl` target as a static library.
 - [PonyEngine.RawInput.Ext](../RawInput.Ext)
 - Windows SDK 10.0.26100.0
 
+## Command line
+
+| Param name       | Values | Description                                   |
+|:-----------------|:-------|:----------------------------------------------|
+| --disable-xinput | N/A    | If set, the XInput provider won't be created. |
+
 ## For Pony Engine developers
 
 Main submodules:

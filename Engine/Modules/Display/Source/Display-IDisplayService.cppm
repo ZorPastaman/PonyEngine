@@ -119,7 +119,6 @@ export namespace PonyEngine::Display
 		/// @param params Window parameters. Must contain supported features only.
 		/// @return Window handle.
 		/// @note The function must be called on a main thread.
-		[[nodiscard("Pure function")]]
 		virtual WindowHandle CreateWindow(const WindowParams& params) = 0;
 		/// @brief Destroys a window.
 		/// @param windowHandle Window handle. Must be valid.

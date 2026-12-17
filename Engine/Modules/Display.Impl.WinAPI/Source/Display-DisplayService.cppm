@@ -87,7 +87,6 @@ export namespace PonyEngine::Display
 		virtual std::optional<WindowHandle> GetActiveWindow() const noexcept override;
 		[[nodiscard("Pure function")]] 
 		virtual std::optional<WindowHandle> GetFocusedWindow() const noexcept override;
-		[[nodiscard("Pure function")]] 
 		virtual WindowHandle CreateWindow(const WindowParams& params) override;
 		virtual void DestroyWindow(WindowHandle windowHandle) override;
 		[[nodiscard("Pure function")]] 
