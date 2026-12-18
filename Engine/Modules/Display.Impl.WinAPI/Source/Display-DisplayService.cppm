@@ -1917,7 +1917,7 @@ namespace PonyEngine::Display
 		try
 		{
 			PONY_LOG(logService, Log::LogType::Info, "Updating display info...");
-			const std::shared_ptr<Application::IBuffer> buffer = application->CreateBuffer(1024uz);
+			const std::shared_ptr<Application::IBuffer> buffer = application->CreateBuffer(0uz);
 			const auto [displayPaths, displayModes] = GetDisplayPaths(*buffer);
 			UpdateDisplayConnections(displayPaths);
 			UpdateDisplayInfos(displayPaths, displayModes);

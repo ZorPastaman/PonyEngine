@@ -24,6 +24,13 @@ These variables are used to configure the build of the module:
 | `PONY_ENGINE_JOB_MAX_NORMAL_JOB_STREAK` | 8             | PonyEngine.Job.Impl maximum number of normal jobs in a row.                                       |
 | `PONY_ENGINE_JOB_THREAD_ROLE`           | Worker        | PonyEngine.Job.Impl worker thread role.                                                           |
 
+## Command line
+
+| Param name          | Values        | Description                                                                                  |
+|:--------------------|:--------------|:---------------------------------------------------------------------------------------------|
+| --worker-count      | std::size_t   | If set, determines the number of worker threads. It doesn't bypass the minimum worker count. |
+| --normal-job-streak | std::uint32_t | If set, determines how many jobs with normal priority can be executed in a row.              |
+
 ## For Pony Engine developers
 
 - [Job](Source/Job-Job.cppm) - job implementation;

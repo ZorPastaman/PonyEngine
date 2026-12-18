@@ -38,8 +38,9 @@ export namespace PonyEngine::Job
 		/// @param workers All workers.
 		/// @param myIndex This worker index in the @p workers.
 		/// @param jobQueueVersion Shared job queue version.
+		/// @param normalJobStreak How many jobs with normal priority can be executed in a row.
 		[[nodiscard("Pure constructor")]]
-		Worker(std::span<const std::unique_ptr<Worker>> workers, std::size_t myIndex, std::atomic_size_t* jobQueueVersion);
+		Worker(std::span<const std::unique_ptr<Worker>> workers, std::size_t myIndex, std::atomic_size_t* jobQueueVersion, std::uint32_t normalJobStreak);
 		Worker(const Worker&) = delete;
 		Worker(Worker&&) = delete;
 
@@ -120,6 +121,7 @@ export namespace PonyEngine::Job
 		JobQueue highJobQueue; ///< Queue of jobs with high priority.
 		JobQueue normalJobQueue; ///< Queue of jobs with normal priority.
 		JobQueue lowJobQueue; ///< Queue of jobs with low priority.
+		std::uint32_t normalJobStreak; ///< How many jobs with normal priority can be executed in a row.
 		std::uint32_t executedNormalJobCount; ///< How many jobs with normal priority executed.
 		std::atomic_size_t* jobQueueVersion; ///< Global job queue version.
 
@@ -136,7 +138,8 @@ export namespace PonyEngine::Job
 
 namespace PonyEngine::Job
 {
-	Worker::Worker(const std::span<const std::unique_ptr<Worker>> workers, const std::size_t myIndex, std::atomic_size_t* const jobQueueVersion) :
+	Worker::Worker(const std::span<const std::unique_ptr<Worker>> workers, const std::size_t myIndex, std::atomic_size_t* const jobQueueVersion, const std::uint32_t normalJobStreak) :
+		normalJobStreak{normalJobStreak},
 		executedNormalJobCount{0u},
 		jobQueueVersion{jobQueueVersion},
 		workers(workers),
@@ -255,40 +258,30 @@ namespace PonyEngine::Job
 	{
 		constexpr std::array<JobPriority, 3> defaultPriorityOrder = { JobPriority::High, JobPriority::Normal, JobPriority::Low };
 		constexpr std::array<JobPriority, 3> modifiedPriorityOrder = { JobPriority::High, JobPriority::Low, JobPriority::Normal };
-		const std::array<JobPriority, 3>& priorityOrder = executedNormalJobCount >= PONY_ENGINE_JOB_MAX_NORMAL_JOB_STREAK
-			? modifiedPriorityOrder
-			: defaultPriorityOrder;
+		const std::array<JobPriority, 3>& priorityOrder = executedNormalJobCount >= normalJobStreak ? modifiedPriorityOrder : defaultPriorityOrder;
 
-		auto jobId = JobID{};
+		auto job = JobID{};
 		auto priority = JobPriority::Normal;
 
-		for (std::size_t i = 0uz; i < priorityOrder.size() && !jobId.IsValid(); ++i)
+		for (std::size_t i = 0uz; i < priorityOrder.size() && !job.IsValid(); ++i)
 		{
 			priority = priorityOrder[i];
-			jobId = FindJob(priority);
+			job = FindJob(priority);
 		}
 
-		if (jobId.IsValid())
+		if (job.IsValid())
 		{
 			executedNormalJobCount += priority == JobPriority::Normal;
 			executedNormalJobCount = priority == JobPriority::Low ? 0u : executedNormalJobCount;
 		}
 
-		return jobId;
+		return job;
 	}
 
 	JobID Worker::FindJob(const JobPriority priority) noexcept
 	{
-		if (const JobID job = GetJob(priority); job.IsValid())
-		{
-			return job;
-		}
-		if (const JobID job = StealJob(priority); job.IsValid())
-		{
-			return job;
-		}
-
-		return JobID{};
+		const JobID job = GetJob(priority);
+		return job.IsValid() ? job : StealJob(priority);
 	}
 
 	JobID Worker::GetJob(const JobPriority priority) noexcept

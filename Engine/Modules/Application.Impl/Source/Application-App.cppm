@@ -652,7 +652,7 @@ namespace PonyEngine::Application
 			throw std::invalid_argument("Invalid alignment");
 		}
 		const std::size_t actualAlignment = std::max(alignment, alignof(std::max_align_t));
-		const std::size_t actualSize = std::max(size, 1024uz);
+		const std::size_t actualSize = std::max(size, std::size_t{PONY_ENGINE_APPLICATION_MIN_BUFFER_SIZE});
 
 		std::vector<std::byte, Container::AlignedAllocator<std::byte>> bufferData = GetBufferData(); // It's ok to lose bufferData in case of an exception.
 		if (bufferData.get_allocator().Alignment() < actualAlignment)
