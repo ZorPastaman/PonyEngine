@@ -13,6 +13,7 @@ import std;
 
 import PonyEngine.Application;
 import PonyEngine.RenderDevice;
+import PonyEngine.RenderDevice.DXGI;
 
 import :StaticInfo;
 
@@ -38,13 +39,15 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 	private:
 		Application::IApplication* application;
+		DXGI::Factory factory;
 	};
 }
 
 namespace PonyEngine::RenderDevice::D3D12
 {
 	Backend::Backend(Application::IApplication& application) :
-		application{&application}
+		application{&application},
+		factory(*this->application)
 	{
 	}
 

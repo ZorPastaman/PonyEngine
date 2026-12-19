@@ -39,7 +39,6 @@ target_link_libraries(PonyEngine.RenderDevice.D3D12.Impl PRIVATE
 	PonyEngine.Log
 	PonyEngine.RenderDevice
 	PonyEngine.RenderDevice.Ext
+	PonyEngine.RenderDevice.DXGI
 	d3d12.lib
-	dxgi.lib
-	dxguid.lib
 )
