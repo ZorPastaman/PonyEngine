@@ -92,7 +92,7 @@ Supported compilers:
 
 ### Application module linking
 
-The engine does not automatically link application modules—including its own. This is intentional, giving the game developers full control over the build configuration.
+The engine does not automatically link application modules including its own. This is intentional, giving the game developers full control over the build configuration.
 
 To link an application module, explicitly add it in your CMake scripts: `target_link_libraries(PonyEngine.Application.Impl PRIVATE <MyModule>)` where `<MyModule>` can be either a game module or an engine module (for example, `PonyEngine.RawInput.Impl`).
 

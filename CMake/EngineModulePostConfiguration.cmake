@@ -79,6 +79,11 @@ pony_apply_flags(PonyEngine.Display)
 pony_apply_flags(PonyEngine.Display.Impl)
 pony_add_to_module_list(PonyEngine.Display.Impl PONY_DISPLAY_MODULES)
 
+pony_apply_flags(PonyEngine.RenderDevice)
+pony_apply_flags(PonyEngine.RenderDevice.Ext)
+pony_apply_flags(PonyEngine.RenderDevice.Impl)
+pony_add_to_module_list(PonyEngine.RenderDevice.Impl PONY_RENDER_MODULES)
+
 pony_apply_flags(PonyEngine.WinInput)
 pony_apply_flags(PonyEngine.WinInput.Impl)
 pony_add_to_module_list(PonyEngine.WinInput.Impl PONY_INPUT_MODULES)

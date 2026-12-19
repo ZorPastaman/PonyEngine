@@ -29,12 +29,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - All modules are optional now.
 - Application architecture was simplified. Now it doesn't have services but have tickables and interfaces.
 - Surface module was renamed as Display module and fully rewritten.
+- Render device module was rewritten. Now it has a new interface and is more flexible.
 
 ### Removed
 
 - Axis and DeviceType classes removed from raw input module. Now usual string views are used instead.
 - Serialization C/++ module from Core module.
 - Message pump module.
+- Samples were removed from the repository. They were moved to a separate repository.
 
 ## [0.1.1] - 2026-04-21
 
