@@ -1,6 +1,6 @@
 message(STATUS "Configuring PonyEngine.RenderDevice.Impl feature module")
 
-set(PONY_ENGINE_RENDERDEVICE_ORDER "p" CACHE STRING "PonyEngine.RenderDevice.Impl module initialization order. Its first character must be in range [b-y].")
+set(PONY_ENGINE_RENDER_DEVICE_ORDER "p" CACHE STRING "PonyEngine.RenderDevice.Impl module initialization order. Its first character must be in range [b-y].")
 
 add_library(PonyEngine.RenderDevice.Impl STATIC)
 

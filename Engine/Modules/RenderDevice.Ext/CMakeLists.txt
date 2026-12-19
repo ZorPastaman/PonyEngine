@@ -4,7 +4,8 @@ add_library(PonyEngine.RenderDevice.Ext STATIC)
 
 target_sources(PonyEngine.RenderDevice.Ext PUBLIC FILE_SET CXX_MODULES FILES
 	"Source/RenderDevice.cppm"
- "Source/RenderDevice-IRenderDeviceHub.cppm")
+	"Source/RenderDevice-IRenderDeviceHub.cppm"
+)
 
 set_target_properties(PonyEngine.RenderDevice.Ext PROPERTIES
 	POSITION_INDEPENDENT_CODE TRUE
