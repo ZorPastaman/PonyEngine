@@ -38,7 +38,7 @@ List of supported platforms out of the box:
 
 Tested versions:
 
-- Windows 11 26H2, WindowsSDK 10.0.26100.0
+- Windows 11 26H2, WindowsSDK 10.0.28000.0
 - MSVC 14.52
 
 ## Quick start for game developers

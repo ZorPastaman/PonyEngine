@@ -30,12 +30,12 @@ export namespace PonyEngine::RenderDevice
 
 		~RenderDeviceService() noexcept;
 
-		[[nodiscard("Pure function")]] 
-		virtual std::size_t BackendProviderCount() const noexcept override;
-		[[nodiscard("Pure function")]] 
-		virtual IBackendProvider& BackendProvider(std::size_t index) noexcept override;
 		[[nodiscard("Pure function")]]
-		virtual const IBackendProvider& BackendProvider(std::size_t index) const noexcept override;
+		virtual std::size_t BackendCount() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual RenderDevice::BackendInfo BackendInfo(std::size_t backendIndex) const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::shared_ptr<IBackend> CreateBackend(std::size_t backendIndex) override;
 
 		virtual void AddBackendProvider(IBackendProvider& backendProvider) override;
 		virtual void RemoveBackendProvider(IBackendProvider& backendProvider) override;
@@ -59,24 +59,25 @@ namespace PonyEngine::RenderDevice
 
 	RenderDeviceService::~RenderDeviceService() noexcept
 	{
+		assert(backendProviders.empty() && "Some backend providers weren't removed.");
 	}
 
-	std::size_t RenderDeviceService::BackendProviderCount() const noexcept
+	std::size_t RenderDeviceService::BackendCount() const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread");
 		return backendProviders.size();
 	}
 
-	IBackendProvider& RenderDeviceService::BackendProvider(const std::size_t index) noexcept
+	BackendInfo RenderDeviceService::BackendInfo(const std::size_t backendIndex) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread");
-		return *backendProviders[index];
+		return backendProviders[backendIndex]->Info();
 	}
 
-	const IBackendProvider& RenderDeviceService::BackendProvider(const std::size_t index) const noexcept
+	std::shared_ptr<IBackend> RenderDeviceService::CreateBackend(const std::size_t backendIndex)
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread");
-		return *backendProviders[index];
+		return backendProviders[backendIndex]->CreateBackend();
 	}
 
 	void RenderDeviceService::AddBackendProvider(IBackendProvider& backendProvider)

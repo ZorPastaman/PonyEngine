@@ -11,26 +11,18 @@ module;
 
 #include "PonyEngine/Utility/Body.h"
 
-export module PonyEngine.RenderDevice:IBackendProvider;
+export module PonyEngine.RenderDevice:ShaderIR;
 
 import std;
 
-import PonyEngine.Utility;
-
-import :IBackend;
-
 export namespace PonyEngine::RenderDevice
 {
-	class IBackendProvider
+	struct ShaderIR final
 	{
-		PONY_INTERFACE_BODY(IBackendProvider)
+		PONY_NON_CONSTRUCTIBLE_BODY(ShaderIR)
 
-		[[nodiscard("Pure function")]]
-		virtual std::string_view RenderAPIName() const noexcept = 0;
-		[[nodiscard("Pure function")]]
-		virtual Utility::Version RenderAPIVersion() const noexcept = 0;
-
-		[[nodiscard("Pure function")]]
-		virtual std::shared_ptr<IBackend> CreateBackend() = 0;
+		static constexpr std::string_view DXIL = "DXIL";
+		static constexpr std::string_view SPIRV = "SPIRV";
+		static constexpr std::string_view AIR = "AIR";
 	};
 }

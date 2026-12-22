@@ -9,7 +9,14 @@
 
 export module PonyEngine.RenderDevice;
 
+export import :BackendInfo;
+export import :DeviceID;
+export import :IAdapter;
 export import :IBackend;
-export import :IBackendProvider;
+export import :IDevice;
+export import :IDeviceFactory;
 export import :IRenderDeviceService;
 export import :RenderAPI;
+export import :RenderAPIInfo;
+export import :ShaderIR;
+export import :ShaderIRInfo;

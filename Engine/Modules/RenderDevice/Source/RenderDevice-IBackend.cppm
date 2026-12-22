@@ -17,6 +17,9 @@ import std;
 
 import PonyEngine.Utility;
 
+import :BackendInfo;
+import :IDeviceFactory;
+
 export namespace PonyEngine::RenderDevice
 {
 	class IBackend
@@ -24,8 +27,9 @@ export namespace PonyEngine::RenderDevice
 		PONY_INTERFACE_BODY(IBackend)
 
 		[[nodiscard("Pure function")]]
-		virtual std::string_view RenderAPIName() const noexcept = 0;
+		virtual BackendInfo BackendInfo() const noexcept = 0;
+
 		[[nodiscard("Pure function")]]
-		virtual Utility::Version RenderAPIVersion() const noexcept = 0;
+		virtual std::shared_ptr<IDeviceFactory> CreateDeviceFactory() = 0;
 	};
 }

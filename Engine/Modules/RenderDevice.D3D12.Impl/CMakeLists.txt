@@ -19,7 +19,10 @@ target_sources(PonyEngine.RenderDevice.D3D12.Impl PRIVATE FILE_SET CXX_MODULES F
 	"Source/D3D12-Backend.cppm"
 	"Source/D3D12-BackendProvider.cppm"
 	"Source/D3D12-BackendProviderModule.cppm"
-	"Source/D3D12-StaticInfo.cppm"
+	"Source/D3D12-Debug.cppm"
+	"Source/D3D12-Device.cppm"
+	"Source/D3D12-DeviceFactory.cppm"
+	"Source/D3D12-ShaderModel.cppm"
 )
 
 pony_validate_module_order(PONY_ENGINE_RENDER_DEVICE_D3D12_ORDER)
@@ -40,5 +43,6 @@ target_link_libraries(PonyEngine.RenderDevice.D3D12.Impl PRIVATE
 	PonyEngine.RenderDevice
 	PonyEngine.RenderDevice.Ext
 	PonyEngine.RenderDevice.DXGI
+	PonyEngine.RenderDevice.D3D
 	d3d12.lib
 )

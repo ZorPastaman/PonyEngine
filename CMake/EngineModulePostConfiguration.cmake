@@ -83,6 +83,8 @@ pony_apply_flags(PonyEngine.RenderDevice)
 pony_apply_flags(PonyEngine.RenderDevice.Ext)
 pony_apply_flags(PonyEngine.RenderDevice.Impl)
 pony_add_to_module_list(PonyEngine.RenderDevice.Impl PONY_RENDER_MODULES)
+pony_apply_flags(PonyEngine.RenderDevice.DXGI)
+pony_apply_flags(PonyEngine.RenderDevice.D3D)
 pony_apply_flags(PonyEngine.RenderDevice.D3D12.Impl)
 pony_add_to_module_list(PonyEngine.RenderDevice.D3D12.Impl PONY_RENDER_MODULES)
 

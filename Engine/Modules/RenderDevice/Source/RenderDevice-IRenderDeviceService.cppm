@@ -15,7 +15,8 @@ export module PonyEngine.RenderDevice:IRenderDeviceService;
 
 import std;
 
-import :IBackendProvider;
+import :BackendInfo;
+import :IBackend;
 
 export namespace PonyEngine::RenderDevice
 {
@@ -24,10 +25,10 @@ export namespace PonyEngine::RenderDevice
 		PONY_INTERFACE_BODY(IRenderDeviceService)
 
 		[[nodiscard("Pure function")]]
-		virtual std::size_t BackendProviderCount() const noexcept = 0;
+		virtual std::size_t BackendCount() const noexcept = 0;
 		[[nodiscard("Pure function")]]
-		virtual IBackendProvider& BackendProvider(std::size_t index) noexcept = 0;
+		virtual BackendInfo BackendInfo(std::size_t backendIndex) const noexcept = 0;
 		[[nodiscard("Pure function")]]
-		virtual const IBackendProvider& BackendProvider(std::size_t index) const noexcept = 0;
+		virtual std::shared_ptr<IBackend> CreateBackend(std::size_t backendIndex) = 0;
 	};
 }

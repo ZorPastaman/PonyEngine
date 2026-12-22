@@ -13,7 +13,7 @@ module;
 
 export module PonyEngine.RenderDevice.Ext:IRenderDeviceHub;
 
-import PonyEngine.RenderDevice;
+import :IBackendProvider;
 
 export namespace PonyEngine::RenderDevice
 {

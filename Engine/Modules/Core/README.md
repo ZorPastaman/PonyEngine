@@ -164,7 +164,7 @@ Enum utilities.
 | `PONY_ENUM_VALUE_FORMATTER(Value, ValueNames)`                | Creates a formatter for a value enum.                                                                                             |
 | `PONY_ENUM_MASK_FORMATTER(Mask, MaskNames)`                   | Creates a formatter for a mask enum.                                                                                              |
 | `PONY_ENUM_MASK_OPERATORS(Mask)`                              | Creates bit-wise operators for a mask enum.                                                                                       |
-| `PONY_ENUM_MASK_CHECKS(Mask)`                                 | Creates mask check functions like `All()`, `Any()` and `None()`.                                                                  |
+| `PONY_ENUM_MASK_CHECKS(Mask)`                                 | Creates mask check functions like `All()`, `Miss()`, `Any()` and `None()`.                                                                  |
 | `PONY_ENUM_VALUE_MASK`                                        | Creates helper functions for a value-mask enum pair. Each value of the value enum must correspond to a bit-flag of the mask enum. |
 | `PONY_ENUM_MASK_FEATURES(Mask)`                               | Shortcut for `PONY_ENUM_MASK_OPERATORS(Mask) PONY_ENUM_MASK_CHECKS(Mask)`.                                                        |
 | `PONY_ENUM_VALUE_MASK_FEATURES(Value, Mask)`                  | Shortcut for `PONY_ENUM_MASK_FEATURES(Mask) PONY_ENUM_VALUE_MASK(Value, Mask)`.                                                   |

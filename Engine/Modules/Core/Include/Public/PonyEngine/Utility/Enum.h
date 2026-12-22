@@ -132,11 +132,11 @@
 	[[nodiscard("Pure function")]] \
 	constexpr bool All(const Mask value, const Mask mask) noexcept \
 	{ \
-		return (value & mask) == mask; \
-	} \
-	constexpr bool Only(const Mask value, const Mask mask) noexcept \
-	{ \
 		return (value & mask) == value; \
+	} \
+	constexpr bool Miss(const Mask value, const Mask mask) noexcept \
+	{ \
+		return !All(value, mask); \
 	} \
 	[[nodiscard("Pure function")]] \
 	constexpr bool Any(const Mask value, const Mask mask) noexcept \

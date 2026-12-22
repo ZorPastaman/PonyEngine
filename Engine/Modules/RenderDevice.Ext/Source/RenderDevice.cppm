@@ -11,4 +11,5 @@ export module PonyEngine.RenderDevice.Ext;
 
 export import PonyEngine.RenderDevice;
 
+export import :IBackendProvider;
 export import :IRenderDeviceHub;

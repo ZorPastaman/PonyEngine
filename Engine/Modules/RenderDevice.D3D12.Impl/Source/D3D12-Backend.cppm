@@ -7,15 +7,24 @@
  * Repo: https://github.com/ZorPastaman/PonyEngine *
  ***************************************************/
 
+module;
+
+#include <cassert>
+
+#include "PonyEngine/Log/Log.h"
+
 export module PonyEngine.RenderDevice.D3D12.Impl:Backend;
 
 import std;
 
 import PonyEngine.Application;
+import PonyEngine.Log;
 import PonyEngine.RenderDevice;
 import PonyEngine.RenderDevice.DXGI;
 
-import :StaticInfo;
+import :Debug;
+import :Device;
+import :DeviceFactory;
 
 export namespace PonyEngine::RenderDevice::D3D12
 {
@@ -27,19 +36,33 @@ export namespace PonyEngine::RenderDevice::D3D12
 		Backend(const Backend&) = delete;
 		Backend(Backend&&) = delete;
 
-		~Backend() noexcept = default;
+		~Backend() noexcept;
 
-		[[nodiscard("Pure function")]] 
-		virtual std::string_view RenderAPIName() const noexcept override;
-		[[nodiscard("Pure function")]] 
-		virtual Utility::Version RenderAPIVersion() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual struct BackendInfo BackendInfo() const noexcept override;
+
+		[[nodiscard("Pure function")]]
+		virtual std::shared_ptr<IDeviceFactory> CreateDeviceFactory() override;
 
 		Backend& operator =(const Backend&) = delete;
 		Backend& operator =(Backend&&) = delete;
 
 	private:
 		Application::IApplication* application;
-		DXGI::Factory factory;
+		Log::ILogService* logService;
+
+#ifndef NDEBUG
+		DXGI::Debug dxgiDebug;
+		Debug d3d12Debug;
+		static constexpr bool DXGIFactoryDebugEnabled = true;
+#else
+		static constexpr bool DXGIFactoryDebugEnabled = false;
+#endif
+
+		DXGI::Factory dxgiFactory;
+
+		std::weak_ptr<DeviceFactory> deviceFactory;
+		std::mutex deviceFactoryMutex;
 	};
 }
 
@@ -47,17 +70,63 @@ namespace PonyEngine::RenderDevice::D3D12
 {
 	Backend::Backend(Application::IApplication& application) :
 		application{&application},
-		factory(*this->application)
+		logService{this->application->FindInterface<Log::ILogService>()},
+#ifndef NDEBUG
+		dxgiDebug(true),
+		d3d12Debug(true),
+#endif
+		dxgiFactory(DXGIFactoryDebugEnabled)
 	{
+#ifndef NDEBUG
+		d3d12Debug.EnableDebugLayer();
+#endif
 	}
 
-	std::string_view Backend::RenderAPIName() const noexcept
+	Backend::~Backend() noexcept
 	{
-		return StaticInfo::RenderAPIName;
+		assert(deviceFactory.expired() && "Device factories wasn't destroyed.");
+
+#ifndef NDEBUG
+		d3d12Debug.DisableDebugLayer();
+#endif
+
+		dxgiFactory.Release();
+
+#ifndef NDEBUG
+		d3d12Debug.Release();
+		try
+		{
+			dxgiDebug.ReportLiveObjects();
+		}
+		catch (...)
+		{
+			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On reporting DXGI live objects.");
+		}
+		dxgiDebug.Release();
+#endif
 	}
 
-	Utility::Version Backend::RenderAPIVersion() const noexcept
+	struct BackendInfo Backend::BackendInfo() const noexcept
 	{
-		return StaticInfo::RenderAPIVersion;
+		return RenderDevice::BackendInfo
+		{
+			.renderAPIName = Device::RenderAPIName,
+			.minimumRenderAPIVersion = Device::MinimumRenderAPIVersion,
+			.targetRenderAPIVersion = Device::TargetRenderAPIVersion
+		};
+	}
+
+	std::shared_ptr<IDeviceFactory> Backend::CreateDeviceFactory()
+	{
+		const auto lock = std::lock_guard(deviceFactoryMutex);
+
+		if (std::shared_ptr<DeviceFactory> factory = deviceFactory.lock()) [[unlikely]]
+		{
+			return factory;
+		}
+
+		auto factory = std::make_shared<DeviceFactory>(*application, dxgiFactory);
+		deviceFactory = factory;
+		return factory;
 	}
 }
