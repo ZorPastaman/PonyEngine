@@ -40,6 +40,19 @@ export namespace PonyEngine::Text
 	/// @param target Converted string.
 	/// @return Actual target string size.
 	std::size_t ConvertToWideString(std::string_view source, std::span<wchar_t> target);
+
+	/// @brief Converts the wide string to the char array with UTF-8 encoding.
+	/// @param source Source.
+	/// @param shrink Should it shrink the result string?
+	/// @return Converted string.
+	[[nodiscard("Pure function")]]
+	std::string ConvertToString(std::wstring_view source, bool shrink = true);
+	/// @brief Converts the UTF-8 string to the wide char array.
+	/// @param source Source.
+	/// @param shrink Should it shrink the result string?
+	/// @return Converted string.
+	[[nodiscard("Pure function")]]
+	std::wstring ConvertToWideString(std::string_view source, bool shrink = true);
 }
 
 namespace PonyEngine::Text
@@ -106,5 +119,35 @@ namespace PonyEngine::Text
 		}
 
 		return static_cast<std::size_t>(length);
+	}
+
+	std::string ConvertToString(const std::wstring_view source, const bool shrink)
+	{
+		const std::size_t size = GetStringSize(source);
+		auto string = std::string(size, '\0');
+		const std::size_t actualSize = ConvertToString(source, string);
+		string.resize(actualSize);
+
+		if (shrink)
+		{
+			string.shrink_to_fit();
+		}
+
+		return string;
+	}
+
+	std::wstring ConvertToWideString(const std::string_view source, const bool shrink)
+	{
+		const std::size_t size = GetWideStringSize(source);
+		auto string = std::wstring(size, L'\0');
+		const std::size_t actualSize = ConvertToWideString(source, string);
+		string.resize(actualSize);
+
+		if (shrink)
+		{
+			string.shrink_to_fit();
+		}
+
+		return string;
 	}
 }

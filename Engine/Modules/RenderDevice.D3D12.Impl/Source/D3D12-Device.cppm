@@ -11,8 +11,6 @@ module;
 
 #include <cassert>
 
-#include "PonyEngine/Log/Log.h"
-
 #include <d3d12.h>
 
 export module PonyEngine.RenderDevice.D3D12.Impl:Device;
@@ -20,7 +18,6 @@ export module PonyEngine.RenderDevice.D3D12.Impl:Device;
 import std;
 
 import PonyEngine.Application;
-import PonyEngine.Log;
 import PonyEngine.Memory.WinAPI;
 import PonyEngine.RenderDevice;
 import PonyEngine.RenderDevice.DXGI;
@@ -87,7 +84,6 @@ export namespace PonyEngine::RenderDevice::D3D12
 		D3D_SHADER_MODEL GetShaderModel() const;
 
 		Application::IApplication* application;
-		Log::ILogService* logService;
 
 		DXGI::Adapter adapter;
 		Memory::ComPtr<ID3D12Device14> device;
@@ -108,7 +104,6 @@ namespace PonyEngine::RenderDevice::D3D12
 {
 	Device::Device(Application::IApplication& application, DXGI::Adapter adapter) :
 		application{&application},
-		logService{this->application->FindInterface<Log::ILogService>()},
 		adapter(std::move(adapter))
 	{
 		if (const HRESULT result = D3D12CreateDevice(this->adapter.GetUnknownPointer(), MinimumFeatureLevel, IID_PPV_ARGS(device.GetAddress())); FAILED(result)) [[unlikely]]
@@ -117,12 +112,7 @@ namespace PonyEngine::RenderDevice::D3D12
 		}
 
 		const DXGI::AdapterDesc adapterDesc = this->adapter.Description();
-		const std::wstring adapterDescription = adapterDesc.description;
-		const std::size_t descriptionSize = Text::GetStringSize(adapterDescription);
-		description.resize(descriptionSize);
-		const std::size_t actualDescriptionSize = Text::ConvertToString(adapterDescription, description);
-		description.resize(actualDescriptionSize);
-		description.shrink_to_fit();
+		description = Text::ConvertToString(adapterDesc.description);
 		vendorId = adapterDesc.vendorId;
 		deviceId = adapterDesc.deviceId;
 		subSysId = adapterDesc.subSysId;

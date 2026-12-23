@@ -11,14 +11,11 @@ module;
 
 #include <cassert>
 
-#include "PonyEngine/Log/Log.h"
-
 export module PonyEngine.RenderDevice.D3D12.Impl:Backend;
 
 import std;
 
 import PonyEngine.Application;
-import PonyEngine.Log;
 import PonyEngine.RenderDevice;
 import PonyEngine.RenderDevice.DXGI;
 
@@ -49,20 +46,21 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 	private:
 		Application::IApplication* application;
-		Log::ILogService* logService;
-
-#ifndef NDEBUG
-		DXGI::Debug dxgiDebug;
-		Debug d3d12Debug;
-		static constexpr bool DXGIFactoryDebugEnabled = true;
-#else
-		static constexpr bool DXGIFactoryDebugEnabled = false;
-#endif
 
 		DXGI::Factory dxgiFactory;
 
+#ifndef NDEBUG
+		Debug d3d12Debug;
+#endif
+
 		std::weak_ptr<DeviceFactory> deviceFactory;
 		std::mutex deviceFactoryMutex;
+
+#ifndef NDEBUG
+		std::atomic_size_t deviceCount;
+
+		static_assert(std::atomic_size_t::is_always_lock_free, "std::size_t isn't lock-free");
+#endif
 	};
 }
 
@@ -70,12 +68,12 @@ namespace PonyEngine::RenderDevice::D3D12
 {
 	Backend::Backend(Application::IApplication& application) :
 		application{&application},
-		logService{this->application->FindInterface<Log::ILogService>()},
 #ifndef NDEBUG
-		dxgiDebug(true),
-		d3d12Debug(true),
+		dxgiFactory(true),
+		d3d12Debug(true)
+#else
+		dxgiFactory(false)
 #endif
-		dxgiFactory(DXGIFactoryDebugEnabled)
 	{
 #ifndef NDEBUG
 		d3d12Debug.EnableDebugLayer();
@@ -87,23 +85,13 @@ namespace PonyEngine::RenderDevice::D3D12
 		assert(deviceFactory.expired() && "Device factories wasn't destroyed.");
 
 #ifndef NDEBUG
+		assert(deviceCount.load(std::memory_order::relaxed) == 0uz && "Some devices weren't destroyed.");
+
 		d3d12Debug.DisableDebugLayer();
+		d3d12Debug.Release();
 #endif
 
 		dxgiFactory.Release();
-
-#ifndef NDEBUG
-		d3d12Debug.Release();
-		try
-		{
-			dxgiDebug.ReportLiveObjects();
-		}
-		catch (...)
-		{
-			PONY_LOG(logService, Log::LogType::Error, std::current_exception(), "On reporting DXGI live objects.");
-		}
-		dxgiDebug.Release();
-#endif
 	}
 
 	struct BackendInfo Backend::BackendInfo() const noexcept
@@ -125,7 +113,11 @@ namespace PonyEngine::RenderDevice::D3D12
 			return factory;
 		}
 
+#ifndef NDEBUG
+		auto factory = std::make_shared<DeviceFactory>(*application, dxgiFactory, deviceCount);
+#else
 		auto factory = std::make_shared<DeviceFactory>(*application, dxgiFactory);
+#endif
 		deviceFactory = factory;
 		return factory;
 	}

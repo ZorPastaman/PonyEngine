@@ -65,14 +65,7 @@ namespace PonyEngine::Application
 		for (int i = 0; i < argc; ++i)
 		{
 			const std::wstring_view source = argv.get()[i];
-			const std::size_t size = Text::GetStringSize(source);
-			std::string arg;
-			arg.resize(size);
-			const std::size_t copied = Text::ConvertToString(source, arg);
-			arg.resize(copied);
-			arg.shrink_to_fit();
-
-			commandLine.push_back(std::move(arg));
+			commandLine.push_back(Text::ConvertToString(source));
 		}
 
 		return commandLine;

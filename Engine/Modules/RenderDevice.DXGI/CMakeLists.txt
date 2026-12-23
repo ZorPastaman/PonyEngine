@@ -11,7 +11,6 @@ target_sources(PonyEngine.RenderDevice.DXGI PUBLIC FILE_SET CXX_MODULES FILES
 	"Source/DXGI-Adapter.cppm"
 	"Source/DXGI-AdapterDesc.cppm"
 	"Source/DXGI-AdapterFlag.cppm"
-	"Source/DXGI-Debug.cppm"
 	"Source/DXGI-Factory.cppm"
 )
 

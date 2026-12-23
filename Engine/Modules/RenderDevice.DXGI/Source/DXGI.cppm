@@ -12,5 +12,4 @@ export module PonyEngine.RenderDevice.DXGI;
 export import :Adapter;
 export import :AdapterDesc;
 export import :AdapterFlag;
-export import :Debug;
 export import :Factory;
