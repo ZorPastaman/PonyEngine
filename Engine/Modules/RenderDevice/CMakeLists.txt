@@ -11,6 +11,7 @@ target_sources(PonyEngine.RenderDevice PUBLIC FILE_SET CXX_MODULES FILES
 	"Source/RenderDevice-IDevice.cppm"
 	"Source/RenderDevice-IDeviceFactory.cppm"
 	"Source/RenderDevice-IRenderDeviceService.cppm"
+	"Source/RenderDevice-MemoryStatus.cppm"
 	"Source/RenderDevice-RenderAPI.cppm"
 	"Source/RenderDevice-RenderAPIInfo.cppm"
 	"Source/RenderDevice-ShaderIR.cppm"

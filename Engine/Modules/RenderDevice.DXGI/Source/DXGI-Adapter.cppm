@@ -21,6 +21,7 @@ import PonyEngine.Memory.WinAPI;
 
 import :AdapterDesc;
 import :AdapterFlag;
+import :MemoryInfo;
 
 export namespace PonyEngine::RenderDevice::DXGI
 {
@@ -49,6 +50,9 @@ export namespace PonyEngine::RenderDevice::DXGI
 
 		[[nodiscard("Pure function")]]
 		AdapterDesc Description() const;
+
+		[[nodiscard("Pure function")]]
+		MemoryInfo MemoryStatus(bool local) const;
 		
 		Adapter& operator =(const Adapter& other) noexcept = default;
 		Adapter& operator =(Adapter&& other) noexcept = default;
@@ -110,5 +114,23 @@ namespace PonyEngine::RenderDevice::DXGI
 		std::memcpy(adapterDesc.description, desc.Description, sizeof(adapterDesc.description));
 
 		return adapterDesc;
+	}
+
+	MemoryInfo Adapter::MemoryStatus(const bool local) const
+	{
+		assert(IsValid() && "DXGI adapter is invalid.");
+
+		const auto group = local ? DXGI_MEMORY_SEGMENT_GROUP_LOCAL : DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL;
+		auto info = DXGI_QUERY_VIDEO_MEMORY_INFO{};
+		if (const HRESULT result = adapter->QueryVideoMemoryInfo(0u, group, &info); FAILED(result)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to get adapter memory info: Result = '0x{:X}'", static_cast<std::make_unsigned_t<HRESULT>>(result)));
+		}
+
+		return MemoryInfo
+		{
+			.buffer = info.Budget,
+			.usage = info.CurrentUsage
+		};
 	}
 }

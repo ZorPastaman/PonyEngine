@@ -16,6 +16,7 @@ export import :IBackend;
 export import :IDevice;
 export import :IDeviceFactory;
 export import :IRenderDeviceService;
+export import :MemoryStatus;
 export import :RenderAPI;
 export import :RenderAPIInfo;
 export import :ShaderIR;

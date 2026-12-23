@@ -69,6 +69,9 @@ export namespace PonyEngine::RenderDevice::D3D12
 		virtual struct ShaderIRInfo ShaderIRInfo(std::size_t index) const noexcept override;
 
 		[[nodiscard("Pure function")]]
+		virtual struct MemoryStatus MemoryStatus() const override;
+
+		[[nodiscard("Pure function")]]
 		virtual const IAdapter& Adapter() const noexcept override;
 
 		[[nodiscard("Pure function")]]
@@ -93,6 +96,9 @@ export namespace PonyEngine::RenderDevice::D3D12
 		UINT deviceId;
 		UINT subSysId;
 		UINT revision;
+		SIZE_T dedicatedVideoMemory;
+		SIZE_T dedicatedSystemMemory;
+		SIZE_T sharedSystemMemory;
 		DXGI::AdapterFlag adapterFlags;
 		
 		D3D_FEATURE_LEVEL featureLevel;
@@ -117,6 +123,9 @@ namespace PonyEngine::RenderDevice::D3D12
 		deviceId = adapterDesc.deviceId;
 		subSysId = adapterDesc.subSysId;
 		revision = adapterDesc.revision;
+		dedicatedVideoMemory = adapterDesc.dedicatedVideoMemory;
+		dedicatedSystemMemory = adapterDesc.dedicatedSystemMemory;
+		sharedSystemMemory = adapterDesc.sharedSystemMemory;
 		adapterFlags = adapterDesc.flags;
 
 		featureLevel = GetFeatureLevel();
@@ -167,6 +176,28 @@ namespace PonyEngine::RenderDevice::D3D12
 		{
 			.name = ShaderIRName,
 			.version = ToVersion(shaderModel)
+		};
+	}
+
+	struct MemoryStatus Device::MemoryStatus() const
+	{
+		const DXGI::MemoryInfo localInfo = adapter.MemoryStatus(true);
+		const DXGI::MemoryInfo systemInfo = adapter.MemoryStatus(false);
+		return RenderDevice::MemoryStatus
+		{
+			.local = LocalMemoryInfo
+			{
+				.size = static_cast<std::uint64_t>(dedicatedVideoMemory),
+				.buffer = static_cast<std::uint64_t>(localInfo.buffer),
+				.usage = static_cast<std::uint64_t>(localInfo.usage)
+			},
+			.system = SystemMemoryInfo
+			{
+				.dedicatedSize = static_cast<std::uint64_t>(dedicatedSystemMemory),
+				.sharedSize = static_cast<std::uint64_t>(sharedSystemMemory),
+				.buffer = static_cast<std::uint64_t>(systemInfo.buffer),
+				.usage = static_cast<std::uint64_t>(systemInfo.usage)
+			}
 		};
 	}
 
