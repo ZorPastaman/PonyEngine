@@ -46,6 +46,11 @@ export namespace PonyEngine::RenderDevice::D3D12
 		virtual const IAdapter& Adapter(std::size_t index) const noexcept override;
 
 		[[nodiscard("Pure function")]]
+		virtual std::size_t UnsupportedAdapterCount() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual const IAdapter& UnsupportedAdapter(std::size_t index) const noexcept override;
+
+		[[nodiscard("Pure function")]]
 		virtual std::shared_ptr<IDevice> CreateDevice(std::size_t adapterIndex) override;
 
 		DeviceFactory& operator =(const DeviceFactory&) = delete;
@@ -57,6 +62,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 		Application::IApplication* application;
 
 		std::vector<std::shared_ptr<class Adapter>> adapters;
+		std::vector<std::shared_ptr<class Adapter>> unsupportedAdapters;
 
 #ifndef NDEBUG
 		std::atomic_size_t* deviceCount;
@@ -93,6 +99,16 @@ namespace PonyEngine::RenderDevice::D3D12
 		return *adapters[index];
 	}
 
+	std::size_t DeviceFactory::UnsupportedAdapterCount() const noexcept
+	{
+		return unsupportedAdapters.size();
+	}
+
+	const IAdapter& DeviceFactory::UnsupportedAdapter(const std::size_t index) const noexcept
+	{
+		return *unsupportedAdapters[index];
+	}
+
 	std::shared_ptr<IDevice> DeviceFactory::CreateDevice(const std::size_t adapterIndex)
 	{
 #ifndef NDEBUG
@@ -118,17 +134,21 @@ namespace PonyEngine::RenderDevice::D3D12
 				break;
 			}
 
-			if (!Adapter::CheckForMinimumFeatureLevelSupport(*dxgiAdapter))
-			{
-				continue;
-			}
-			auto adapter = std::make_shared<class Adapter>(*dxgiAdapter);
-			if (!adapter->Initialize())
+			if (!Adapter::CheckForD3D12Support(*dxgiAdapter))
 			{
 				continue;
 			}
 
-			adapters.push_back(std::move(adapter));
+			try
+			{
+				auto adapter = std::make_shared<class Adapter>(std::move(*dxgiAdapter));
+				std::vector<std::shared_ptr<class Adapter>>& container = adapter->IsSupported() ? adapters : unsupportedAdapters;
+				container.push_back(std::move(adapter));
+			}
+			catch (...)
+			{
+				// TODO: Add log
+			}
 		}
 	}
 }

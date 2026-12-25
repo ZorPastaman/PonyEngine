@@ -30,6 +30,11 @@ export namespace PonyEngine::RenderDevice
 		virtual const IAdapter& Adapter(std::size_t index) const noexcept = 0;
 
 		[[nodiscard("Pure function")]]
+		virtual std::size_t UnsupportedAdapterCount() const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual const IAdapter& UnsupportedAdapter(std::size_t index) const noexcept = 0;
+
+		[[nodiscard("Pure function")]]
 		virtual std::shared_ptr<IDevice> CreateDevice(std::size_t adapterIndex) = 0;
 	};
 }
