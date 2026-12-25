@@ -18,8 +18,9 @@ import std;
 import PonyEngine.Application;
 import PonyEngine.RenderDevice.Ext;
 
+import :Adapter;
 import :Backend;
-import :Device;
+import :Debug;
 
 export namespace PonyEngine::RenderDevice::D3D12
 {
@@ -45,7 +46,14 @@ export namespace PonyEngine::RenderDevice::D3D12
 	private:
 		Application::IApplication* application;
 
-		std::weak_ptr<Backend> backend;
+#ifndef NDEBUG
+		Debug debug;
+		std::mutex debugMutex;
+
+		std::atomic_size_t backendCount;
+
+		static_assert(std::atomic_size_t::is_always_lock_free, "std::size_t isn't lock-free");
+#endif
 	};
 }
 
@@ -58,28 +66,67 @@ namespace PonyEngine::RenderDevice::D3D12
 
 	BackendProvider::~BackendProvider() noexcept
 	{
-		assert(backend.expired() && "D3D12 backend wasn't destroyed.");
+#ifndef NDEBUG
+		assert(backendCount.load(std::memory_order::relaxed) == 0uz && "Some D3D12 backends weren't destroyed.");
+#endif
 	}
 
 	BackendInfo BackendProvider::Info() const noexcept
 	{
 		return BackendInfo
 		{
-			.renderAPIName = Device::RenderAPIName,
-			.minimumRenderAPIVersion = Device::MinimumRenderAPIVersion,
-			.targetRenderAPIVersion = Device::TargetRenderAPIVersion
+			.renderAPIName = Adapter::RenderAPIName,
+			.minimumRenderAPIVersion = Adapter::MinimumRenderAPIVersion,
+			.targetRenderAPIVersion = Adapter::TargetRenderAPIVersion
 		};
 	}
 
 	std::shared_ptr<IBackend> BackendProvider::CreateBackend()
 	{
-		if (std::shared_ptr<Backend> backend = this->backend.lock()) [[unlikely]]
+#ifndef NDEBUG
 		{
-			return backend;
+			const auto lock = std::lock_guard(debugMutex);
+			if (!debug.IsValid())
+			{
+				debug = Debug(true);
+				debug.EnableDebugLayer();
+			}
+
+			backendCount.fetch_add(1uz, std::memory_order::relaxed);
 		}
 
-		auto backend = std::make_shared<Backend>(*application);
-		this->backend = backend;
-		return backend;
+		Backend* backend;
+		try
+		{
+			backend = new Backend(*application);
+		}
+		catch (...)
+		{
+			const auto lock = std::lock_guard(debugMutex);
+			if (backendCount.fetch_sub(1uz, std::memory_order::relaxed) == 1uz)
+			{
+				debug.DisableDebugLayer();
+				debug.Release();
+			}
+
+			throw;
+		}
+
+		return std::shared_ptr<Backend>(backend, [this](const Backend* const backendToDestroy) noexcept
+		{
+			delete backendToDestroy;
+
+			{
+				const auto lock = std::lock_guard(debugMutex);
+				if (backendCount.fetch_sub(1uz, std::memory_order::relaxed) == 1uz)
+				{
+					debug.DisableDebugLayer();
+					debug.Release();
+				}
+			}
+		});
+#else
+		return std::make_shared<Backend>(*application);
+#endif
 	}
 }

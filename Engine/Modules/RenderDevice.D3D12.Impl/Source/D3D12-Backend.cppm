@@ -19,8 +19,7 @@ import PonyEngine.Application;
 import PonyEngine.RenderDevice;
 import PonyEngine.RenderDevice.DXGI;
 
-import :Debug;
-import :Device;
+import :Adapter;
 import :DeviceFactory;
 
 export namespace PonyEngine::RenderDevice::D3D12
@@ -50,13 +49,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 		DXGI::Factory dxgiFactory;
 
 #ifndef NDEBUG
-		Debug d3d12Debug;
-#endif
-
-		std::weak_ptr<DeviceFactory> deviceFactory;
-		std::mutex deviceFactoryMutex;
-
-#ifndef NDEBUG
+		std::atomic_size_t factoryCount;
 		std::atomic_size_t deviceCount;
 
 		static_assert(std::atomic_size_t::is_always_lock_free, "std::size_t isn't lock-free");
@@ -69,56 +62,43 @@ namespace PonyEngine::RenderDevice::D3D12
 	Backend::Backend(Application::IApplication& application) :
 		application{&application},
 #ifndef NDEBUG
-		dxgiFactory(true),
-		d3d12Debug(true)
+		dxgiFactory(true)
 #else
 		dxgiFactory(false)
 #endif
 	{
-#ifndef NDEBUG
-		d3d12Debug.EnableDebugLayer();
-#endif
 	}
 
 	Backend::~Backend() noexcept
 	{
-		assert(deviceFactory.expired() && "Device factories wasn't destroyed.");
-
 #ifndef NDEBUG
-		assert(deviceCount.load(std::memory_order::relaxed) == 0uz && "Some devices weren't destroyed.");
-
-		d3d12Debug.DisableDebugLayer();
-		d3d12Debug.Release();
+		assert(deviceCount.load(std::memory_order::relaxed) == 0uz && "Some D3D12 devices weren't destroyed.");
+		assert(factoryCount.load(std::memory_order::relaxed) == 0uz && "Some D3D12 factories weren't destroyed.");
 #endif
-
-		dxgiFactory.Release();
 	}
 
 	struct BackendInfo Backend::BackendInfo() const noexcept
 	{
 		return RenderDevice::BackendInfo
 		{
-			.renderAPIName = Device::RenderAPIName,
-			.minimumRenderAPIVersion = Device::MinimumRenderAPIVersion,
-			.targetRenderAPIVersion = Device::TargetRenderAPIVersion
+			.renderAPIName = Adapter::RenderAPIName,
+			.minimumRenderAPIVersion = Adapter::MinimumRenderAPIVersion,
+			.targetRenderAPIVersion = Adapter::TargetRenderAPIVersion
 		};
 	}
 
 	std::shared_ptr<IDeviceFactory> Backend::CreateDeviceFactory()
 	{
-		const auto lock = std::lock_guard(deviceFactoryMutex);
-
-		if (std::shared_ptr<DeviceFactory> factory = deviceFactory.lock()) [[unlikely]]
-		{
-			return factory;
-		}
-
 #ifndef NDEBUG
-		auto factory = std::make_shared<DeviceFactory>(*application, dxgiFactory, deviceCount);
+		const auto factory = new DeviceFactory(*application, dxgiFactory, deviceCount);
+		factoryCount.fetch_add(1uz, std::memory_order::relaxed);
+		return std::shared_ptr<DeviceFactory>(factory, [this](const DeviceFactory* const factoryToDestroy) noexcept
+		{
+			delete factoryToDestroy;
+			factoryCount.fetch_sub(1uz, std::memory_order::relaxed);
+		});
 #else
-		auto factory = std::make_shared<DeviceFactory>(*application, dxgiFactory);
+		return std::make_shared<DeviceFactory>(*application, dxgiFactory);
 #endif
-		deviceFactory = factory;
-		return factory;
 	}
 }

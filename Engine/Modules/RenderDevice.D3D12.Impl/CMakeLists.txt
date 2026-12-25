@@ -16,6 +16,7 @@ target_sources(PonyEngine.RenderDevice.D3D12.Impl PRIVATE
 )
 target_sources(PonyEngine.RenderDevice.D3D12.Impl PRIVATE FILE_SET CXX_MODULES FILES 
 	"Source/D3D12.cppm"
+	"Source/D3D12-Adapter.cppm"
 	"Source/D3D12-Backend.cppm"
 	"Source/D3D12-BackendProvider.cppm"
 	"Source/D3D12-BackendProviderModule.cppm"

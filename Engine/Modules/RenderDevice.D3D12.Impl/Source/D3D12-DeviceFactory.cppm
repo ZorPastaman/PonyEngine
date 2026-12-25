@@ -20,6 +20,7 @@ import PonyEngine.Application;
 import PonyEngine.RenderDevice;
 import PonyEngine.RenderDevice.DXGI;
 
+import :Adapter;
 import :Device;
 
 export namespace PonyEngine::RenderDevice::D3D12
@@ -51,11 +52,11 @@ export namespace PonyEngine::RenderDevice::D3D12
 		DeviceFactory& operator =(DeviceFactory&&) = delete;
 
 	private:
-		void GetDevices(Application::IApplication& application, const DXGI::Factory& factory);
-		[[nodiscard("Pure function")]]
-		std::shared_ptr<Device> CreateDevice(Application::IApplication& application, DXGI::Adapter adapter);
+		void GetAdapters(const DXGI::Factory& factory);
 
-		std::vector<std::shared_ptr<Device>> devices;
+		Application::IApplication* application;
+
+		std::vector<std::shared_ptr<class Adapter>> adapters;
 
 #ifndef NDEBUG
 		std::atomic_size_t* deviceCount;
@@ -69,61 +70,33 @@ namespace PonyEngine::RenderDevice::D3D12
 {
 #ifndef NDEBUG
 	DeviceFactory::DeviceFactory(Application::IApplication& application, const DXGI::Factory& factory, std::atomic_size_t& deviceCount) :
+		application{&application},
 		deviceCount{&deviceCount}
 	{
-		GetDevices(application, factory);
+		GetAdapters(factory);
 	}
 #else
-	DeviceFactory::DeviceFactory(Application::IApplication& application, const DXGI::Factory& factory)
+	DeviceFactory::DeviceFactory(Application::IApplication& application, const DXGI::Factory& factory) :
+		application{&application}
 	{
-		GetDevices(application, factory);
+		GetAdapters(factory);
 	}
 #endif
 
 	std::size_t DeviceFactory::AdapterCount() const noexcept
 	{
-		return devices.size();
+		return adapters.size();
 	}
 
 	const IAdapter& DeviceFactory::Adapter(const std::size_t index) const noexcept
 	{
-		return devices[index]->Adapter();
+		return *adapters[index];
 	}
 
 	std::shared_ptr<IDevice> DeviceFactory::CreateDevice(const std::size_t adapterIndex)
 	{
-		return devices[adapterIndex];
-	}
-
-	void DeviceFactory::GetDevices(Application::IApplication& application, const DXGI::Factory& factory)
-	{
-		for (UINT i = 0u; i < std::numeric_limits<UINT>::max(); ++i)
-		{
-			const std::optional<DXGI::Adapter> adapter = factory.Adapter(i);
-			if (!adapter) [[unlikely]]
-			{
-				break;
-			}
-
-			if (!Device::CheckForMinimumFeatureLevelSupport(*adapter))
-			{
-				continue;
-			}
-
-			auto device = CreateDevice(application, std::move(*adapter));
-			if (None(DXGI::AdapterFlag::SupportMonitoredFences, device->AdapterFlags())) [[unlikely]]
-			{
-				continue;
-			}
-
-			devices.push_back(std::move(device));
-		}
-	}
-
-	std::shared_ptr<Device> DeviceFactory::CreateDevice(Application::IApplication& application, DXGI::Adapter adapter)
-	{
 #ifndef NDEBUG
-		const auto device = new Device(application, std::move(adapter));
+		const auto device = new Device(*application, adapters[adapterIndex]);
 		deviceCount->fetch_add(1uz, std::memory_order::relaxed);
 		return std::shared_ptr<Device>(device, [count = deviceCount](const Device* const deviceToDestroy) noexcept
 		{
@@ -131,7 +104,31 @@ namespace PonyEngine::RenderDevice::D3D12
 			count->fetch_sub(1uz, std::memory_order::relaxed);
 		});
 #else
-		return std::make_shared<Device>(application, std::move(adapter));
+		return std::make_shared<Device>(*application, adapters[adapterIndex]);
 #endif
+	}
+
+	void DeviceFactory::GetAdapters(const DXGI::Factory& factory)
+	{
+		for (UINT i = 0u; i < std::numeric_limits<UINT>::max(); ++i)
+		{
+			const std::optional<DXGI::Adapter> dxgiAdapter = factory.Adapter(i);
+			if (!dxgiAdapter) [[unlikely]]
+			{
+				break;
+			}
+
+			if (!Adapter::CheckForMinimumFeatureLevelSupport(*dxgiAdapter))
+			{
+				continue;
+			}
+			auto adapter = std::make_shared<class Adapter>(*dxgiAdapter);
+			if (!adapter->Initialize())
+			{
+				continue;
+			}
+
+			adapters.push_back(std::move(adapter));
+		}
 	}
 }

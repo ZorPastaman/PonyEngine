@@ -22,7 +22,7 @@ export namespace PonyEngine::RenderDevice
 	{
 		PONY_NON_CONSTRUCTIBLE_BODY(RenderAPI)
 
-		static constexpr std::string_view Direct3D = "Direct3D";
+		static constexpr std::string_view Direct3D12 = "Direct3D 12";
 		static constexpr std::string_view Vulkan = "Vulkan";
 		static constexpr std::string_view Metal = "Metal";
 	};
