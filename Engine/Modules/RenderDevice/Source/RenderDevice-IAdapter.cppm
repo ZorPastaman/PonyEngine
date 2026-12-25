@@ -30,6 +30,8 @@ export namespace PonyEngine::RenderDevice
 		virtual DeviceID DeviceID() const noexcept = 0;
 		[[nodiscard("Pure function")]]
 		virtual std::string_view AdapterFriendlyName() const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual bool IsSoftware() const noexcept = 0;
 
 		[[nodiscard("Pure function")]]
 		virtual RenderAPIInfo RenderAPIInfo() const noexcept = 0;

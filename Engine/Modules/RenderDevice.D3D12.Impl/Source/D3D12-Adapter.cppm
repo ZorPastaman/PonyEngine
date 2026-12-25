@@ -61,6 +61,8 @@ export namespace PonyEngine::RenderDevice::D3D12
 		virtual struct DeviceID DeviceID() const noexcept override;
 		[[nodiscard("Pure function")]]
 		virtual std::string_view AdapterFriendlyName() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual bool IsSoftware() const noexcept override;
 
 		[[nodiscard("Pure function")]]
 		virtual struct RenderAPIInfo RenderAPIInfo() const noexcept override;
@@ -144,6 +146,11 @@ namespace PonyEngine::RenderDevice::D3D12
 	std::string_view Adapter::AdapterFriendlyName() const noexcept
 	{
 		return description;
+	}
+
+	bool Adapter::IsSoftware() const noexcept
+	{
+		return Any(DXGI::AdapterFlag::Software, adapterFlags);
 	}
 
 	struct RenderAPIInfo Adapter::RenderAPIInfo() const noexcept
