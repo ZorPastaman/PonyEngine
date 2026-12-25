@@ -35,7 +35,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 		};
 		static constexpr D3D_FEATURE_LEVEL MinimumFeatureLevel = FeatureLevels.front();
 		static constexpr D3D_FEATURE_LEVEL TargetFeatureLevel = FeatureLevels.back();
-		static constexpr D3D_SHADER_MODEL MinimumShaderModel = D3D_SHADER_MODEL_6_8;
+		static constexpr D3D_SHADER_MODEL MinimumShaderModel = D3D_SHADER_MODEL_6_6;
 		static constexpr D3D_SHADER_MODEL TargetShaderModel = D3D_SHADER_MODEL_6_9;
 
 		static constexpr std::string_view RenderAPIName = RenderAPI::Direct3D12;
@@ -64,9 +64,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 		[[nodiscard("Pure function")]]
 		virtual struct RenderAPIInfo RenderAPIInfo() const noexcept override;
 		[[nodiscard("Pure function")]]
-		virtual std::size_t ShaderIRCount() const noexcept override;
-		[[nodiscard("Pure function")]]
-		virtual struct ShaderIRInfo ShaderIRInfo(std::size_t index) const noexcept override;
+		virtual struct ShaderIRInfo ShaderIRInfo() const noexcept override;
 
 		[[nodiscard("Pure function")]]
 		virtual struct MemoryStatus MemoryStatus() const override;
@@ -164,14 +162,8 @@ namespace PonyEngine::RenderDevice::D3D12
 		};
 	}
 
-	std::size_t Adapter::ShaderIRCount() const noexcept
+	struct ShaderIRInfo Adapter::ShaderIRInfo() const noexcept
 	{
-		return 1uz;
-	}
-
-	struct ShaderIRInfo Adapter::ShaderIRInfo(const std::size_t index) const noexcept
-	{
-		assert(index == 0uz && "Out of range.");
 		return RenderDevice::ShaderIRInfo
 		{
 			.name = ShaderIRName,
