@@ -11,6 +11,7 @@ module;
 
 #include <cassert>
 
+#define NOMINMAX
 #include <d3d12.h>
 #include <d3d12sdklayers.h>
 

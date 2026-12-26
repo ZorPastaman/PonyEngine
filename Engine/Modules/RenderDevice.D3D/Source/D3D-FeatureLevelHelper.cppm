@@ -11,7 +11,7 @@ module;
 
 #include <d3dcommon.h>
 
-export module PonyEngine.RenderDevice.D3D:FeatureLevel;
+export module PonyEngine.RenderDevice.D3D:FeatureLevelHelper;
 
 import std;
 

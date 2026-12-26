@@ -11,6 +11,7 @@ module;
 
 #include <cassert>
 
+#define NOMINMAX
 #include <d3d12.h>
 
 export module PonyEngine.RenderDevice.D3D12.Impl:Device;
@@ -18,8 +19,10 @@ export module PonyEngine.RenderDevice.D3D12.Impl:Device;
 import std;
 
 import PonyEngine.Application;
+import PonyEngine.Memory.WinAPI;
 
 import :Adapter;
+import :Buffer;
 
 export namespace PonyEngine::RenderDevice::D3D12
 {
@@ -36,6 +39,9 @@ export namespace PonyEngine::RenderDevice::D3D12
 		[[nodiscard("Pure function")]]
 		virtual const IAdapter& Adapter() const noexcept override;
 
+		[[nodiscard("Pure function")]]
+		virtual std::shared_ptr<IBuffer> CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params) override;
+
 		Device& operator =(const Device&) = delete;
 		Device& operator =(Device&&) = delete;
 
@@ -43,6 +49,12 @@ export namespace PonyEngine::RenderDevice::D3D12
 		Application::IApplication* application;
 
 		std::shared_ptr<class Adapter> adapter;
+
+#ifndef NDEBUG
+		std::atomic_size_t bufferCount;
+
+		static_assert(std::atomic_size_t::is_always_lock_free, "std::size_t isn't lock-free");
+#endif
 	};
 }
 
@@ -57,10 +69,30 @@ namespace PonyEngine::RenderDevice::D3D12
 
 	Device::~Device() noexcept
 	{
+#ifndef NDEBUG
+		assert(bufferCount.load(std::memory_order::relaxed) == 0uz && "Some buffers weren't destroyed.");
+#endif
 	}
 
 	const IAdapter& Device::Adapter() const noexcept
 	{
 		return *adapter;
+	}
+
+	std::shared_ptr<IBuffer> Device::CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params)
+	{
+		Memory::ComPtr<ID3D12Resource2> buffer = adapter->CreateCommittedResource(heapProperties, params);
+		
+#ifndef NDEBUG
+		const auto buf = new Buffer(std::move(buffer));
+		bufferCount.fetch_add(1uz, std::memory_order::relaxed);
+		return std::shared_ptr<Buffer>(buf, [this](const Buffer* const bufferToDestroy) noexcept
+		{
+			delete bufferToDestroy;
+			bufferCount.fetch_sub(1uz, std::memory_order::relaxed);
+		});
+#else
+		return std::make_shared<Buffer>(std::move(buffer));
+#endif
 	}
 }

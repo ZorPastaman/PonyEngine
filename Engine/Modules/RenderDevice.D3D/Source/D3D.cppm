@@ -9,4 +9,4 @@
 
 export module PonyEngine.RenderDevice.D3D;
 
-export import :FeatureLevel;
+export import :FeatureLevelHelper;

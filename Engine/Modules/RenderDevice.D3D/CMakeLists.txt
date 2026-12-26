@@ -4,7 +4,7 @@ add_library(PonyEngine.RenderDevice.D3D STATIC)
 
 target_sources(PonyEngine.RenderDevice.D3D PUBLIC FILE_SET CXX_MODULES FILES
 	"Source/D3D.cppm"
-	"Source/D3D-FeatureLevel.cppm"
+	"Source/D3D-FeatureLevelHelper.cppm"
 	
 )
 

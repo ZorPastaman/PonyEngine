@@ -9,9 +9,10 @@
 
 module;
 
+#define NOMINMAX
 #include <d3d12.h>
 
-export module PonyEngine.RenderDevice.D3D12.Impl:ShaderModel;
+export module PonyEngine.RenderDevice.D3D12.Impl:ShaderModelHelper;
 
 import std;
 

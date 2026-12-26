@@ -20,10 +20,13 @@ target_sources(PonyEngine.RenderDevice.D3D12.Impl PRIVATE FILE_SET CXX_MODULES F
 	"Source/D3D12-Backend.cppm"
 	"Source/D3D12-BackendProvider.cppm"
 	"Source/D3D12-BackendProviderModule.cppm"
+	"Source/D3D12-Buffer.cppm"
 	"Source/D3D12-Debug.cppm"
 	"Source/D3D12-Device.cppm"
 	"Source/D3D12-DeviceFactory.cppm"
-	"Source/D3D12-ShaderModel.cppm"
+	"Source/D3D12-HeapHelper.cppm"
+	"Source/D3D12-ResourceHelper.cppm"
+	"Source/D3D12-ShaderModelHelper.cppm"
 )
 
 pony_validate_module_order(PONY_ENGINE_RENDER_DEVICE_D3D12_ORDER)

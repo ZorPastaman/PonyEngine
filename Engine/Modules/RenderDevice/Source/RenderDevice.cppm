@@ -9,15 +9,29 @@
 
 export module PonyEngine.RenderDevice;
 
+export import :Aspect;
 export import :BackendInfo;
+export import :BufferParams;
+export import :BufferUsage;
+export import :CpuPageProperty;
+export import :CustomHeapType;
 export import :DeviceID;
+export import :HeapCreationOption;
+export import :HeapProperties;
+export import :HeapSupport;
+export import :HeapType;
 export import :IAdapter;
 export import :IBackend;
+export import :IBuffer;
 export import :IDevice;
 export import :IDeviceFactory;
 export import :IRenderDeviceService;
+export import :MemoryArchitecture;
+export import :MemoryPool;
 export import :MemoryStatus;
 export import :RenderAPI;
 export import :RenderAPIInfo;
 export import :ShaderIR;
 export import :ShaderIRInfo;
+export import :TextureSize;
+export import :TextureUsage;

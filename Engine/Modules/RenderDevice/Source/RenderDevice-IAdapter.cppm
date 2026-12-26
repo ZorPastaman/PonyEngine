@@ -16,6 +16,8 @@ export module PonyEngine.RenderDevice:IAdapter;
 import std;
 
 import :DeviceID;
+import :HeapSupport;
+import :MemoryArchitecture;
 import :MemoryStatus;
 import :RenderAPIInfo;
 import :ShaderIRInfo;
@@ -39,6 +41,11 @@ export namespace PonyEngine::RenderDevice
 		virtual ShaderIRInfo ShaderIRInfo() const noexcept = 0;
 
 		[[nodiscard("Pure function")]]
+		virtual MemoryArchitecture MemoryArchitecture() const noexcept = 0;
+		[[nodiscard("Pure function")]]
 		virtual MemoryStatus MemoryStatus() const = 0;
+
+		[[nodiscard("Pure function")]]
+		virtual HeapSupport HeapSupport() const noexcept = 0;
 	};
 }

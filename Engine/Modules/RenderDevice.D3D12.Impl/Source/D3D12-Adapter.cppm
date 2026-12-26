@@ -18,12 +18,15 @@ export module PonyEngine.RenderDevice.D3D12.Impl:Adapter;
 
 import std;
 
+import PonyEngine.Memory.WinAPI;
 import PonyEngine.RenderDevice;
 import PonyEngine.RenderDevice.DXGI;
 import PonyEngine.RenderDevice.D3D;
 import PonyEngine.Text.WinAPI;
 
-import :ShaderModel;
+import :HeapHelper;
+import :ResourceHelper;
+import :ShaderModelHelper;
 
 export namespace PonyEngine::RenderDevice::D3D12
 {
@@ -69,17 +72,31 @@ export namespace PonyEngine::RenderDevice::D3D12
 		[[nodiscard("Pure function")]]
 		virtual struct ShaderIRInfo ShaderIRInfo() const noexcept override;
 
+		[[nodiscard("Pure function")]] 
+		virtual struct MemoryArchitecture MemoryArchitecture() const noexcept override;
 		[[nodiscard("Pure function")]]
 		virtual struct MemoryStatus MemoryStatus() const override;
+
+		[[nodiscard("Pure function")]]
+		virtual struct HeapSupport HeapSupport() const noexcept override;
+
+		[[nodiscard("Pure function")]]
+		Memory::ComPtr<ID3D12Resource2> CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params) const;
 
 		Adapter& operator =(const Adapter&) = delete;
 		Adapter& operator =(Adapter&&) = delete;
 
 	private:
+		template<typename T> [[nodiscard("Pure function")]]
+		T GetFeature(D3D12_FEATURE feature) const;
+
 		[[nodiscard("Pure function")]]
 		D3D_FEATURE_LEVEL GetFeatureLevel() const;
 		[[nodiscard("Pure function")]]
 		D3D_SHADER_MODEL GetShaderModel() const;
+
+		[[nodiscard("Pure function")]]
+		D3D12_FEATURE_DATA_ARCHITECTURE1 GetArchitecture() const;
 
 		DXGI::Adapter adapter;
 		Memory::ComPtr<ID3D12Device14> device;
@@ -96,6 +113,15 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 		D3D_FEATURE_LEVEL featureLevel;
 		D3D_SHADER_MODEL shaderModel;
+
+		bool uniformMemoryAccess;
+		bool cacheCoherentUniformMemoryAccess;
+		bool tileBased;
+
+		bool gpuUploadHeapSupported;
+		bool tightAlignmentSupported;
+
+		bool dynamicDepthBiasSupported;
 	};
 }
 
@@ -122,6 +148,18 @@ namespace PonyEngine::RenderDevice::D3D12
 
 		featureLevel = GetFeatureLevel();
 		shaderModel = GetShaderModel();
+
+		const D3D12_FEATURE_DATA_ARCHITECTURE1 architecture = GetArchitecture();
+		uniformMemoryAccess = architecture.UMA;
+		cacheCoherentUniformMemoryAccess = architecture.CacheCoherentUMA;
+		tileBased = architecture.TileBasedRenderer;
+
+		const D3D12_FEATURE_DATA_TIGHT_ALIGNMENT tightAlignment = GetFeature<D3D12_FEATURE_DATA_TIGHT_ALIGNMENT>(D3D12_FEATURE_D3D12_TIGHT_ALIGNMENT);
+		tightAlignmentSupported = tightAlignment.SupportTier >= D3D12_TIGHT_ALIGNMENT_TIER_1;
+
+		const D3D12_FEATURE_DATA_D3D12_OPTIONS16 options16 = GetFeature<D3D12_FEATURE_DATA_D3D12_OPTIONS16>(D3D12_FEATURE_D3D12_OPTIONS16);
+		dynamicDepthBiasSupported = options16.DynamicDepthBiasSupported;
+		gpuUploadHeapSupported = options16.GPUUploadHeapSupported;
 	}
 
 	bool Adapter::CheckForD3D12Support(const DXGI::Adapter& adapter) noexcept
@@ -151,6 +189,15 @@ namespace PonyEngine::RenderDevice::D3D12
 	bool Adapter::IsSoftware() const noexcept
 	{
 		return Any(DXGI::AdapterFlag::Software, adapterFlags);
+	}
+
+	struct MemoryArchitecture Adapter::MemoryArchitecture() const noexcept
+	{
+		return RenderDevice::MemoryArchitecture
+		{
+			.uniformMemoryAccess = uniformMemoryAccess ? UniformMemoryAccess{.cacheCoherent = cacheCoherentUniformMemoryAccess} : std::optional<UniformMemoryAccess>(),
+			.tileBased = tileBased
+		};
 	}
 
 	struct RenderAPIInfo Adapter::RenderAPIInfo() const noexcept
@@ -191,6 +238,41 @@ namespace PonyEngine::RenderDevice::D3D12
 				.usage = static_cast<std::uint64_t>(systemInfo.usage)
 			}
 		};
+	}
+
+	struct HeapSupport Adapter::HeapSupport() const noexcept
+	{
+		return RenderDevice::HeapSupport
+		{
+			.heapTypes = HeapTypeMask::Default | HeapTypeMask::Upload | HeapTypeMask::Readback | (gpuUploadHeapSupported ? HeapTypeMask::GpuUpload : HeapTypeMask::None)
+		};
+	}
+
+	Memory::ComPtr<ID3D12Resource2> Adapter::CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params) const
+	{
+		const D3D12_HEAP_PROPERTIES heapProps = MakeHeapProperties(heapProperties.heapType);
+		const D3D12_HEAP_FLAGS heapFlags = ToHeapFlags(heapProperties.options);
+		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(params, tightAlignmentSupported, ResourceType::Committed);
+		Memory::ComPtr<ID3D12Resource2> buffer;
+		if (const HRESULT result = device->CreateCommittedResource3(&heapProps, heapFlags, &resourceDesc, D3D12_BARRIER_LAYOUT_UNDEFINED,
+			nullptr, nullptr, 0u, nullptr, IID_PPV_ARGS(buffer.GetAddress())); FAILED(result)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to create buffer: Result = '0x{:X}'", static_cast<std::make_unsigned_t<HRESULT>>(result)));
+		}
+
+		return buffer;
+	}
+
+	template<typename T>
+	T Adapter::GetFeature(const D3D12_FEATURE feature) const
+	{
+		T option;
+		if (const HRESULT result = device->CheckFeatureSupport(feature, &option, sizeof(option)); FAILED(result)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to get feature '{}': Result = '0x{:X}'", std::to_underlying(feature), static_cast<std::make_unsigned_t<HRESULT>>(result)));
+		}
+
+		return option;
 	}
 
 	D3D_FEATURE_LEVEL Adapter::GetFeatureLevel() const
@@ -236,5 +318,16 @@ namespace PonyEngine::RenderDevice::D3D12
 		}
 
 		return shaderModelSupport.HighestShaderModel;
+	}
+
+	D3D12_FEATURE_DATA_ARCHITECTURE1 Adapter::GetArchitecture() const
+	{
+		auto architecture = D3D12_FEATURE_DATA_ARCHITECTURE1{.NodeIndex = 0u};
+		if (const HRESULT result = device->CheckFeatureSupport(D3D12_FEATURE_ARCHITECTURE1, &architecture, sizeof(architecture)); FAILED(result)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to get architecture: Result = '0x{:X}'", static_cast<std::make_unsigned_t<HRESULT>>(result)));
+		}
+
+		return architecture;
 	}
 }
