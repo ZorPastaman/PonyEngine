@@ -119,7 +119,6 @@ export namespace PonyEngine::RenderDevice::D3D12
 		bool tileBased;
 
 		bool gpuUploadHeapSupported;
-		bool tightAlignmentSupported;
 
 		bool dynamicDepthBiasSupported;
 	};
@@ -153,9 +152,6 @@ namespace PonyEngine::RenderDevice::D3D12
 		uniformMemoryAccess = architecture.UMA;
 		cacheCoherentUniformMemoryAccess = architecture.CacheCoherentUMA;
 		tileBased = architecture.TileBasedRenderer;
-
-		const D3D12_FEATURE_DATA_TIGHT_ALIGNMENT tightAlignment = GetFeature<D3D12_FEATURE_DATA_TIGHT_ALIGNMENT>(D3D12_FEATURE_D3D12_TIGHT_ALIGNMENT);
-		tightAlignmentSupported = tightAlignment.SupportTier >= D3D12_TIGHT_ALIGNMENT_TIER_1;
 
 		const D3D12_FEATURE_DATA_D3D12_OPTIONS16 options16 = GetFeature<D3D12_FEATURE_DATA_D3D12_OPTIONS16>(D3D12_FEATURE_D3D12_OPTIONS16);
 		dynamicDepthBiasSupported = options16.DynamicDepthBiasSupported;
@@ -252,7 +248,7 @@ namespace PonyEngine::RenderDevice::D3D12
 	{
 		const D3D12_HEAP_PROPERTIES heapProps = MakeHeapProperties(heapProperties.heapType);
 		const D3D12_HEAP_FLAGS heapFlags = ToHeapFlags(heapProperties.options);
-		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(params, tightAlignmentSupported, ResourceType::Committed);
+		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(params);
 		Memory::ComPtr<ID3D12Resource2> buffer;
 		if (const HRESULT result = device->CreateCommittedResource3(&heapProps, heapFlags, &resourceDesc, D3D12_BARRIER_LAYOUT_UNDEFINED,
 			nullptr, nullptr, 0u, nullptr, IID_PPV_ARGS(buffer.GetAddress())); FAILED(result)) [[unlikely]]
