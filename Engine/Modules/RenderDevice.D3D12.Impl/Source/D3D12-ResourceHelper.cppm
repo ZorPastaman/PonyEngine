@@ -9,6 +9,8 @@
 
 module;
 
+#include <cassert>
+
 #define NOMINMAX
 #include <d3d12.h>
 
@@ -27,7 +29,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(BufferUsage usage) noexcept;
 
 	[[nodiscard("Pure function")]]
-	constexpr D3D12_RANGE MakeRange(std::size_t offset, std::size_t size);
+	constexpr D3D12_RANGE MakeRange(std::size_t offset, std::size_t size) noexcept;
 	[[nodiscard("Must be used")]]
 	void* Map(ID3D12Resource2& resource, UINT subresource, const D3D12_RANGE* range);
 	void Unmap(ID3D12Resource2& resource, UINT subresource, const D3D12_RANGE* range);
@@ -61,14 +63,10 @@ namespace PonyEngine::RenderDevice::D3D12
 		return flags;
 	}
 
-	constexpr D3D12_RANGE MakeRange(const std::size_t offset, const std::size_t size)
+	constexpr D3D12_RANGE MakeRange(const std::size_t offset, const std::size_t size) noexcept
 	{
 		const auto range = D3D12_RANGE{.Begin = offset, .End = offset + size};
-		if (range.End < range.Begin) [[unlikely]]
-		{
-			throw std::invalid_argument("Invalid range");
-		}
-
+		assert(range.Begin <= range.End && "Invalid range.");
 		return range;
 	}
 

@@ -57,7 +57,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 	private:
 		[[nodiscard("Pure function")]]
-		D3D12_RANGE MakeRange(std::size_t offset, std::size_t size) const;
+		D3D12_RANGE MakeRange(std::size_t offset, std::size_t size) const noexcept;
 
 		Memory::ComPtr<ID3D12Resource2> resource;
 	};
@@ -113,14 +113,10 @@ namespace PonyEngine::RenderDevice::D3D12
 		D3D12::Unmap(*resource, 0u, &range);
 	}
 
-	D3D12_RANGE Buffer::MakeRange(const std::size_t offset, const std::size_t size) const
+	D3D12_RANGE Buffer::MakeRange(const std::size_t offset, const std::size_t size) const noexcept
 	{
 		const D3D12_RANGE range = D3D12::MakeRange(offset, size);
-		if (resource->GetDesc1().Width < range.End) [[unlikely]]
-		{
-			throw std::invalid_argument("Invalid range");
-		}
-
+		assert(resource->GetDesc1().Width >= range.End && "Invalid range.");
 		return range;
 	}
 }
