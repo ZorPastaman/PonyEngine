@@ -34,7 +34,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 	constexpr D3D12_HEAP_FLAGS ToHeapFlags(HeapCreationOption options) noexcept;
 
 	[[nodiscard("Pure function")]]
-	constexpr D3D12_HEAP_PROPERTIES MakeHeapProperties(std::variant<HeapType, CustomHeapType> heapType) noexcept;
+	constexpr D3D12_HEAP_PROPERTIES MakeHeapProperties(HeapTypeVariant heapType) noexcept;
 	[[nodiscard("Pure function")]]
 	constexpr D3D12_HEAP_PROPERTIES MakeHeapProperties(HeapType heapType) noexcept;
 	[[nodiscard("Pure function")]]
@@ -96,7 +96,7 @@ namespace PonyEngine::RenderDevice::D3D12
 		return Any(HeapCreationOption::NotZeroed, options) ? D3D12_HEAP_FLAG_CREATE_NOT_ZEROED : D3D12_HEAP_FLAG_NONE;
 	}
 
-	constexpr D3D12_HEAP_PROPERTIES MakeHeapProperties(std::variant<HeapType, CustomHeapType> heapType) noexcept
+	constexpr D3D12_HEAP_PROPERTIES MakeHeapProperties(const HeapTypeVariant heapType) noexcept
 	{
 		return std::visit(Utility::Overload
 		{

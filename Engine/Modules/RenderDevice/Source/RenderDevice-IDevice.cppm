@@ -16,13 +16,15 @@ export module PonyEngine.RenderDevice:IDevice;
 import std;
 
 import :BufferParams;
+import :BufferUsage;
 import :IAdapter;
 import :IBuffer;
+import :IObject;
 import :HeapProperties;
 
 export namespace PonyEngine::RenderDevice
 {
-	class IDevice
+	class IDevice : public IObject
 	{
 		PONY_INTERFACE_BODY(IDevice)
 
@@ -30,6 +32,6 @@ export namespace PonyEngine::RenderDevice
 		virtual const IAdapter& Adapter() const noexcept = 0;
 
 		[[nodiscard("Pure function")]]
-		virtual std::shared_ptr<IBuffer> CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params) = 0;
+		virtual std::shared_ptr<IBuffer> CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params, BufferUsage usage) = 0;
 	};
 }

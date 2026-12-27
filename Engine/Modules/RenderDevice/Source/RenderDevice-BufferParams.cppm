@@ -11,13 +11,10 @@ export module PonyEngine.RenderDevice:BufferParams;
 
 import std;
 
-import :BufferUsage;
-
 export namespace PonyEngine::RenderDevice
 {
 	struct BufferParams final
 	{
-		std::uint64_t size = 0ull;
-		BufferUsage usage = BufferUsage::None;
+		std::size_t size = 0uz;
 	};
 }

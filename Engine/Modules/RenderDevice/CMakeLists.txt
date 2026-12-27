@@ -20,6 +20,7 @@ target_sources(PonyEngine.RenderDevice PUBLIC FILE_SET CXX_MODULES FILES
 	"Source/RenderDevice-IBuffer.cppm"
 	"Source/RenderDevice-IDevice.cppm"
 	"Source/RenderDevice-IDeviceFactory.cppm"
+	"Source/RenderDevice-IObject.cppm"
 	"Source/RenderDevice-IRenderDeviceService.cppm"
 	"Source/RenderDevice-MemoryArchitecture.cppm"
 	"Source/RenderDevice-MemoryPool.cppm"

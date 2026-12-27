@@ -36,11 +36,15 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 		~Device() noexcept;
 
+		[[nodiscard("Pure function")]] 
+		virtual std::size_t GetDebugName(std::span<char> name) const override;
+		virtual void SetDebugName(std::string_view name) override;
+
 		[[nodiscard("Pure function")]]
 		virtual const IAdapter& Adapter() const noexcept override;
 
 		[[nodiscard("Pure function")]]
-		virtual std::shared_ptr<IBuffer> CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params) override;
+		virtual std::shared_ptr<IBuffer> CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params, BufferUsage usage) override;
 
 		Device& operator =(const Device&) = delete;
 		Device& operator =(Device&&) = delete;
@@ -74,14 +78,24 @@ namespace PonyEngine::RenderDevice::D3D12
 #endif
 	}
 
+	std::size_t Device::GetDebugName(const std::span<char> name) const
+	{
+		return adapter->GetDebugName(name);
+	}
+
+	void Device::SetDebugName(const std::string_view name)
+	{
+		adapter->SetDebugName(name);
+	}
+
 	const IAdapter& Device::Adapter() const noexcept
 	{
 		return *adapter;
 	}
 
-	std::shared_ptr<IBuffer> Device::CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params)
+	std::shared_ptr<IBuffer> Device::CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params, const BufferUsage usage)
 	{
-		Memory::ComPtr<ID3D12Resource2> buffer = adapter->CreateCommittedResource(heapProperties, params);
+		Memory::ComPtr<ID3D12Resource2> buffer = adapter->CreateCommittedResource(heapProperties, params, usage);
 		
 #ifndef NDEBUG
 		const auto buf = new Buffer(std::move(buffer));

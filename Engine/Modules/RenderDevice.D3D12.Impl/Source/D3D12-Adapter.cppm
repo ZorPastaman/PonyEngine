@@ -25,6 +25,7 @@ import PonyEngine.RenderDevice.D3D;
 import PonyEngine.Text.WinAPI;
 
 import :HeapHelper;
+import :ObjectHelper;
 import :ResourceHelper;
 import :ShaderModelHelper;
 
@@ -81,7 +82,11 @@ export namespace PonyEngine::RenderDevice::D3D12
 		virtual struct HeapSupport HeapSupport() const noexcept override;
 
 		[[nodiscard("Pure function")]]
-		Memory::ComPtr<ID3D12Resource2> CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params) const;
+		std::size_t GetDebugName(std::span<char> name) const;
+		void SetDebugName(std::string_view name);
+
+		[[nodiscard("Pure function")]]
+		Memory::ComPtr<ID3D12Resource2> CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params, BufferUsage usage) const;
 
 		Adapter& operator =(const Adapter&) = delete;
 		Adapter& operator =(Adapter&&) = delete;
@@ -244,11 +249,21 @@ namespace PonyEngine::RenderDevice::D3D12
 		};
 	}
 
-	Memory::ComPtr<ID3D12Resource2> Adapter::CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params) const
+	std::size_t Adapter::GetDebugName(const std::span<char> name) const
+	{
+		return D3D12::GetDebugName(*device, name);
+	}
+
+	void Adapter::SetDebugName(const std::string_view name)
+	{
+		D3D12::SetDebugName(*device, name);
+	}
+
+	Memory::ComPtr<ID3D12Resource2> Adapter::CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params, const BufferUsage usage) const
 	{
 		const D3D12_HEAP_PROPERTIES heapProps = MakeHeapProperties(heapProperties.heapType);
 		const D3D12_HEAP_FLAGS heapFlags = ToHeapFlags(heapProperties.options);
-		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(params);
+		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(params, usage);
 		Memory::ComPtr<ID3D12Resource2> buffer;
 		if (const HRESULT result = device->CreateCommittedResource3(&heapProps, heapFlags, &resourceDesc, D3D12_BARRIER_LAYOUT_UNDEFINED,
 			nullptr, nullptr, 0u, nullptr, IID_PPV_ARGS(buffer.GetAddress())); FAILED(result)) [[unlikely]]

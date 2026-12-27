@@ -17,9 +17,11 @@ import :HeapType;
 
 export namespace PonyEngine::RenderDevice
 {
+	using HeapTypeVariant = std::variant<HeapType, CustomHeapType>;
+
 	struct HeapProperties final
 	{
-		std::variant<HeapType, CustomHeapType> heapType = HeapType::Upload;
+		HeapTypeVariant heapType = HeapType::Upload;
 		HeapCreationOption options = HeapCreationOption::None;
 	};
 }

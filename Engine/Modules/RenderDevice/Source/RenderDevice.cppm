@@ -25,6 +25,7 @@ export import :IBackend;
 export import :IBuffer;
 export import :IDevice;
 export import :IDeviceFactory;
+export import :IObject;
 export import :IRenderDeviceService;
 export import :MemoryArchitecture;
 export import :MemoryPool;
