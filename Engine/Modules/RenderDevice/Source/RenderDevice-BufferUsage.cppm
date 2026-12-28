@@ -17,14 +17,19 @@ import std;
 
 export namespace PonyEngine::RenderDevice
 {
-	enum class BufferUsage : std::uint8_t
+	enum class BufferUsage : std::uint16_t
 	{
 		None = 0,
-		ConstantBuffer = 1 << 0,
-		ShaderResource = 1 << 1,
-		RawShaderResource = 1 << 2,
-		UnorderedAccess = 1 << 3,
-		All = (1 << 4) - 1
+		CopySource = 1 << 0,
+		CopyDestination = 1 << 1,
+		ConstantBuffer = 1 << 2,
+		ShaderResource = 1 << 3,
+		RawShaderResource = 1 << 4,
+		TexelShaderResource = 1 << 5,
+		UnorderedAccess = 1 << 6,
+		TexelUnorderedAccess = 1 << 7,
+		QueueShared = 1 << 8,
+		All = (1 << 9) - 1
 	};
 
 	PONY_ENUM_MASK_FEATURES(BufferUsage)
@@ -32,12 +37,17 @@ export namespace PonyEngine::RenderDevice
 
 namespace PonyEngine::RenderDevice
 {
-	constexpr std::array<std::string_view, 4> BufferUsageNames
+	constexpr std::array<std::string_view, 9> BufferUsageNames
 	{
+		"CopySource",
+		"CopyDestination",
 		"ConstantBuffer",
 		"ShaderResource",
 		"RawShaderResource",
-		"UnorderedAccess"
+		"TexelShaderResource",
+		"UnorderedAccess",
+		"TexelUnorderedAccess",
+		"QueueShared"
 	};
 }
 

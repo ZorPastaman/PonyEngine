@@ -43,6 +43,8 @@ export namespace PonyEngine::RenderDevice::D3D12
 		virtual void SetDebugName(std::string_view name) override;
 
 		[[nodiscard("Pure function")]]
+		virtual std::optional<HeapTypeVariant> HeapType() const noexcept override;
+		[[nodiscard("Pure function")]]
 		virtual BufferParams Params() const noexcept override;
 
 		[[nodiscard("Weird call")]]
@@ -80,6 +82,11 @@ namespace PonyEngine::RenderDevice::D3D12
 	void Buffer::SetDebugName(const std::string_view name)
 	{
 		D3D12::SetDebugName(*resource, name);
+	}
+
+	std::optional<HeapTypeVariant> Buffer::HeapType() const noexcept
+	{
+		return GetHeapType(*resource);
 	}
 
 	BufferParams Buffer::Params() const noexcept

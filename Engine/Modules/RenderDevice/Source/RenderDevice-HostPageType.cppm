@@ -11,13 +11,13 @@ module;
 
 #include "PonyEngine/Utility/Enum.h"
 
-export module PonyEngine.RenderDevice:CpuPageProperty;
+export module PonyEngine.RenderDevice:HostPageType;
 
 import std;
 
 export namespace PonyEngine::RenderDevice
 {
-	enum class CpuPageProperty : std::uint8_t
+	enum class HostPageType : std::uint8_t
 	{
 		NotAvailable,
 		WriteCombine,
@@ -27,7 +27,7 @@ export namespace PonyEngine::RenderDevice
 
 namespace PonyEngine::RenderDevice
 {
-	constexpr std::array<std::string_view, 3> CpuPagePropertyNames
+	constexpr std::array<std::string_view, 3> HostPageTypeNames
 	{
 		"NotAvailable",
 		"WriteCombine",
@@ -37,5 +37,5 @@ namespace PonyEngine::RenderDevice
 
 export
 {
-	PONY_ENUM_VALUE_FORMATTER(PonyEngine::RenderDevice::CpuPageProperty, PonyEngine::RenderDevice::CpuPagePropertyNames)
+	PONY_ENUM_VALUE_FORMATTER(PonyEngine::RenderDevice::HostPageType, PonyEngine::RenderDevice::HostPageTypeNames)
 }

@@ -15,17 +15,17 @@ export namespace PonyEngine::RenderDevice
 {
 	struct LocalMemoryInfo
 	{
-		std::uint64_t size = 0ull;
-		std::uint64_t buffer = 0ull;
-		std::uint64_t usage = 0ull;
+		std::uintmax_t size = 0ull;
+		std::uintmax_t buffer = 0ull;
+		std::uintmax_t usage = 0ull;
 	};
 
 	struct SystemMemoryInfo
 	{
-		std::uint64_t dedicatedSize = 0ull;
-		std::uint64_t sharedSize = 0ull;
-		std::uint64_t buffer = 0ull;
-		std::uint64_t usage = 0ull;
+		std::uintmax_t dedicatedSize = 0ull;
+		std::uintmax_t sharedSize = 0ull;
+		std::uintmax_t buffer = 0ull;
+		std::uintmax_t usage = 0ull;
 	};
 
 	struct MemoryStatus final

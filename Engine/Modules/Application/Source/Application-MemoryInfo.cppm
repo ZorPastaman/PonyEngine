@@ -16,7 +16,7 @@ export namespace PonyEngine::Application
 	/// @brief Memory info.
 	struct MemoryInfo final
 	{
-		std::uint64_t total = 0ull; ///< Total memory in bytes.
-		std::uint64_t available = 0ull; ///< Available memory in bytes.
+		std::uintmax_t total = 0u; ///< Total memory in bytes.
+		std::uintmax_t available = 0u; ///< Available memory in bytes.
 	};
 }

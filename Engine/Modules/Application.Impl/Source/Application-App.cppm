@@ -947,7 +947,7 @@ namespace PonyEngine::Application
 			Log::LogToLogService(logService, Log::LogType::Info, "Hardware concurrency: '{}'.", std::thread::hardware_concurrency());
 			const MemoryStatus memoryStatus = GetMemoryStatus();
 			Log::LogToLogService(logService, Log::LogType::Info, "Physical memory: '{}' B ('{}' GiB).",
-				memoryStatus.physicalMemory.total, memoryStatus.physicalMemory.total / 1073741824ull);
+				memoryStatus.physicalMemory.total, memoryStatus.physicalMemory.total / 1073741824u);
 
 			Log::LogToLogService(logService, Log::LogType::Info, "Process ID: '{}'.", ProcessID());
 			Log::LogToLogService(logService, Log::LogType::Info, "Main thread ID: '{}'.", mainThreadId);

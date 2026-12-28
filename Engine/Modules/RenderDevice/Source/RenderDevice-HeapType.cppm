@@ -22,7 +22,7 @@ export namespace PonyEngine::RenderDevice
 		Default,
 		Upload,
 		Readback,
-		GpuUpload
+		LocalUpload
 	};
 
 	enum class HeapTypeMask : std::uint8_t
@@ -31,7 +31,7 @@ export namespace PonyEngine::RenderDevice
 		Default = 1 << 0,
 		Upload = 1 << 1,
 		Readback = 1 << 2,
-		GpuUpload = 1 << 3,
+		LocalUpload = 1 << 3,
 		All = (1 << 4) - 1
 	};
 
@@ -45,7 +45,7 @@ namespace PonyEngine::RenderDevice
 		"Default",
 		"Upload",
 		"Readback",
-		"GpuUpload"
+		"LocalUpload"
 	};
 }
 

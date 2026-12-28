@@ -26,7 +26,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 	[[nodiscard("Pure function")]]
 	constexpr D3D12_HEAP_TYPE ToHeapType(HeapType heapType) noexcept;
 	[[nodiscard("Pure function")]]
-	constexpr D3D12_CPU_PAGE_PROPERTY ToCPUPageProperty(CpuPageProperty cpuPageProperty) noexcept;
+	constexpr D3D12_CPU_PAGE_PROPERTY ToCPUPageProperty(HostPageType hostPageType) noexcept;
 	[[nodiscard("Pure function")]]
 	constexpr D3D12_MEMORY_POOL ToMemoryPool(MemoryPool memoryPool) noexcept;
 
@@ -39,6 +39,13 @@ export namespace PonyEngine::RenderDevice::D3D12
 	constexpr D3D12_HEAP_PROPERTIES MakeHeapProperties(HeapType heapType) noexcept;
 	[[nodiscard("Pure function")]]
 	constexpr D3D12_HEAP_PROPERTIES MakeHeapProperties(CustomHeapType heapType) noexcept;
+
+	[[nodiscard("Pure function")]]
+	constexpr HeapTypeVariant ToHeapType(const D3D12_HEAP_PROPERTIES& heapProperties) noexcept;
+	[[nodiscard("Pure function")]]
+	constexpr HostPageType ToHostPageType(D3D12_CPU_PAGE_PROPERTY cpuPageProperty) noexcept;
+	[[nodiscard("Pure function")]]
+	constexpr MemoryPool ToMemoryPool(D3D12_MEMORY_POOL memoryPool) noexcept;
 }
 
 namespace PonyEngine::RenderDevice::D3D12
@@ -53,7 +60,7 @@ namespace PonyEngine::RenderDevice::D3D12
 			return D3D12_HEAP_TYPE_UPLOAD;
 		case HeapType::Readback:
 			return D3D12_HEAP_TYPE_READBACK;
-		case HeapType::GpuUpload:
+		case HeapType::LocalUpload:
 			return D3D12_HEAP_TYPE_GPU_UPLOAD;
 		default: [[unlikely]]
 			assert(false && "Invalid heap type.");
@@ -61,18 +68,18 @@ namespace PonyEngine::RenderDevice::D3D12
 		}
 	}
 
-	constexpr D3D12_CPU_PAGE_PROPERTY ToCPUPageProperty(const CpuPageProperty cpuPageProperty) noexcept
+	constexpr D3D12_CPU_PAGE_PROPERTY ToCPUPageProperty(const HostPageType hostPageType) noexcept
 	{
-		switch (cpuPageProperty)
+		switch (hostPageType)
 		{
-		case CpuPageProperty::NotAvailable:
+		case HostPageType::NotAvailable:
 			return D3D12_CPU_PAGE_PROPERTY_NOT_AVAILABLE;
-		case CpuPageProperty::WriteCombine:
+		case HostPageType::WriteCombine:
 			return D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE;
-		case CpuPageProperty::WriteBack:
+		case HostPageType::WriteBack:
 			return D3D12_CPU_PAGE_PROPERTY_WRITE_BACK;
 		default: [[unlikely]]
-			assert(false && "Invalid CPU page property.");
+			assert(false && "Invalid host page type.");
 			return D3D12_CPU_PAGE_PROPERTY_NOT_AVAILABLE;
 		}
 	}
@@ -128,10 +135,64 @@ namespace PonyEngine::RenderDevice::D3D12
 		return D3D12_HEAP_PROPERTIES
 		{
 			.Type = D3D12_HEAP_TYPE_CUSTOM,
-			.CPUPageProperty = ToCPUPageProperty(heapType.cpuPageProperty),
+			.CPUPageProperty = ToCPUPageProperty(heapType.hostPageType),
 			.MemoryPoolPreference = ToMemoryPool(heapType.memoryPool),
 			.CreationNodeMask = 0u,
 			.VisibleNodeMask = 0u
 		};
+	}
+
+	constexpr HeapTypeVariant ToHeapType(const D3D12_HEAP_PROPERTIES& heapProperties) noexcept
+	{
+		switch (heapProperties.Type)
+		{
+		case D3D12_HEAP_TYPE_DEFAULT:
+			return HeapType::Default;
+		case D3D12_HEAP_TYPE_UPLOAD:
+			return HeapType::Upload;
+		case D3D12_HEAP_TYPE_READBACK:
+			return HeapType::Readback;
+		case D3D12_HEAP_TYPE_CUSTOM:
+			return CustomHeapType
+			{
+				.hostPageType = ToHostPageType(heapProperties.CPUPageProperty),
+				.memoryPool = ToMemoryPool(heapProperties.MemoryPoolPreference)
+			};
+		case D3D12_HEAP_TYPE_GPU_UPLOAD:
+			return HeapType::LocalUpload;
+		default: [[unlikely]]
+			assert(false && "Invalid heap properties.");
+			return HeapType::Upload;
+		}
+	}
+
+	constexpr HostPageType ToHostPageType(const D3D12_CPU_PAGE_PROPERTY cpuPageProperty) noexcept
+	{
+		switch (cpuPageProperty)
+		{
+		case D3D12_CPU_PAGE_PROPERTY_NOT_AVAILABLE:
+			return HostPageType::NotAvailable;
+		case D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE:
+			return HostPageType::WriteCombine;
+		case D3D12_CPU_PAGE_PROPERTY_WRITE_BACK:
+			return HostPageType::WriteBack;
+		default: [[unlikely]]
+			assert(false && "Invalid CPU page property.");
+			return HostPageType::NotAvailable;
+		}
+	}
+
+	constexpr MemoryPool ToMemoryPool(const D3D12_MEMORY_POOL memoryPool) noexcept
+	{
+		switch (memoryPool)
+		{
+		case D3D12_MEMORY_POOL_L0:
+			return MemoryPool::System;
+		case D3D12_MEMORY_POOL_L1:
+			return MemoryPool::Local;
+		default: [[unlikely]]
+			assert(false && "Invalid memory pool.");
+			return MemoryPool::System;
+		}
 	}
 }

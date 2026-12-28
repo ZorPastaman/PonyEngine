@@ -20,6 +20,8 @@ import std;
 
 import PonyEngine.RenderDevice;
 
+import :HeapHelper;
+
 export namespace PonyEngine::RenderDevice::D3D12
 {
 	[[nodiscard("Pure function")]]
@@ -33,6 +35,9 @@ export namespace PonyEngine::RenderDevice::D3D12
 	[[nodiscard("Must be used")]]
 	void* Map(ID3D12Resource2& resource, UINT subresource, const D3D12_RANGE* range);
 	void Unmap(ID3D12Resource2& resource, UINT subresource, const D3D12_RANGE* range);
+
+	[[nodiscard("Pure function")]]
+	std::optional<HeapTypeVariant> GetHeapType(ID3D12Resource2& resource) noexcept;
 }
 
 namespace PonyEngine::RenderDevice::D3D12
@@ -57,8 +62,9 @@ namespace PonyEngine::RenderDevice::D3D12
 
 	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(const BufferUsage usage) noexcept
 	{
-		auto flags = D3D12_RESOURCE_FLAG_NONE;
-		flags |= Any(BufferUsage::UnorderedAccess, usage) ? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
+		D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE;
+		flags |= Any(BufferUsage::UnorderedAccess | BufferUsage::TexelUnorderedAccess, usage) ? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
+		flags |= Any(BufferUsage::QueueShared, usage) ? D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS : D3D12_RESOURCE_FLAG_NONE;
 
 		return flags;
 	}
@@ -84,5 +90,13 @@ namespace PonyEngine::RenderDevice::D3D12
 	void Unmap(ID3D12Resource2& resource, const UINT subresource, const D3D12_RANGE* const range)
 	{
 		resource.Unmap(subresource, range);
+	}
+
+	std::optional<HeapTypeVariant> GetHeapType(ID3D12Resource2& resource) noexcept
+	{
+		D3D12_HEAP_PROPERTIES heapProperties;
+		return SUCCEEDED(resource.GetHeapProperties(&heapProperties, nullptr))
+			? ToHeapType(heapProperties)
+			: std::optional<HeapTypeVariant>();
 	}
 }

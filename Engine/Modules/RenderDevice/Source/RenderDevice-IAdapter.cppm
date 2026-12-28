@@ -15,6 +15,7 @@ export module PonyEngine.RenderDevice:IAdapter;
 
 import std;
 
+import :BufferSupport;
 import :DeviceID;
 import :HeapSupport;
 import :MemoryArchitecture;
@@ -47,5 +48,7 @@ export namespace PonyEngine::RenderDevice
 
 		[[nodiscard("Pure function")]]
 		virtual HeapSupport HeapSupport() const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual BufferSupport BufferSupport() const noexcept = 0;
 	};
 }

@@ -9,14 +9,14 @@
 
 export module PonyEngine.RenderDevice:CustomHeapType;
 
-import :CpuPageProperty;
+import :HostPageType;
 import :MemoryPool;
 
 export namespace PonyEngine::RenderDevice
 {
 	struct CustomHeapType final
 	{
-		CpuPageProperty cpuPageProperty = CpuPageProperty::NotAvailable;
+		HostPageType hostPageType = HostPageType::NotAvailable;
 		MemoryPool memoryPool = MemoryPool::System;
 	};
 }

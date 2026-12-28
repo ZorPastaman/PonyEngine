@@ -80,6 +80,8 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 		[[nodiscard("Pure function")]]
 		virtual struct HeapSupport HeapSupport() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual struct BufferSupport BufferSupport() const noexcept override;
 
 		[[nodiscard("Pure function")]]
 		std::size_t GetDebugName(std::span<char> name) const;
@@ -94,14 +96,15 @@ export namespace PonyEngine::RenderDevice::D3D12
 	private:
 		template<typename T> [[nodiscard("Pure function")]]
 		T GetFeature(D3D12_FEATURE feature) const;
-
 		[[nodiscard("Pure function")]]
 		D3D_FEATURE_LEVEL GetFeatureLevel() const;
 		[[nodiscard("Pure function")]]
 		D3D_SHADER_MODEL GetShaderModel() const;
-
 		[[nodiscard("Pure function")]]
 		D3D12_FEATURE_DATA_ARCHITECTURE1 GetArchitecture() const;
+
+		template<std::unsigned_integral T> [[nodiscard("Pure function")]]
+		static constexpr T CalculateMaxSize(UINT bitCount) noexcept;
 
 		DXGI::Adapter adapter;
 		Memory::ComPtr<ID3D12Device14> device;
@@ -119,6 +122,8 @@ export namespace PonyEngine::RenderDevice::D3D12
 		D3D_FEATURE_LEVEL featureLevel;
 		D3D_SHADER_MODEL shaderModel;
 
+		UINT virtualAddressBitsPerResource;
+		UINT virtualAddressBitsPerProcess;
 		bool uniformMemoryAccess;
 		bool cacheCoherentUniformMemoryAccess;
 		bool tileBased;
@@ -152,6 +157,10 @@ namespace PonyEngine::RenderDevice::D3D12
 
 		featureLevel = GetFeatureLevel();
 		shaderModel = GetShaderModel();
+
+		const D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT virtualAddressSupport = GetFeature<D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT>(D3D12_FEATURE_GPU_VIRTUAL_ADDRESS_SUPPORT);
+		virtualAddressBitsPerResource = virtualAddressSupport.MaxGPUVirtualAddressBitsPerResource;
+		virtualAddressBitsPerProcess = virtualAddressSupport.MaxGPUVirtualAddressBitsPerProcess;
 
 		const D3D12_FEATURE_DATA_ARCHITECTURE1 architecture = GetArchitecture();
 		uniformMemoryAccess = architecture.UMA;
@@ -227,16 +236,16 @@ namespace PonyEngine::RenderDevice::D3D12
 		{
 			.local = LocalMemoryInfo
 			{
-				.size = static_cast<std::uint64_t>(dedicatedVideoMemory),
-				.buffer = static_cast<std::uint64_t>(localInfo.buffer),
-				.usage = static_cast<std::uint64_t>(localInfo.usage)
+				.size = dedicatedVideoMemory,
+				.buffer = localInfo.buffer,
+				.usage = localInfo.usage
 			},
 			.system = SystemMemoryInfo
 			{
-				.dedicatedSize = static_cast<std::uint64_t>(dedicatedSystemMemory),
-				.sharedSize = static_cast<std::uint64_t>(sharedSystemMemory),
-				.buffer = static_cast<std::uint64_t>(systemInfo.buffer),
-				.usage = static_cast<std::uint64_t>(systemInfo.usage)
+				.dedicatedSize = dedicatedSystemMemory,
+				.sharedSize = sharedSystemMemory,
+				.buffer = systemInfo.buffer,
+				.usage = systemInfo.usage
 			}
 		};
 	}
@@ -245,7 +254,22 @@ namespace PonyEngine::RenderDevice::D3D12
 	{
 		return RenderDevice::HeapSupport
 		{
-			.heapTypes = HeapTypeMask::Default | HeapTypeMask::Upload | HeapTypeMask::Readback | (gpuUploadHeapSupported ? HeapTypeMask::GpuUpload : HeapTypeMask::None)
+			.heapTypes = HeapTypeMask::Default | HeapTypeMask::Upload | HeapTypeMask::Readback | (gpuUploadHeapSupported ? HeapTypeMask::LocalUpload : HeapTypeMask::None)
+		};
+	}
+
+	struct BufferSupport Adapter::BufferSupport() const noexcept
+	{
+		const std::size_t maxSizePerProcess = CalculateMaxSize<std::size_t>(virtualAddressBitsPerProcess);
+		const std::size_t maxSizePerResource = CalculateMaxSize<std::size_t>(virtualAddressBitsPerResource);
+		return RenderDevice::BufferSupport
+		{
+			.minCommittedBufferSize = 1uz,
+			.maxCommittedBufferSize = maxSizePerProcess,
+			.minPlacedBufferSize = 1uz,
+			.maxPlacedBufferSize = maxSizePerProcess,
+			.minReservedBufferSize = 1uz,
+			.maxReservedBufferSize = maxSizePerResource
 		};
 	}
 
@@ -340,5 +364,13 @@ namespace PonyEngine::RenderDevice::D3D12
 		}
 
 		return architecture;
+	}
+
+	template<std::unsigned_integral T>
+	constexpr T Adapter::CalculateMaxSize(const UINT bitCount) noexcept
+	{
+		return bitCount >= std::numeric_limits<T>::digits 
+			? std::numeric_limits<T>::max() 
+			: T{1} << std::min(bitCount, UINT{std::numeric_limits<T>::digits - 1});
 	}
 }

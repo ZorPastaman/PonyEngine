@@ -15,6 +15,7 @@ export module PonyEngine.RenderDevice:IBuffer;
 
 import :BufferParams;
 import :IObject;
+import :HeapProperties;
 
 export namespace PonyEngine::RenderDevice
 {
@@ -22,6 +23,8 @@ export namespace PonyEngine::RenderDevice
 	{
 		PONY_INTERFACE_BODY(IBuffer)
 
+		[[nodiscard("Pure function")]]
+		virtual std::optional<HeapTypeVariant> HeapType() const noexcept = 0;
 		[[nodiscard("Pure function")]]
 		virtual BufferParams Params() const noexcept = 0;
 
