@@ -14,15 +14,11 @@ import :HostPageType;
 
 export namespace PonyEngine::RenderDevice
 {
-	struct CustomHeapTypeSupport final
-	{
-		std::optional<HostPageTypeMask> localHostPageTypes;
-		std::optional<HostPageTypeMask> systemHostPageTypes;
-	};
-
 	struct HeapSupport final
 	{
-		HeapTypeMask heapTypes = HeapTypeMask::None;
-		CustomHeapTypeSupport customHeapType;
+		HeapTypeMask bufferHeapTypes = HeapTypeMask::None;
+		HeapTypeMask textureHeapTypes = HeapTypeMask::None;
+		std::optional<HostPageTypeMask> localHostPageTypes;
+		std::optional<HostPageTypeMask> systemHostPageTypes;
 	};
 }

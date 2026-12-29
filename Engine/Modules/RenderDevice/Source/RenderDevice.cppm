@@ -36,5 +36,6 @@ export import :RenderAPI;
 export import :RenderAPIInfo;
 export import :ShaderIR;
 export import :ShaderIRInfo;
+export import :TextureFormat;
 export import :TextureSize;
 export import :TextureUsage;

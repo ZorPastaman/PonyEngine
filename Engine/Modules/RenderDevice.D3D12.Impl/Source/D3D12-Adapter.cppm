@@ -255,17 +255,17 @@ namespace PonyEngine::RenderDevice::D3D12
 
 	struct HeapSupport Adapter::HeapSupport() const noexcept
 	{
-		HeapTypeMask heapTypes = HeapTypeMask::Default | HeapTypeMask::Upload | HeapTypeMask::Readback;
-		heapTypes |= gpuUploadHeapSupported ? HeapTypeMask::LocalUpload : HeapTypeMask::None;
-		const auto customHeapType = CustomHeapTypeSupport
-		{
-			.localHostPageTypes = gpuUploadHeapSupported ? HostPageTypeMask::WriteCombine : std::optional<HostPageTypeMask>(),
-			.systemHostPageTypes = HostPageTypeMask::WriteCombine | HostPageTypeMask::WriteBack
-		};
+		constexpr HeapTypeMask bufferHeapTypes = HeapTypeMask::Default | HeapTypeMask::Upload | HeapTypeMask::Readback;
+		constexpr HeapTypeMask textureHeapTypes = HeapTypeMask::Default;
+		const HeapTypeMask gpuUploadHeapTypes = gpuUploadHeapSupported ? HeapTypeMask::LocalUpload : HeapTypeMask::None;
+		const HostPageTypeMask localHostPageTypes = gpuUploadHeapSupported ? HostPageTypeMask::WriteCombine : HostPageTypeMask::None;
+		constexpr HostPageTypeMask systemHostPageTypes = HostPageTypeMask::WriteCombine | HostPageTypeMask::WriteBack;
 		return RenderDevice::HeapSupport
 		{
-			.heapTypes = heapTypes,
-			.customHeapType = customHeapType
+			.bufferHeapTypes = bufferHeapTypes | gpuUploadHeapTypes,
+			.textureHeapTypes = textureHeapTypes | gpuUploadHeapTypes,
+			.localHostPageTypes = uniformMemoryAccess ? std::optional<HostPageTypeMask>() : localHostPageTypes,
+			.systemHostPageTypes = systemHostPageTypes
 		};
 	}
 
