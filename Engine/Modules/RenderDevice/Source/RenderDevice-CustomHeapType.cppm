@@ -16,7 +16,7 @@ export namespace PonyEngine::RenderDevice
 {
 	struct CustomHeapType final
 	{
-		HostPageType hostPageType = HostPageType::NotAvailable;
 		MemoryPool memoryPool = MemoryPool::System;
+		std::optional<HostPageType> hostPageType;
 	};
 }

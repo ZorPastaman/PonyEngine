@@ -26,7 +26,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 	[[nodiscard("Pure function")]]
 	constexpr D3D12_HEAP_TYPE ToHeapType(HeapType heapType) noexcept;
 	[[nodiscard("Pure function")]]
-	constexpr D3D12_CPU_PAGE_PROPERTY ToCPUPageProperty(HostPageType hostPageType) noexcept;
+	constexpr D3D12_CPU_PAGE_PROPERTY ToCPUPageProperty(std::optional<HostPageType> hostPageType) noexcept;
 	[[nodiscard("Pure function")]]
 	constexpr D3D12_MEMORY_POOL ToMemoryPool(MemoryPool memoryPool) noexcept;
 
@@ -43,7 +43,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 	[[nodiscard("Pure function")]]
 	constexpr HeapTypeVariant ToHeapType(const D3D12_HEAP_PROPERTIES& heapProperties) noexcept;
 	[[nodiscard("Pure function")]]
-	constexpr HostPageType ToHostPageType(D3D12_CPU_PAGE_PROPERTY cpuPageProperty) noexcept;
+	constexpr std::optional<HostPageType> ToHostPageType(D3D12_CPU_PAGE_PROPERTY cpuPageProperty) noexcept;
 	[[nodiscard("Pure function")]]
 	constexpr MemoryPool ToMemoryPool(D3D12_MEMORY_POOL memoryPool) noexcept;
 }
@@ -68,12 +68,15 @@ namespace PonyEngine::RenderDevice::D3D12
 		}
 	}
 
-	constexpr D3D12_CPU_PAGE_PROPERTY ToCPUPageProperty(const HostPageType hostPageType) noexcept
+	constexpr D3D12_CPU_PAGE_PROPERTY ToCPUPageProperty(const std::optional<HostPageType> hostPageType) noexcept
 	{
-		switch (hostPageType)
+		if (!hostPageType)
 		{
-		case HostPageType::NotAvailable:
 			return D3D12_CPU_PAGE_PROPERTY_NOT_AVAILABLE;
+		}
+
+		switch (*hostPageType)
+		{
 		case HostPageType::WriteCombine:
 			return D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE;
 		case HostPageType::WriteBack:
@@ -155,8 +158,8 @@ namespace PonyEngine::RenderDevice::D3D12
 		case D3D12_HEAP_TYPE_CUSTOM:
 			return CustomHeapType
 			{
-				.hostPageType = ToHostPageType(heapProperties.CPUPageProperty),
-				.memoryPool = ToMemoryPool(heapProperties.MemoryPoolPreference)
+				.memoryPool = ToMemoryPool(heapProperties.MemoryPoolPreference),
+				.hostPageType = ToHostPageType(heapProperties.CPUPageProperty)
 			};
 		case D3D12_HEAP_TYPE_GPU_UPLOAD:
 			return HeapType::LocalUpload;
@@ -166,19 +169,19 @@ namespace PonyEngine::RenderDevice::D3D12
 		}
 	}
 
-	constexpr HostPageType ToHostPageType(const D3D12_CPU_PAGE_PROPERTY cpuPageProperty) noexcept
+	constexpr std::optional<HostPageType> ToHostPageType(const D3D12_CPU_PAGE_PROPERTY cpuPageProperty) noexcept
 	{
 		switch (cpuPageProperty)
 		{
 		case D3D12_CPU_PAGE_PROPERTY_NOT_AVAILABLE:
-			return HostPageType::NotAvailable;
+			return std::nullopt;
 		case D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE:
 			return HostPageType::WriteCombine;
 		case D3D12_CPU_PAGE_PROPERTY_WRITE_BACK:
 			return HostPageType::WriteBack;
 		default: [[unlikely]]
 			assert(false && "Invalid CPU page property.");
-			return HostPageType::NotAvailable;
+			return std::nullopt;
 		}
 	}
 

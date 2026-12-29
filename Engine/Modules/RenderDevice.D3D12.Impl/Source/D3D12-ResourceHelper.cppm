@@ -26,9 +26,11 @@ export namespace PonyEngine::RenderDevice::D3D12
 {
 	[[nodiscard("Pure function")]]
 	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(const BufferParams& params, BufferUsage usage) noexcept;
-
 	[[nodiscard("Pure function")]]
 	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(BufferUsage usage) noexcept;
+
+	[[nodiscard("Pure function")]]
+	constexpr std::size_t CalculateMinSize(BufferUsage usage) noexcept;
 
 	[[nodiscard("Pure function")]]
 	constexpr D3D12_RANGE MakeRange(std::size_t offset, std::size_t size) noexcept;
@@ -63,10 +65,26 @@ namespace PonyEngine::RenderDevice::D3D12
 	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(const BufferUsage usage) noexcept
 	{
 		D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE;
-		flags |= Any(BufferUsage::UnorderedAccess | BufferUsage::TexelUnorderedAccess, usage) ? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
+		flags |= Any(BufferUsage::UnorderedAccess | BufferUsage::RawUnorderedAccess | BufferUsage::TexelUnorderedAccess, usage) 
+			? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
 		flags |= Any(BufferUsage::QueueShared, usage) ? D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS : D3D12_RESOURCE_FLAG_NONE;
 
 		return flags;
+	}
+
+	constexpr std::size_t CalculateMinSize(const BufferUsage usage) noexcept
+	{
+		std::size_t size = 1uz;
+		if (Any(BufferUsage::ConstantBuffer, usage))
+		{
+			size = std::max(size, std::size_t{D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT});
+		}
+		if (Any(BufferUsage::RawShaderResource | BufferUsage::RawUnorderedAccess, usage))
+		{
+			size = std::max(size, sizeof(std::uint32_t));
+		}
+
+		return size;
 	}
 
 	constexpr D3D12_RANGE MakeRange(const std::size_t offset, const std::size_t size) noexcept

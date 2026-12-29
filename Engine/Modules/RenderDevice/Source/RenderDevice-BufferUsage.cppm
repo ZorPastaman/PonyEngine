@@ -27,9 +27,10 @@ export namespace PonyEngine::RenderDevice
 		RawShaderResource = 1 << 4,
 		TexelShaderResource = 1 << 5,
 		UnorderedAccess = 1 << 6,
-		TexelUnorderedAccess = 1 << 7,
-		QueueShared = 1 << 8,
-		All = (1 << 9) - 1
+		RawUnorderedAccess = 1 << 7,
+		TexelUnorderedAccess = 1 << 8,
+		QueueShared = 1 << 9,
+		All = (1 << 10) - 1
 	};
 
 	PONY_ENUM_MASK_FEATURES(BufferUsage)
@@ -37,7 +38,7 @@ export namespace PonyEngine::RenderDevice
 
 namespace PonyEngine::RenderDevice
 {
-	constexpr std::array<std::string_view, 9> BufferUsageNames
+	constexpr std::array<std::string_view, 10> BufferUsageNames
 	{
 		"CopySource",
 		"CopyDestination",
@@ -46,6 +47,7 @@ namespace PonyEngine::RenderDevice
 		"RawShaderResource",
 		"TexelShaderResource",
 		"UnorderedAccess",
+		"RawUnorderedAccess",
 		"TexelUnorderedAccess",
 		"QueueShared"
 	};

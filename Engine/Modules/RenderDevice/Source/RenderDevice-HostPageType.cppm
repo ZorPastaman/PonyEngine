@@ -19,17 +19,25 @@ export namespace PonyEngine::RenderDevice
 {
 	enum class HostPageType : std::uint8_t
 	{
-		NotAvailable,
 		WriteCombine,
 		WriteBack
 	};
+
+	enum class HostPageTypeMask : std::uint8_t
+	{
+		None = 0,
+		WriteCombine = 1 << 0,
+		WriteBack = 1 << 1,
+		All = (1 << 2) - 1
+	};
+
+	PONY_ENUM_VALUE_MASK_FEATURES(HostPageType, HostPageTypeMask)
 }
 
 namespace PonyEngine::RenderDevice
 {
-	constexpr std::array<std::string_view, 3> HostPageTypeNames
+	constexpr std::array<std::string_view, 2> HostPageTypeNames
 	{
-		"NotAvailable",
 		"WriteCombine",
 		"WriteBack"
 	};
@@ -37,5 +45,5 @@ namespace PonyEngine::RenderDevice
 
 export
 {
-	PONY_ENUM_VALUE_FORMATTER(PonyEngine::RenderDevice::HostPageType, PonyEngine::RenderDevice::HostPageTypeNames)
+	PONY_ENUM_VALUE_MASK_FORMATTER(PonyEngine::RenderDevice::HostPageType, PonyEngine::RenderDevice::HostPageTypeMask, PonyEngine::RenderDevice::HostPageTypeNames)
 }

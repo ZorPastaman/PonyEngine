@@ -21,3 +21,15 @@ export namespace PonyEngine::RenderDevice
 		constexpr auto operator <=>(const DeviceID& other) const noexcept = default;
 	};
 }
+
+template<>
+struct std::hash<PonyEngine::RenderDevice::DeviceID> final
+{
+	[[nodiscard("Pure operator")]]
+	std::size_t operator ()(const PonyEngine::RenderDevice::DeviceID& deviceId) const noexcept
+	{
+		const std::size_t lowHash = std::hash<std::uint64_t>()(deviceId.low);
+		const std::size_t highHash = std::hash<std::uint64_t>()(deviceId.high);
+		return lowHash ^ (highHash + 0x9E3779B9 + (lowHash << 6) + (lowHash >> 2));
+	}
+};

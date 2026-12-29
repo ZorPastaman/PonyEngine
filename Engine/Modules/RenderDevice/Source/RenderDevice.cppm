@@ -12,6 +12,7 @@ export module PonyEngine.RenderDevice;
 export import :Aspect;
 export import :BackendInfo;
 export import :BufferParams;
+export import :BufferRequirement;
 export import :BufferSupport;
 export import :BufferUsage;
 export import :CustomHeapType;

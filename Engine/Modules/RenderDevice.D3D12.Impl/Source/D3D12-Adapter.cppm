@@ -80,8 +80,11 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 		[[nodiscard("Pure function")]]
 		virtual struct HeapSupport HeapSupport() const noexcept override;
+
 		[[nodiscard("Pure function")]]
 		virtual struct BufferSupport BufferSupport() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual struct CommittedBufferRequirement CommittedBufferRequirement(BufferUsage usage) const noexcept override;
 
 		[[nodiscard("Pure function")]]
 		std::size_t GetDebugName(std::span<char> name) const;
@@ -252,24 +255,38 @@ namespace PonyEngine::RenderDevice::D3D12
 
 	struct HeapSupport Adapter::HeapSupport() const noexcept
 	{
+		HeapTypeMask heapTypes = HeapTypeMask::Default | HeapTypeMask::Upload | HeapTypeMask::Readback;
+		heapTypes |= gpuUploadHeapSupported ? HeapTypeMask::LocalUpload : HeapTypeMask::None;
+		const auto customHeapType = CustomHeapTypeSupport
+		{
+			.localHostPageTypes = gpuUploadHeapSupported ? HostPageTypeMask::WriteCombine : std::optional<HostPageTypeMask>(),
+			.systemHostPageTypes = HostPageTypeMask::WriteCombine | HostPageTypeMask::WriteBack
+		};
 		return RenderDevice::HeapSupport
 		{
-			.heapTypes = HeapTypeMask::Default | HeapTypeMask::Upload | HeapTypeMask::Readback | (gpuUploadHeapSupported ? HeapTypeMask::LocalUpload : HeapTypeMask::None)
+			.heapTypes = heapTypes,
+			.customHeapType = customHeapType
 		};
 	}
 
 	struct BufferSupport Adapter::BufferSupport() const noexcept
 	{
-		const std::size_t maxSizePerProcess = CalculateMaxSize<std::size_t>(virtualAddressBitsPerProcess);
-		const std::size_t maxSizePerResource = CalculateMaxSize<std::size_t>(virtualAddressBitsPerResource);
+		const auto committedPlaced = BufferSizeRange{.min = 1uz, .max = CalculateMaxSize<std::size_t>(virtualAddressBitsPerProcess)};
+		const auto reserved = BufferSizeRange{.min = 1uz, .max = CalculateMaxSize<std::size_t>(virtualAddressBitsPerResource)};
 		return RenderDevice::BufferSupport
 		{
-			.minCommittedBufferSize = 1uz,
-			.maxCommittedBufferSize = maxSizePerProcess,
-			.minPlacedBufferSize = 1uz,
-			.maxPlacedBufferSize = maxSizePerProcess,
-			.minReservedBufferSize = 1uz,
-			.maxReservedBufferSize = maxSizePerResource
+			.committed = committedPlaced,
+			.placed = committedPlaced,
+			.reserved = reserved
+		};
+	}
+
+	struct CommittedBufferRequirement Adapter::CommittedBufferRequirement(const BufferUsage usage) const noexcept
+	{
+		return RenderDevice::CommittedBufferRequirement
+		{
+			.min = CalculateMinSize(usage),
+			.max = CalculateMaxSize<std::size_t>(virtualAddressBitsPerProcess)
 		};
 	}
 
