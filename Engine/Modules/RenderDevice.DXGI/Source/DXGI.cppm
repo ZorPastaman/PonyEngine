@@ -13,4 +13,6 @@ export import :Adapter;
 export import :AdapterDesc;
 export import :AdapterFlag;
 export import :Factory;
+export import :Format;
+export import :FormatMap;
 export import :MemoryInfo;

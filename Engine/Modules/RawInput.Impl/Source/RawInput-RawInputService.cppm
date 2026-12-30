@@ -335,7 +335,7 @@ namespace PonyEngine::RawInput
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 
-		const auto deviceTypeId = RawInput::DeviceType{ .hash = Hash::FNV1a64(deviceType) };
+		const auto deviceTypeId = RawInput::DeviceType{.hash = Hash::FNV1a64(deviceType)};
 
 		if (const auto position = deviceTypeHashMap.find(deviceTypeId); position != deviceTypeHashMap.cend())
 		{
@@ -376,7 +376,7 @@ namespace PonyEngine::RawInput
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 
-		const auto deviceStyleId = RawInput::DeviceStyle{ .hash = Hash::FNV1a64(deviceStyle) };
+		const auto deviceStyleId = RawInput::DeviceStyle{.hash = Hash::FNV1a64(deviceStyle)};
 
 		if (const auto position = deviceStyleHashMap.find(deviceStyleId); position != deviceStyleHashMap.cend())
 		{

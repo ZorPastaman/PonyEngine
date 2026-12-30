@@ -204,7 +204,7 @@ namespace PonyEngine::Resource::Text
 			RemoveOngoingRequest(request.get());
 			DecrementOngoingRequestCount();
 		}, scopeGuardFlag);
-		request->Request(dataAccess->Load(LoadParams{ .buffer = buffer }, [this, req = request.get()](const ILoadableDataAccessRequest& accessRequest) noexcept
+		request->Request(dataAccess->Load(LoadParams{.buffer = buffer}, [this, req = request.get()](const ILoadableDataAccessRequest& accessRequest) noexcept
 		{
 			std::shared_ptr<OngoingResourceLoadRequest> loadRequest = RemoveOngoingRequest(req);
 			switch (accessRequest.Status())

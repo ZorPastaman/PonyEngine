@@ -23,5 +23,12 @@ export namespace PonyEngine::RenderDevice
 
 		virtual void AddBackendProvider(IBackendProvider& backendProvider) = 0;
 		virtual void RemoveBackendProvider(IBackendProvider& backendProvider) = 0;
+
+		[[nodiscard("Pure function")]]
+		virtual TextureFormat MakeTextureFormat(std::string_view format) = 0;
+		[[nodiscard("Pure function")]]
+		virtual bool IsTextureFormatValid(TextureFormat textureFormat) const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual std::string_view GetTextureFormatString(TextureFormat textureFormat) const = 0;
 	};
 }

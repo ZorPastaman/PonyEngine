@@ -17,6 +17,7 @@ export import :BufferSupport;
 export import :BufferUsage;
 export import :CustomHeapType;
 export import :DeviceID;
+export import :Format;
 export import :HeapCreationOption;
 export import :HeapProperties;
 export import :HeapSupport;

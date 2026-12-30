@@ -12,6 +12,8 @@ target_sources(PonyEngine.RenderDevice.DXGI PUBLIC FILE_SET CXX_MODULES FILES
 	"Source/DXGI-AdapterDesc.cppm"
 	"Source/DXGI-AdapterFlag.cppm"
 	"Source/DXGI-Factory.cppm"
+	"Source/DXGI-Format.cppm"
+	"Source/DXGI-FormatMap.cppm"
 	"Source/DXGI-MemoryInfo.cppm"
 )
 
@@ -21,6 +23,8 @@ set_target_properties(PonyEngine.RenderDevice.DXGI PROPERTIES
 
 target_link_libraries(PonyEngine.RenderDevice.DXGI PUBLIC
 	PonyEngine.Core
+	PonyEngine.RenderDevice
+	PonyEngine.RenderDevice.Ext
 	dxgi.lib
 	dxguid.lib
 )

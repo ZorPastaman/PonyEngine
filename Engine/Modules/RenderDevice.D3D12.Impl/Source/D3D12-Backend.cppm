@@ -16,7 +16,7 @@ export module PonyEngine.RenderDevice.D3D12.Impl:Backend;
 import std;
 
 import PonyEngine.Application;
-import PonyEngine.RenderDevice;
+import PonyEngine.RenderDevice.Ext;
 import PonyEngine.RenderDevice.DXGI;
 
 import :Adapter;
@@ -28,7 +28,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 	{
 	public:
 		[[nodiscard("Pure constructor")]]
-		explicit Backend(Application::IApplication& application);
+		Backend(Application::IApplication& application, IRenderDeviceHub& hub);
 		Backend(const Backend&) = delete;
 		Backend(Backend&&) = delete;
 
@@ -47,6 +47,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 		Application::IApplication* application;
 
 		DXGI::Factory dxgiFactory;
+		DXGI::FormatMap formatMap;
 
 #ifndef NDEBUG
 		std::atomic_size_t factoryCount;
@@ -59,13 +60,14 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 namespace PonyEngine::RenderDevice::D3D12
 {
-	Backend::Backend(Application::IApplication& application) :
+	Backend::Backend(Application::IApplication& application, IRenderDeviceHub& hub) :
 		application{&application},
 #ifndef NDEBUG
-		dxgiFactory(true)
+		dxgiFactory(true),
 #else
-		dxgiFactory(false)
+		dxgiFactory(false),
 #endif
+		formatMap(hub)
 	{
 	}
 
@@ -90,7 +92,7 @@ namespace PonyEngine::RenderDevice::D3D12
 	std::shared_ptr<IDeviceFactory> Backend::CreateDeviceFactory()
 	{
 #ifndef NDEBUG
-		const auto factory = new DeviceFactory(*application, dxgiFactory, deviceCount);
+		const auto factory = new DeviceFactory(*application, dxgiFactory, formatMap, deviceCount);
 		factoryCount.fetch_add(1uz, std::memory_order::relaxed);
 		return std::shared_ptr<DeviceFactory>(factory, [this](const DeviceFactory* const factoryToDestroy) noexcept
 		{
@@ -98,7 +100,7 @@ namespace PonyEngine::RenderDevice::D3D12
 			factoryCount.fetch_sub(1uz, std::memory_order::relaxed);
 		});
 #else
-		return std::make_shared<DeviceFactory>(*application, dxgiFactory);
+		return std::make_shared<DeviceFactory>(*application, dxgiFactory, formatMap);
 #endif
 	}
 }

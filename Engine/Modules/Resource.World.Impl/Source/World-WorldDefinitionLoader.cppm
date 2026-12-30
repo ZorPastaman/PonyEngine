@@ -460,7 +460,7 @@ namespace PonyEngine::Resource::World
 			RemoveRequest(request.get());
 			DecrementRequestCount();
 		}, scopeGuardFlag);
-		request->Request(dataAccess->Load(LoadParams{ .buffer = buffer }, [this, req = request.get()](const ILoadableDataAccessRequest& accessRequest) noexcept
+		request->Request(dataAccess->Load(LoadParams{.buffer = buffer}, [this, req = request.get()](const ILoadableDataAccessRequest& accessRequest) noexcept
 		{
 			switch (accessRequest.Status())
 			{

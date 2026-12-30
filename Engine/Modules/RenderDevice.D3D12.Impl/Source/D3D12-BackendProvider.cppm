@@ -45,6 +45,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 	private:
 		Application::IApplication* application;
+		IRenderDeviceHub* hub;
 
 #ifndef NDEBUG
 		Debug debug;
@@ -60,8 +61,10 @@ export namespace PonyEngine::RenderDevice::D3D12
 namespace PonyEngine::RenderDevice::D3D12
 {
 	BackendProvider::BackendProvider(Application::IApplication& application) :
-		application{&application}
+		application{&application},
+		hub{&this->application->GetInterface<IRenderDeviceHub>()}
 	{
+		hub->AddBackendProvider(*this);
 	}
 
 	BackendProvider::~BackendProvider() noexcept
@@ -69,6 +72,8 @@ namespace PonyEngine::RenderDevice::D3D12
 #ifndef NDEBUG
 		assert(backendCount.load(std::memory_order::relaxed) == 0uz && "Some D3D12 backends weren't destroyed.");
 #endif
+
+		hub->RemoveBackendProvider(*this);
 	}
 
 	BackendInfo BackendProvider::Info() const noexcept
@@ -98,7 +103,7 @@ namespace PonyEngine::RenderDevice::D3D12
 		Backend* backend;
 		try
 		{
-			backend = new Backend(*application);
+			backend = new Backend(*application, *hub);
 		}
 		catch (...)
 		{
@@ -126,7 +131,7 @@ namespace PonyEngine::RenderDevice::D3D12
 			}
 		});
 #else
-		return std::make_shared<Backend>(*application);
+		return std::make_shared<Backend>(*application, *hub);
 #endif
 	}
 }

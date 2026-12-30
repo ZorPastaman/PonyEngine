@@ -49,7 +49,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 		static constexpr std::string_view ShaderIRName = ShaderIR::DXIL;
 
 		[[nodiscard("Pure constructor")]]
-		explicit Adapter(DXGI::Adapter adapter);
+		Adapter(const DXGI::FormatMap& formatMap, DXGI::Adapter adapter);
 		Adapter(const Adapter&) = delete;
 		Adapter(Adapter&&) = delete;
 
@@ -109,6 +109,8 @@ export namespace PonyEngine::RenderDevice::D3D12
 		template<std::unsigned_integral T> [[nodiscard("Pure function")]]
 		static constexpr T CalculateMaxSize(UINT bitCount) noexcept;
 
+		const DXGI::FormatMap* formatMap;
+
 		DXGI::Adapter adapter;
 		Memory::ComPtr<ID3D12Device14> device;
 
@@ -139,7 +141,8 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 namespace PonyEngine::RenderDevice::D3D12
 {
-	Adapter::Adapter(DXGI::Adapter adapter) :
+	Adapter::Adapter(const DXGI::FormatMap& formatMap, DXGI::Adapter adapter) :
+		formatMap{&formatMap},
 		adapter(std::move(adapter))
 	{
 		if (const HRESULT result = D3D12CreateDevice(this->adapter.GetUnknownPointer(), BaseFeatureLevel, IID_PPV_ARGS(device.GetAddress())); FAILED(result)) [[unlikely]]

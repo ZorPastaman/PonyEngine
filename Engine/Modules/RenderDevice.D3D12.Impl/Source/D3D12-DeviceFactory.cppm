@@ -30,10 +30,10 @@ export namespace PonyEngine::RenderDevice::D3D12
 	public:
 #ifndef NDEBUG
 		[[nodiscard("Pure constructor")]]
-		DeviceFactory(Application::IApplication& application, const DXGI::Factory& factory, std::atomic_size_t& deviceCount);
+		DeviceFactory(Application::IApplication& application, const DXGI::Factory& factory, const DXGI::FormatMap& formatMap, std::atomic_size_t& deviceCount);
 #else
 		[[nodiscard("Pure constructor")]]
-		DeviceFactory(Application::IApplication& application, const DXGI::Factory& factory);
+		DeviceFactory(Application::IApplication& application, const DXGI::Factory& factory, const DXGI::FormatMap& formatMap);
 #endif
 		DeviceFactory(const DeviceFactory&) = delete;
 		DeviceFactory(DeviceFactory&&) = delete;
@@ -57,7 +57,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 		DeviceFactory& operator =(DeviceFactory&&) = delete;
 
 	private:
-		void GetAdapters(const DXGI::Factory& factory);
+		void GetAdapters(const DXGI::Factory& factory, const DXGI::FormatMap& formatMap);
 
 		Application::IApplication* application;
 
@@ -75,17 +75,17 @@ export namespace PonyEngine::RenderDevice::D3D12
 namespace PonyEngine::RenderDevice::D3D12
 {
 #ifndef NDEBUG
-	DeviceFactory::DeviceFactory(Application::IApplication& application, const DXGI::Factory& factory, std::atomic_size_t& deviceCount) :
+	DeviceFactory::DeviceFactory(Application::IApplication& application, const DXGI::Factory& factory, const DXGI::FormatMap& formatMap, std::atomic_size_t& deviceCount) :
 		application{&application},
 		deviceCount{&deviceCount}
 	{
-		GetAdapters(factory);
+		GetAdapters(factory, formatMap);
 	}
 #else
-	DeviceFactory::DeviceFactory(Application::IApplication& application, const DXGI::Factory& factory) :
+	DeviceFactory::DeviceFactory(Application::IApplication& application, const DXGI::Factory& factory, const DXGI::FormatMap& formatMap) :
 		application{&application}
 	{
-		GetAdapters(factory);
+		GetAdapters(factory, formatMap);
 	}
 #endif
 
@@ -124,7 +124,7 @@ namespace PonyEngine::RenderDevice::D3D12
 #endif
 	}
 
-	void DeviceFactory::GetAdapters(const DXGI::Factory& factory)
+	void DeviceFactory::GetAdapters(const DXGI::Factory& factory, const DXGI::FormatMap& formatMap)
 	{
 		for (UINT i = 0u; i < std::numeric_limits<UINT>::max(); ++i)
 		{
@@ -141,7 +141,7 @@ namespace PonyEngine::RenderDevice::D3D12
 
 			try
 			{
-				auto adapter = std::make_shared<class Adapter>(std::move(*dxgiAdapter));
+				auto adapter = std::make_shared<class Adapter>(formatMap, std::move(*dxgiAdapter));
 				std::vector<std::shared_ptr<class Adapter>>& container = adapter->IsSupported() ? adapters : unsupportedAdapters;
 				container.push_back(std::move(adapter));
 			}

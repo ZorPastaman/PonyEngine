@@ -300,7 +300,7 @@ namespace PonyEngine::Resource::Pack
 			DecrementOngoingRequestCount();
 		}, scopeGuardFlag);
 
-		request->ManifestReadRequest(request->ManifestFile()->Read(File::ReadParams{ .buffer = request->ManifestTarget() }, [this, req = request.get()](const File::IReadRequest& readRequest) noexcept
+		request->ManifestReadRequest(request->ManifestFile()->Read(File::ReadParams{.buffer = request->ManifestTarget()}, [this, req = request.get()](const File::IReadRequest& readRequest) noexcept
 		{
 			switch (readRequest.Status())
 			{
