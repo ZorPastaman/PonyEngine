@@ -13,20 +13,22 @@ module;
 
 export module PonyEngine.RenderDevice:IBuffer;
 
+import std;
+
 import :BufferParams;
-import :IObject;
-import :HeapProperties;
+import :BufferUsage;
+import :IResource;
 
 export namespace PonyEngine::RenderDevice
 {
-	class IBuffer : public IObject
+	class IBuffer : public IResource
 	{
 		PONY_INTERFACE_BODY(IBuffer)
 
 		[[nodiscard("Pure function")]]
-		virtual std::optional<HeapTypeVariant> HeapType() const noexcept = 0;
-		[[nodiscard("Pure function")]]
 		virtual BufferParams Params() const noexcept = 0;
+		[[nodiscard("Pure function")]]
+		virtual std::pair<BufferUsage, bool> Usage() const noexcept = 0;
 
 		[[nodiscard("Weird call")]]
 		virtual std::span<std::byte> Map() = 0;

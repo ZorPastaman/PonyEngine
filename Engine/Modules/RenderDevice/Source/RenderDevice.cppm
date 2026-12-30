@@ -29,6 +29,7 @@ export import :IDevice;
 export import :IDeviceFactory;
 export import :IObject;
 export import :IRenderDeviceService;
+export import :IResource;
 export import :MemoryArchitecture;
 export import :MemoryPool;
 export import :MemoryStatus;

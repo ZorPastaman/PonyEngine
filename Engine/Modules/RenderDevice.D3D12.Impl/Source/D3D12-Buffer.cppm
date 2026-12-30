@@ -44,8 +44,11 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 		[[nodiscard("Pure function")]]
 		virtual std::optional<HeapTypeVariant> HeapType() const noexcept override;
+
 		[[nodiscard("Pure function")]]
 		virtual BufferParams Params() const noexcept override;
+		[[nodiscard("Pure function")]]
+		virtual std::pair<BufferUsage, bool> Usage() const noexcept override;
 
 		[[nodiscard("Weird call")]]
 		virtual std::span<std::byte> Map() override;
@@ -58,9 +61,6 @@ export namespace PonyEngine::RenderDevice::D3D12
 		Buffer& operator =(Buffer&& other) noexcept = default;
 
 	private:
-		[[nodiscard("Pure function")]]
-		D3D12_RANGE MakeRange(std::size_t offset, std::size_t size) const noexcept;
-
 		Memory::ComPtr<ID3D12Resource2> resource;
 	};
 }
@@ -91,39 +91,31 @@ namespace PonyEngine::RenderDevice::D3D12
 
 	BufferParams Buffer::Params() const noexcept
 	{
-		const D3D12_RESOURCE_DESC1 desc = resource->GetDesc1();
-		return BufferParams{.size = static_cast<std::size_t>(desc.Width)};
+		return GetBufferParams(*resource);
+	}
+
+	std::pair<BufferUsage, bool> Buffer::Usage() const noexcept
+	{
+		return GetBufferUsage(*resource);
 	}
 
 	std::span<std::byte> Buffer::Map()
 	{
-		void* const mapped = D3D12::Map(*resource, 0u, nullptr);
-		const D3D12_RESOURCE_DESC1 desc = resource->GetDesc1();
-		return std::span(static_cast<std::byte*>(mapped), static_cast<std::size_t>(desc.Width));
+		return MapBuffer(*resource);
 	}
 
 	void Buffer::Unmap()
 	{
-		D3D12::Unmap(*resource, 0u, nullptr);
+		UnmapBuffer(*resource);
 	}
 
 	std::span<std::byte> Buffer::Map(const std::size_t offset, const std::size_t size)
 	{
-		const D3D12_RANGE range = MakeRange(offset, size);
-		void* const mapped = D3D12::Map(*resource, 0u, &range);
-		return std::span(static_cast<std::byte*>(mapped) + range.Begin, range.End - range.Begin);
+		return MapBuffer(*resource, offset, size);
 	}
 
 	void Buffer::Unmap(const std::size_t offset, const std::size_t size)
 	{
-		const D3D12_RANGE range = MakeRange(offset, size);
-		D3D12::Unmap(*resource, 0u, &range);
-	}
-
-	D3D12_RANGE Buffer::MakeRange(const std::size_t offset, const std::size_t size) const noexcept
-	{
-		const D3D12_RANGE range = D3D12::MakeRange(offset, size);
-		assert(resource->GetDesc1().Width >= range.End && "Invalid range.");
-		return range;
+		UnmapBuffer(*resource, offset, size);
 	}
 }

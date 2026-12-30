@@ -34,12 +34,24 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 	[[nodiscard("Pure function")]]
 	constexpr D3D12_RANGE MakeRange(std::size_t offset, std::size_t size) noexcept;
+	[[nodiscard("Pure function")]]
+	constexpr D3D12_RANGE MakeRange(ID3D12Resource2& resource, std::size_t offset, std::size_t size) noexcept;
+	[[nodiscard("Pure function")]]
+	std::span<std::byte> MapBuffer(ID3D12Resource2& resource);
+	void UnmapBuffer(ID3D12Resource2& resource);
+	[[nodiscard("Pure function")]]
+	std::span<std::byte> MapBuffer(ID3D12Resource2& resource, std::size_t offset, std::size_t size);
+	void UnmapBuffer(ID3D12Resource2& resource, std::size_t offset, std::size_t size);
 	[[nodiscard("Must be used")]]
 	void* Map(ID3D12Resource2& resource, UINT subresource, const D3D12_RANGE* range);
 	void Unmap(ID3D12Resource2& resource, UINT subresource, const D3D12_RANGE* range);
 
 	[[nodiscard("Pure function")]]
 	std::optional<HeapTypeVariant> GetHeapType(ID3D12Resource2& resource) noexcept;
+	[[nodiscard("Pure function")]]
+	BufferParams GetBufferParams(ID3D12Resource2& resource) noexcept;
+	[[nodiscard("Pure function")]]
+	std::pair<BufferUsage, bool> GetBufferUsage(ID3D12Resource2& resource) noexcept;
 }
 
 namespace PonyEngine::RenderDevice::D3D12
@@ -94,6 +106,37 @@ namespace PonyEngine::RenderDevice::D3D12
 		return range;
 	}
 
+	constexpr D3D12_RANGE MakeRange(ID3D12Resource2& resource, const std::size_t offset, const std::size_t size) noexcept
+	{
+		const D3D12_RANGE range = MakeRange(offset, size);
+		assert(resource.GetDesc1().Width >= range.End && "Invalid range.");
+		return range;
+	}
+
+	std::span<std::byte> MapBuffer(ID3D12Resource2& resource)
+	{
+		void* const mapped = Map(resource, 0u, nullptr);
+		return std::span(static_cast<std::byte*>(mapped), static_cast<std::size_t>(resource.GetDesc1().Width));
+	}
+
+	void UnmapBuffer(ID3D12Resource2& resource)
+	{
+		Unmap(resource, 0u, nullptr);
+	}
+
+	std::span<std::byte> MapBuffer(ID3D12Resource2& resource, const std::size_t offset, const std::size_t size)
+	{
+		const D3D12_RANGE range = MakeRange(resource, offset, size);
+		void* const mapped = Map(resource, 0u, &range);
+		return std::span(static_cast<std::byte*>(mapped) + range.Begin, range.End - range.Begin);
+	}
+
+	void UnmapBuffer(ID3D12Resource2& resource, const std::size_t offset, const std::size_t size)
+	{
+		const D3D12_RANGE range = MakeRange(resource, offset, size);
+		Unmap(resource, 0u, &range);
+	}
+
 	void* Map(ID3D12Resource2& resource, const UINT subresource, const D3D12_RANGE* const range)
 	{
 		void* mapped;
@@ -116,5 +159,35 @@ namespace PonyEngine::RenderDevice::D3D12
 		return SUCCEEDED(resource.GetHeapProperties(&heapProperties, nullptr))
 			? ToHeapType(heapProperties)
 			: std::optional<HeapTypeVariant>();
+	}
+
+	BufferParams GetBufferParams(ID3D12Resource2& resource) noexcept
+	{
+		const D3D12_RESOURCE_DESC1 desc = resource.GetDesc1();
+		return BufferParams{.size = static_cast<std::size_t>(desc.Width)};
+	}
+
+	std::pair<BufferUsage, bool> GetBufferUsage(ID3D12Resource2& resource) noexcept
+	{
+		BufferUsage usage = BufferUsage::CopySource | BufferUsage::CopyDestination | BufferUsage::ShaderResource | BufferUsage::TexelShaderResource;
+		const UINT64 size = resource.GetDesc1().Width;
+		usage |= size >= D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT ? BufferUsage::ConstantBuffer : BufferUsage::None;
+		usage |= size >= sizeof(std::uint32_t) ? BufferUsage::RawShaderResource : BufferUsage::None;
+
+		D3D12_HEAP_FLAGS heapFlags;
+		const bool hasHeap = SUCCEEDED(resource.GetHeapProperties(nullptr, &heapFlags));
+		if (hasHeap)
+		{
+			usage |= heapFlags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS ? BufferUsage::UnorderedAccess | BufferUsage::TexelUnorderedAccess : BufferUsage::None;
+			usage |= heapFlags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS && size >= sizeof(std::uint32_t) ? BufferUsage::RawUnorderedAccess : BufferUsage::None;
+			usage |= heapFlags & D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS ? BufferUsage::QueueShared : BufferUsage::None;
+		}
+		else
+		{
+			usage |= BufferUsage::UnorderedAccess | BufferUsage::TexelUnorderedAccess | BufferUsage::QueueShared;
+			usage |= size >= sizeof(std::uint32_t) ? BufferUsage::RawUnorderedAccess : BufferUsage::None;
+		}
+
+		return std::pair(usage, hasHeap);
 	}
 }
