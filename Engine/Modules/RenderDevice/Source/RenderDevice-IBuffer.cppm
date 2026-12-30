@@ -28,7 +28,7 @@ export namespace PonyEngine::RenderDevice
 		[[nodiscard("Pure function")]]
 		virtual BufferParams Params() const noexcept = 0;
 		[[nodiscard("Pure function")]]
-		virtual std::pair<BufferUsage, bool> Usage() const noexcept = 0;
+		virtual BufferUsage Usage() const noexcept = 0;
 
 		[[nodiscard("Weird call")]]
 		virtual std::span<std::byte> Map() = 0;

@@ -48,7 +48,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 		[[nodiscard("Pure function")]]
 		virtual BufferParams Params() const noexcept override;
 		[[nodiscard("Pure function")]]
-		virtual std::pair<BufferUsage, bool> Usage() const noexcept override;
+		virtual BufferUsage Usage() const noexcept override;
 
 		[[nodiscard("Weird call")]]
 		virtual std::span<std::byte> Map() override;
@@ -94,7 +94,7 @@ namespace PonyEngine::RenderDevice::D3D12
 		return GetBufferParams(*resource);
 	}
 
-	std::pair<BufferUsage, bool> Buffer::Usage() const noexcept
+	BufferUsage Buffer::Usage() const noexcept
 	{
 		return GetBufferUsage(*resource);
 	}

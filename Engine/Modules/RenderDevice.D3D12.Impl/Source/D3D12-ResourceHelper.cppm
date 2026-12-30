@@ -51,7 +51,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 	[[nodiscard("Pure function")]]
 	BufferParams GetBufferParams(ID3D12Resource2& resource) noexcept;
 	[[nodiscard("Pure function")]]
-	std::pair<BufferUsage, bool> GetBufferUsage(ID3D12Resource2& resource) noexcept;
+	BufferUsage GetBufferUsage(ID3D12Resource2& resource) noexcept;
 }
 
 namespace PonyEngine::RenderDevice::D3D12
@@ -167,27 +167,16 @@ namespace PonyEngine::RenderDevice::D3D12
 		return BufferParams{.size = static_cast<std::size_t>(desc.Width)};
 	}
 
-	std::pair<BufferUsage, bool> GetBufferUsage(ID3D12Resource2& resource) noexcept
+	BufferUsage GetBufferUsage(ID3D12Resource2& resource) noexcept
 	{
+		const D3D12_RESOURCE_DESC1 desc = resource.GetDesc1();
 		BufferUsage usage = BufferUsage::CopySource | BufferUsage::CopyDestination | BufferUsage::ShaderResource | BufferUsage::TexelShaderResource;
-		const UINT64 size = resource.GetDesc1().Width;
-		usage |= size >= D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT ? BufferUsage::ConstantBuffer : BufferUsage::None;
-		usage |= size >= sizeof(std::uint32_t) ? BufferUsage::RawShaderResource : BufferUsage::None;
+		usage |= desc.Width >= D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT ? BufferUsage::ConstantBuffer : BufferUsage::None;
+		usage |= desc.Width >= sizeof(std::uint32_t) ? BufferUsage::RawShaderResource : BufferUsage::None;
+		usage |= desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS ? BufferUsage::UnorderedAccess | BufferUsage::TexelUnorderedAccess : BufferUsage::None;
+		usage |= desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS && desc.Width >= sizeof(std::uint32_t) ? BufferUsage::RawUnorderedAccess : BufferUsage::None;
+		usage |= desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS ? BufferUsage::QueueShared : BufferUsage::None;
 
-		D3D12_HEAP_FLAGS heapFlags;
-		const bool hasHeap = SUCCEEDED(resource.GetHeapProperties(nullptr, &heapFlags));
-		if (hasHeap)
-		{
-			usage |= heapFlags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS ? BufferUsage::UnorderedAccess | BufferUsage::TexelUnorderedAccess : BufferUsage::None;
-			usage |= heapFlags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS && size >= sizeof(std::uint32_t) ? BufferUsage::RawUnorderedAccess : BufferUsage::None;
-			usage |= heapFlags & D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS ? BufferUsage::QueueShared : BufferUsage::None;
-		}
-		else
-		{
-			usage |= BufferUsage::UnorderedAccess | BufferUsage::TexelUnorderedAccess | BufferUsage::QueueShared;
-			usage |= size >= sizeof(std::uint32_t) ? BufferUsage::RawUnorderedAccess : BufferUsage::None;
-		}
-
-		return std::pair(usage, hasHeap);
+		return usage;
 	}
 }
