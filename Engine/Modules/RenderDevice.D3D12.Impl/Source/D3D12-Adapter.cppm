@@ -91,7 +91,9 @@ export namespace PonyEngine::RenderDevice::D3D12
 		void SetDebugName(std::string_view name);
 
 		[[nodiscard("Pure function")]]
-		Memory::ComPtr<ID3D12Resource2> CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params, BufferUsage usage) const;
+		Memory::ComPtr<ID3D12Resource2> CreateCommittedResource(const HeapProperties& heapProperties, const BufferProperties& bufferProperties) const;
+		[[nodiscard("Pure function")]]
+		Memory::ComPtr<ID3D12Resource2> CreateCommittedResource(const HeapProperties& heapProperties, const TextureProperties& textureProperties) const;
 
 		Adapter& operator =(const Adapter&) = delete;
 		Adapter& operator =(Adapter&&) = delete;
@@ -105,9 +107,6 @@ export namespace PonyEngine::RenderDevice::D3D12
 		D3D_SHADER_MODEL GetShaderModel() const;
 		[[nodiscard("Pure function")]]
 		D3D12_FEATURE_DATA_ARCHITECTURE1 GetArchitecture() const;
-
-		template<std::unsigned_integral T> [[nodiscard("Pure function")]]
-		static constexpr T CalculateMaxSize(UINT bitCount) noexcept;
 
 		const DXGI::FormatMap* formatMap;
 
@@ -135,7 +134,10 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 		bool gpuUploadHeapSupported;
 
+		bool relaxedCastingSupported;
+
 		bool dynamicDepthBiasSupported;
+		bool enhancedBarriersSupported;
 	};
 }
 
@@ -173,6 +175,10 @@ namespace PonyEngine::RenderDevice::D3D12
 		cacheCoherentUniformMemoryAccess = architecture.CacheCoherentUMA;
 		tileBased = architecture.TileBasedRenderer;
 
+		const D3D12_FEATURE_DATA_D3D12_OPTIONS12 options12 = GetFeature<D3D12_FEATURE_DATA_D3D12_OPTIONS12>(D3D12_FEATURE_D3D12_OPTIONS12);
+		relaxedCastingSupported = options12.RelaxedFormatCastingSupported;
+		enhancedBarriersSupported = options12.EnhancedBarriersSupported;
+
 		const D3D12_FEATURE_DATA_D3D12_OPTIONS16 options16 = GetFeature<D3D12_FEATURE_DATA_D3D12_OPTIONS16>(D3D12_FEATURE_D3D12_OPTIONS16);
 		dynamicDepthBiasSupported = options16.DynamicDepthBiasSupported;
 		gpuUploadHeapSupported = options16.GPUUploadHeapSupported;
@@ -185,7 +191,8 @@ namespace PonyEngine::RenderDevice::D3D12
 
 	bool Adapter::IsSupported() const noexcept
 	{
-		return All(DXGI::AdapterFlag::SupportMonitoredFences, adapterFlags) && featureLevel >= MinimumFeatureLevel && shaderModel >= MinimumShaderModel;
+		return All(DXGI::AdapterFlag::SupportMonitoredFences, adapterFlags) && featureLevel >= MinimumFeatureLevel && shaderModel >= MinimumShaderModel &&
+			relaxedCastingSupported && enhancedBarriersSupported;
 	}
 
 	struct DeviceID Adapter::DeviceID() const noexcept
@@ -288,8 +295,8 @@ namespace PonyEngine::RenderDevice::D3D12
 	{
 		return RenderDevice::CommittedBufferRequirement
 		{
-			.min = CalculateMinSize(usage),
-			.max = CalculateMaxSize<std::size_t>(virtualAddressBitsPerProcess)
+			.minSize = CalculateMinSize<std::size_t>(usage),
+			.maxSize = CalculateMaxSize<std::size_t>(virtualAddressBitsPerProcess)
 		};
 	}
 
@@ -303,11 +310,11 @@ namespace PonyEngine::RenderDevice::D3D12
 		D3D12::SetDebugName(*device, name);
 	}
 
-	Memory::ComPtr<ID3D12Resource2> Adapter::CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params, const BufferUsage usage) const
+	Memory::ComPtr<ID3D12Resource2> Adapter::CreateCommittedResource(const HeapProperties& heapProperties, const BufferProperties& bufferProperties) const
 	{
 		const D3D12_HEAP_PROPERTIES heapProps = MakeHeapProperties(heapProperties.heapType);
 		const D3D12_HEAP_FLAGS heapFlags = ToHeapFlags(heapProperties.options);
-		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(params, usage);
+		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(bufferProperties.params, bufferProperties.usage);
 		Memory::ComPtr<ID3D12Resource2> buffer;
 		if (const HRESULT result = device->CreateCommittedResource3(&heapProps, heapFlags, &resourceDesc, D3D12_BARRIER_LAYOUT_UNDEFINED,
 			nullptr, nullptr, 0u, nullptr, IID_PPV_ARGS(buffer.GetAddress())); FAILED(result)) [[unlikely]]
@@ -316,6 +323,81 @@ namespace PonyEngine::RenderDevice::D3D12
 		}
 
 		return buffer;
+	}
+
+	Memory::ComPtr<ID3D12Resource2> Adapter::CreateCommittedResource(const HeapProperties& heapProperties, const TextureProperties& textureProperties) const
+	{
+		const std::size_t formatIndex = formatMap->FormatIndex(textureProperties.params.format);
+		if (formatIndex >= DXGI::FormatInfos.size()) [[unlikely]]
+		{
+			throw std::invalid_argument("Invalid texture format");
+		}
+		const DXGI::FormatInfo& formatInfo = DXGI::FormatInfos[formatIndex];
+		DXGI_FORMAT format = formatInfo.format;
+
+		std::array<DXGI_FORMAT, DXGI::FormatInfos.size() + 1> castableFormats;
+		UINT32 castableFormatCount = 0u;
+		if (formatInfo.depthViewFormat != DXGI_FORMAT_UNKNOWN)
+		{
+			if (!textureProperties.castableFormats.formats.empty() || textureProperties.castableFormats.srgb) [[unlikely]]
+			{
+				throw std::invalid_argument("Invalid castable formats");
+			}
+
+			if (Any(TextureUsage::ShaderResource, textureProperties.usage))
+			{
+				if (formatInfo.stencilViewFormat != DXGI_FORMAT_UNKNOWN)
+				{
+					format = formatInfo.typelessFormat;
+				}
+				else
+				{
+					castableFormats[castableFormatCount++] = formatInfo.depthViewFormat;
+				}
+			}
+		}
+		else
+		{
+			if (textureProperties.castableFormats.formats.size() > DXGI::FormatInfos.size()) [[unlikely]]
+			{
+				throw std::invalid_argument("Invalid castable formats");
+			}
+
+			for (const TextureFormat castableFormat : textureProperties.castableFormats.formats)
+			{
+				const std::size_t castableFormatIndex = formatMap->FormatIndex(castableFormat);
+				if (castableFormatIndex >= DXGI::FormatInfos.size()) [[unlikely]]
+				{
+					throw std::invalid_argument("Invalid castable formats");
+				}
+
+				castableFormats[castableFormatCount++] = DXGI::FormatInfos[castableFormatIndex].format;
+			}
+
+			if (textureProperties.castableFormats.srgb)
+			{
+				if (formatInfo.srgbFormat == DXGI_FORMAT_UNKNOWN) [[unlikely]]
+				{
+					throw std::invalid_argument("Invalid castable formats");
+				}
+
+				castableFormats[castableFormatCount++] = formatInfo.srgbFormat;
+			}
+		}
+
+		const D3D12_HEAP_PROPERTIES heapProps = MakeHeapProperties(heapProperties.heapType);
+		const D3D12_HEAP_FLAGS heapFlags = ToHeapFlags(heapProperties.options);
+		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(format, textureProperties.params, textureProperties.usage);
+		const D3D12_BARRIER_LAYOUT layout = ToLayout(textureProperties.layout);
+		const std::optional<D3D12_CLEAR_VALUE> clearValue = ToClearValue(format, textureProperties.clearValue);
+		Memory::ComPtr<ID3D12Resource2> texture;
+		if (const HRESULT result = device->CreateCommittedResource3(&heapProps, heapFlags, &resourceDesc, layout, clearValue ? &clearValue.value() : nullptr, nullptr, 
+			castableFormatCount, castableFormats.data(), IID_PPV_ARGS(texture.GetAddress())); FAILED(result)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to create texture: Result = '0x{:X}'", static_cast<std::make_unsigned_t<HRESULT>>(result)));
+		}
+
+		return texture;
 	}
 
 	template<typename T>
@@ -384,13 +466,5 @@ namespace PonyEngine::RenderDevice::D3D12
 		}
 
 		return architecture;
-	}
-
-	template<std::unsigned_integral T>
-	constexpr T Adapter::CalculateMaxSize(const UINT bitCount) noexcept
-	{
-		return bitCount >= std::numeric_limits<T>::digits 
-			? std::numeric_limits<T>::max() 
-			: T{1} << std::min(bitCount, UINT{std::numeric_limits<T>::digits - 1});
 	}
 }

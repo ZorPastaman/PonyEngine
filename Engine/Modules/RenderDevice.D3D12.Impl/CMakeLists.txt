@@ -28,6 +28,7 @@ target_sources(PonyEngine.RenderDevice.D3D12.Impl PRIVATE FILE_SET CXX_MODULES F
 	"Source/D3D12-ObjectHelper.cppm"
 	"Source/D3D12-ResourceHelper.cppm"
 	"Source/D3D12-ShaderModelHelper.cppm"
+	"Source/D3D12-Texture.cppm"
 )
 
 pony_validate_module_order(PONY_ENGINE_RENDER_DEVICE_D3D12_ORDER)

@@ -15,7 +15,7 @@ export namespace PonyEngine::RenderDevice
 {
 	struct CommittedBufferRequirement final
 	{
-		std::size_t min = 0uz;
-		std::size_t max = 0uz;
+		std::size_t minSize = 0uz;
+		std::size_t maxSize = 0uz;
 	};
 }

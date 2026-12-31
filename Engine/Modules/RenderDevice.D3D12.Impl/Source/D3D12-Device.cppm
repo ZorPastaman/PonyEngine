@@ -23,6 +23,7 @@ import PonyEngine.Memory.WinAPI;
 
 import :Adapter;
 import :Buffer;
+import :Texture;
 
 export namespace PonyEngine::RenderDevice::D3D12
 {
@@ -44,7 +45,9 @@ export namespace PonyEngine::RenderDevice::D3D12
 		virtual const IAdapter& Adapter() const noexcept override;
 
 		[[nodiscard("Pure function")]]
-		virtual std::shared_ptr<IBuffer> CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params, BufferUsage usage) override;
+		virtual std::shared_ptr<IBuffer> CreateCommittedResource(const HeapProperties& heapProperties, const BufferProperties& bufferProperties) override;
+		[[nodiscard("Pure function")]]
+		virtual std::shared_ptr<ITexture> CreateCommittedResource(const HeapProperties& heapProperties, const TextureProperties& textureProperties) override;
 
 		Device& operator =(const Device&) = delete;
 		Device& operator =(Device&&) = delete;
@@ -55,13 +58,15 @@ export namespace PonyEngine::RenderDevice::D3D12
 		std::shared_ptr<class Adapter> adapter;
 
 		std::pmr::synchronized_pool_resource bufferPool;
-		std::pmr::polymorphic_allocator<std::byte> bufferAllocator;
+		std::pmr::polymorphic_allocator<Buffer> bufferAllocator;
+		std::pmr::synchronized_pool_resource texturePool;
+		std::pmr::polymorphic_allocator<Texture> textureAllocator;
 
 #ifndef NDEBUG
-		std::pmr::synchronized_pool_resource bufferControlPool;
-		std::pmr::polymorphic_allocator<std::byte> bufferControlAllocator;
+		std::pmr::synchronized_pool_resource controlPool;
+		std::pmr::polymorphic_allocator<std::byte> controlAllocator;
 
-		std::atomic_size_t bufferCount;
+		std::atomic_size_t resourceCount;
 
 		static_assert(std::atomic_size_t::is_always_lock_free, "std::size_t isn't lock-free");
 #endif
@@ -73,9 +78,10 @@ namespace PonyEngine::RenderDevice::D3D12
 	Device::Device(Application::IApplication& application, std::shared_ptr<class Adapter> adapter) :
 		application{&application},
 		adapter(std::move(adapter)),
-		bufferAllocator(&bufferPool)
+		bufferAllocator(&bufferPool),
+		textureAllocator(&texturePool)
 #ifndef NDEBUG
-		,bufferControlAllocator(&bufferControlPool)
+		,controlAllocator(&controlPool)
 #endif
 	{
 		assert(this->adapter && "D3D12 adapter is nullptr.");
@@ -84,7 +90,7 @@ namespace PonyEngine::RenderDevice::D3D12
 	Device::~Device() noexcept
 	{
 #ifndef NDEBUG
-		assert(bufferCount.load(std::memory_order::relaxed) == 0uz && "Some buffers weren't destroyed.");
+		assert(resourceCount.load(std::memory_order::relaxed) == 0uz && "Some resources weren't destroyed.");
 #endif
 	}
 
@@ -103,20 +109,37 @@ namespace PonyEngine::RenderDevice::D3D12
 		return *adapter;
 	}
 
-	std::shared_ptr<IBuffer> Device::CreateCommittedResource(const HeapProperties& heapProperties, const BufferParams& params, const BufferUsage usage)
+	std::shared_ptr<IBuffer> Device::CreateCommittedResource(const HeapProperties& heapProperties, const BufferProperties& bufferProperties)
 	{
-		Memory::ComPtr<ID3D12Resource2> buffer = adapter->CreateCommittedResource(heapProperties, params, usage);
+		Memory::ComPtr<ID3D12Resource2> buffer = adapter->CreateCommittedResource(heapProperties, bufferProperties);
 		
 #ifndef NDEBUG
 		const auto buf = bufferAllocator.new_object<Buffer>(std::move(buffer));
-		bufferCount.fetch_add(1uz, std::memory_order::relaxed);
+		resourceCount.fetch_add(1uz, std::memory_order::relaxed);
 		return std::shared_ptr<Buffer>(buf, [this](Buffer* const bufferToDestroy) noexcept
 		{
 			bufferAllocator.delete_object(bufferToDestroy);
-			bufferCount.fetch_sub(1uz, std::memory_order::relaxed);
-		}, bufferControlAllocator);
+			resourceCount.fetch_sub(1uz, std::memory_order::relaxed);
+		}, controlAllocator);
 #else
 		return std::allocate_shared<Buffer>(bufferAllocator, std::move(buffer));
+#endif
+	}
+
+	std::shared_ptr<ITexture> Device::CreateCommittedResource(const HeapProperties& heapProperties, const TextureProperties& textureProperties)
+	{
+		Memory::ComPtr<ID3D12Resource2> texture = adapter->CreateCommittedResource(heapProperties, textureProperties);
+
+#ifndef NDEBUG
+		const auto buf = textureAllocator.new_object<Texture>(std::move(texture));
+		resourceCount.fetch_add(1uz, std::memory_order::relaxed);
+		return std::shared_ptr<Texture>(buf, [this](Texture* const textureToDestroy) noexcept
+		{
+			textureAllocator.delete_object(textureToDestroy);
+			resourceCount.fetch_sub(1uz, std::memory_order::relaxed);
+		}, controlAllocator);
+#else
+		return std::allocate_shared<Texture>(textureAllocator, std::move(texture));
 #endif
 	}
 }

@@ -18,19 +18,34 @@ export module PonyEngine.RenderDevice.D3D12.Impl:ResourceHelper;
 
 import std;
 
+import PonyEngine.Math;
 import PonyEngine.RenderDevice;
+import PonyEngine.Utility;
 
 import :HeapHelper;
 
 export namespace PonyEngine::RenderDevice::D3D12
 {
 	[[nodiscard("Pure function")]]
-	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(const BufferParams& params, BufferUsage usage) noexcept;
+	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(const BufferParams& params, BufferUsage usage);
 	[[nodiscard("Pure function")]]
 	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(BufferUsage usage) noexcept;
+	[[nodiscard("Pure function")]]
+	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(DXGI_FORMAT format, const TextureParams& params, TextureUsage usage);
+	[[nodiscard("Pure function")]]
+	constexpr std::tuple<D3D12_RESOURCE_DIMENSION, UINT64, UINT, UINT16> MakeDimension(const TextureParams& params);
+	[[nodiscard("Pure function")]]
+	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(TextureUsage usage) noexcept;
+	
+	template<std::unsigned_integral T> [[nodiscard("Pure function")]]
+	constexpr T CalculateMinSize(BufferUsage usage) noexcept;
+	template<std::unsigned_integral T> [[nodiscard("Pure function")]]
+	constexpr T CalculateMaxSize(UINT bitCount) noexcept;
 
 	[[nodiscard("Pure function")]]
-	constexpr std::size_t CalculateMinSize(BufferUsage usage) noexcept;
+	constexpr D3D12_BARRIER_LAYOUT ToLayout(TextureLayout layout) noexcept;
+	[[nodiscard("Pure function")]]
+	constexpr std::optional<D3D12_CLEAR_VALUE> ToClearValue(DXGI_FORMAT format, const ClearValue& clearValue) noexcept;
 
 	[[nodiscard("Pure function")]]
 	constexpr D3D12_RANGE MakeRange(std::size_t offset, std::size_t size) noexcept;
@@ -56,13 +71,21 @@ export namespace PonyEngine::RenderDevice::D3D12
 
 namespace PonyEngine::RenderDevice::D3D12
 {
-	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(const BufferParams& params, const BufferUsage usage) noexcept
+	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(const BufferParams& params, const BufferUsage usage)
 	{
+		if constexpr (std::numeric_limits<std::size_t>::max() > std::numeric_limits<UINT64>::max())
+		{
+			if (params.size > std::numeric_limits<UINT64>::max()) [[unlikely]]
+			{
+				throw std::invalid_argument("Invalid size");
+			}
+		}
+
 		return D3D12_RESOURCE_DESC1
 		{
 			.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
 			.Alignment = 0ull,
-			.Width = params.size,
+			.Width = static_cast<UINT64>(params.size),
 			.Height = 1u,
 			.DepthOrArraySize = 1u,
 			.MipLevels = 1u,
@@ -84,12 +107,84 @@ namespace PonyEngine::RenderDevice::D3D12
 		return flags;
 	}
 
-	constexpr std::size_t CalculateMinSize(const BufferUsage usage) noexcept
+	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(const DXGI_FORMAT format, const TextureParams& params, const TextureUsage usage)
 	{
-		std::size_t size = 1uz;
+		const auto [dimension, width, height, depth] = MakeDimension(params);
+		if (params.mipCount < 1u || params.mipCount > std::numeric_limits<UINT16>::max()) [[unlikely]]
+		{
+			throw std::invalid_argument("Invalid mip count");
+		}
+
+		return D3D12_RESOURCE_DESC1
+		{
+			.Dimension = dimension,
+			.Alignment = 0ull,
+			.Width = width,
+			.Height = height,
+			.DepthOrArraySize = depth,
+			.MipLevels = static_cast<UINT16>(params.mipCount),
+			.Format = format,
+			.SampleDesc = DXGI_SAMPLE_DESC{.Count = params.sample.count, .Quality = params.sample.quality},
+			.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
+			.Flags = MakeResourceFlags(usage),
+			.SamplerFeedbackMipRegion = D3D12_MIP_REGION{}
+		};
+	}
+
+	constexpr std::tuple<D3D12_RESOURCE_DIMENSION, UINT64, UINT, UINT16> MakeDimension(const TextureParams& params)
+	{
+		return std::visit(Utility::Overload
+		{
+			[&](const Math::Vector1<std::uint32_t>& s)
+			{
+				if (params.arraySize > std::numeric_limits<UINT16>::max()) [[unlikely]]
+				{
+					throw std::invalid_argument("Invalid array size");
+				}
+				return std::tuple(D3D12_RESOURCE_DIMENSION_TEXTURE1D, s.X(), 1u, static_cast<UINT16>(params.arraySize));
+			},
+			[&](const Math::Vector2<std::uint32_t>& s)
+			{
+				if (params.arraySize > std::numeric_limits<UINT16>::max()) [[unlikely]]
+				{
+					throw std::invalid_argument("Invalid array size");
+				}
+				return std::tuple(D3D12_RESOURCE_DIMENSION_TEXTURE2D, s.X(), s.Y(), static_cast<UINT16>(params.arraySize));
+			},
+			[&](const Math::Vector3<std::uint32_t>& s)
+			{
+				if (s.Z() > std::numeric_limits<UINT16>::max()) [[unlikely]]
+				{
+					throw std::invalid_argument("Invalid size");
+				}
+				if (params.arraySize != 1u) [[unlikely]]
+				{
+					throw std::invalid_argument("Invalid array size");
+				}
+				return std::tuple(D3D12_RESOURCE_DIMENSION_TEXTURE3D, s.X(), s.Y(), static_cast<UINT16>(s.Z()));
+			}
+		}, params.size);
+	}
+
+	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(const TextureUsage usage) noexcept
+	{
+		D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE;
+		flags |= Any(TextureUsage::RenderTarget, usage) ? D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET : D3D12_RESOURCE_FLAG_NONE;
+		flags |= Any(TextureUsage::DepthStencil, usage) ? D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL : D3D12_RESOURCE_FLAG_NONE;
+		flags |= Any(TextureUsage::UnorderedAccess, usage) ? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
+		flags |= Any(TextureUsage::DepthStencil, usage) && None(TextureUsage::ShaderResource, usage) ? D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE : D3D12_RESOURCE_FLAG_NONE;
+		flags |= Any(TextureUsage::QueueShared, usage) ? D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS : D3D12_RESOURCE_FLAG_NONE;
+
+		return flags;
+	}
+
+	template<std::unsigned_integral T>
+	constexpr T CalculateMinSize(const BufferUsage usage) noexcept
+	{
+		T size = T{1};
 		if (Any(BufferUsage::ConstantBuffer, usage))
 		{
-			size = std::max(size, std::size_t{D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT});
+			size = std::max(size, T{D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT});
 		}
 		if (Any(BufferUsage::RawShaderResource | BufferUsage::RawUnorderedAccess, usage))
 		{
@@ -97,6 +192,75 @@ namespace PonyEngine::RenderDevice::D3D12
 		}
 
 		return size;
+	}
+
+	template<std::unsigned_integral T>
+	constexpr T CalculateMaxSize(const UINT bitCount) noexcept
+	{
+		return bitCount >= std::numeric_limits<T>::digits
+			? std::numeric_limits<T>::max()
+			: T{1} << std::min(bitCount, UINT{std::numeric_limits<T>::digits - 1});
+	}
+
+	constexpr D3D12_BARRIER_LAYOUT ToLayout(const TextureLayout layout) noexcept
+	{
+		switch (layout)
+		{
+		case TextureLayout::Common:
+			return D3D12_BARRIER_LAYOUT_COMMON;
+		case TextureLayout::GenericRead:
+			return D3D12_BARRIER_LAYOUT_GENERIC_READ;
+		case TextureLayout::CopySource:
+			return D3D12_BARRIER_LAYOUT_COPY_SOURCE;
+		case TextureLayout::CopyDestination:
+			return D3D12_BARRIER_LAYOUT_COPY_DEST;
+		case TextureLayout::ShaderResource:
+			return D3D12_BARRIER_LAYOUT_SHADER_RESOURCE;
+		case TextureLayout::UnorderedAccess:
+			return D3D12_BARRIER_LAYOUT_UNORDERED_ACCESS;
+		case TextureLayout::RenderTarget:
+			return D3D12_BARRIER_LAYOUT_RENDER_TARGET;
+		case TextureLayout::DepthStencilRead:
+			return D3D12_BARRIER_LAYOUT_DEPTH_STENCIL_READ;
+		case TextureLayout::DepthStencilWrite:
+			return D3D12_BARRIER_LAYOUT_DEPTH_STENCIL_WRITE;
+		case TextureLayout::ResolveSource:
+			return D3D12_BARRIER_LAYOUT_RESOLVE_SOURCE;
+		case TextureLayout::ResolveDestination:
+			return D3D12_BARRIER_LAYOUT_RESOLVE_DEST;
+		case TextureLayout::Present:
+			return D3D12_BARRIER_LAYOUT_PRESENT;
+		case TextureLayout::Undefined:
+			return D3D12_BARRIER_LAYOUT_UNDEFINED;
+		default: [[unlikely]]
+			assert(false && "Invalid layout.");
+			return D3D12_BARRIER_LAYOUT_COMMON;
+		}
+	}
+
+	constexpr std::optional<D3D12_CLEAR_VALUE> ToClearValue(const DXGI_FORMAT format, const ClearValue& clearValue) noexcept
+	{
+		return std::visit<std::optional<D3D12_CLEAR_VALUE>>(Utility::Overload
+		{
+			[](const NoClearValue) noexcept
+			{
+				return std::optional<D3D12_CLEAR_VALUE>();
+			},
+			[&](const Math::ColorRGBA<float>& color) noexcept
+			{
+				auto value = D3D12_CLEAR_VALUE{.Format = format};
+				std::memcpy(value.Color, color.Span().data(), sizeof(value.Color));
+				return value;
+			},
+			[&](const DepthStencil& depthStencil) noexcept
+			{
+				return D3D12_CLEAR_VALUE
+				{
+					.Format = format,
+					.DepthStencil = D3D12_DEPTH_STENCIL_VALUE{.Depth = depthStencil.depth, .Stencil = depthStencil.stencil}
+				};
+			}
+		}, clearValue);
 	}
 
 	constexpr D3D12_RANGE MakeRange(const std::size_t offset, const std::size_t size) noexcept
