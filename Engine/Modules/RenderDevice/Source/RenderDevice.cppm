@@ -15,7 +15,6 @@ export import :BufferCreateOption;
 export import :BufferParams;
 export import :BufferProperties;
 export import :BufferRequirements;
-export import :BufferSupport;
 export import :BufferUsage;
 export import :CustomHeapType;
 export import :DepthStencil;

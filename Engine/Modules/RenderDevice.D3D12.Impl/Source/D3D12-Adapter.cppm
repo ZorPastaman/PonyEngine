@@ -82,9 +82,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 		virtual struct HeapSupport HeapSupport() const noexcept override;
 
 		[[nodiscard("Pure function")]]
-		virtual struct BufferSupport BufferSupport() const noexcept override;
-		[[nodiscard("Pure function")]]
-		virtual struct CommittedBufferRequirements CommittedBufferRequirement(BufferUsage usage) const noexcept override;
+		virtual struct BufferRequirements BufferRequirements(BufferUsage usage) const noexcept override;
 
 		[[nodiscard("Pure function")]]
 		std::size_t GetDebugName(std::span<char> name) const;
@@ -279,24 +277,31 @@ namespace PonyEngine::RenderDevice::D3D12
 		};
 	}
 
-	struct BufferSupport Adapter::BufferSupport() const noexcept
+	struct BufferRequirements Adapter::BufferRequirements(const BufferUsage usage) const noexcept
 	{
-		const auto committedPlaced = BufferSizeRange{.min = 1uz, .max = CalculateMaxSize<std::size_t>(virtualAddressBitsPerProcess)};
-		const auto reserved = BufferSizeRange{.min = 1uz, .max = CalculateMaxSize<std::size_t>(virtualAddressBitsPerResource)};
-		return RenderDevice::BufferSupport
+		const std::size_t minSize = CalculateMinSize<std::size_t>(usage);
+		const std::size_t maxSizeCommittedPlaced = CalculateMaxSize<std::size_t>(virtualAddressBitsPerProcess);
+		const std::size_t maxSizeReserved = CalculateMaxSize<std::size_t>(virtualAddressBitsPerResource);
+		return RenderDevice::BufferRequirements
 		{
-			.committed = committedPlaced,
-			.placed = committedPlaced,
-			.reserved = reserved
-		};
-	}
-
-	struct CommittedBufferRequirements Adapter::CommittedBufferRequirement(const BufferUsage usage) const noexcept
-	{
-		return RenderDevice::CommittedBufferRequirements
-		{
-			.minSize = CalculateMinSize<std::size_t>(usage),
-			.maxSize = CalculateMaxSize<std::size_t>(virtualAddressBitsPerProcess)
+			.committed = CommittedBufferRequirements
+			{
+				.minSize = minSize,
+				.maxSize = maxSizeCommittedPlaced
+			},
+			.placed = PlacedBufferRequirements
+			{
+				.minSize = minSize,
+				.maxSize = maxSizeCommittedPlaced,
+				.alignment = D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT,
+			},
+			.reserved = ReservedBufferRequirements
+			{
+				.minSize = minSize,
+				.maxSize = maxSizeReserved,
+				.alignment = D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT,
+				.tileSize = D3D12_TILED_RESOURCE_TILE_SIZE_IN_BYTES
+			}
 		};
 	}
 

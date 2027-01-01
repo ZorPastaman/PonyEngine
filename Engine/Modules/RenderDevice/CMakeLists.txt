@@ -10,7 +10,6 @@ target_sources(PonyEngine.RenderDevice PUBLIC FILE_SET CXX_MODULES FILES
 	"Source/RenderDevice-BufferParams.cppm"
 	"Source/RenderDevice-BufferProperties.cppm"
 	"Source/RenderDevice-BufferRequirements.cppm"
-	"Source/RenderDevice-BufferSupport.cppm"
 	"Source/RenderDevice-BufferUsage.cppm"
 	"Source/RenderDevice-CustomHeapType.cppm"
 	"Source/RenderDevice-DepthStencil.cppm"
