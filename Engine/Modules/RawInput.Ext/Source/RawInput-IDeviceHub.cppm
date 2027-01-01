@@ -52,13 +52,13 @@ export namespace PonyEngine::RawInput
 		/// @return @a true if it's valid; @a false otherwise.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual bool IsAxisValid(Axis axis) const = 0;
+		virtual bool IsAxisValid(Axis axis) const noexcept = 0;
 		/// @brief Gets an original axis string.
 		/// @param axis Axis. Must be valid.
 		/// @return Axis string.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual std::string_view GetAxisString(Axis axis) const = 0;
+		virtual std::string_view GetAxisString(Axis axis) const noexcept = 0;
 		/// @brief Makes a device type from the device type string.
 		/// @param deviceType Device type string.
 		/// @return Device type.
@@ -70,13 +70,13 @@ export namespace PonyEngine::RawInput
 		/// @return @a true if it's valid; @a false otherwise.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual bool IsDeviceTypeValid(struct DeviceType deviceType) const = 0;
+		virtual bool IsDeviceTypeValid(struct DeviceType deviceType) const noexcept = 0;
 		/// @brief Gets an original device type string.
 		/// @param deviceType Device type. Must be valid.
 		/// @return Device type string.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual std::string_view GetDeviceTypeString(struct DeviceType deviceType) const = 0;
+		virtual std::string_view GetDeviceTypeString(struct DeviceType deviceType) const noexcept = 0;
 		/// @brief Makes a device style from the device style string.
 		/// @param deviceStyle Device style string.
 		/// @return Device style.
@@ -88,12 +88,12 @@ export namespace PonyEngine::RawInput
 		/// @return @a true if it's valid; @a false otherwise.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual bool IsDeviceStyleValid(struct DeviceStyle deviceStyle) const = 0;
+		virtual bool IsDeviceStyleValid(struct DeviceStyle deviceStyle) const noexcept = 0;
 		/// @brief Gets an original device style string.
 		/// @param deviceStyle Device style. Must be valid.
 		/// @return Device style string.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual std::string_view GetDeviceStyleString(struct DeviceStyle deviceStyle) const = 0;
+		virtual std::string_view GetDeviceStyleString(struct DeviceStyle deviceStyle) const noexcept = 0;
 	};
 }

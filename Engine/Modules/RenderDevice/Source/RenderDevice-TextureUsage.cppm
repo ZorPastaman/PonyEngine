@@ -26,8 +26,7 @@ export namespace PonyEngine::RenderDevice
 		UnorderedAccess = 1 << 3,
 		RenderTarget = 1 << 4,
 		DepthStencil = 1 << 5,
-		QueueShared = 1 << 6,
-		All = (1 << 7) - 1
+		All = (1 << 6) - 1
 	};
 
 	PONY_ENUM_MASK_FEATURES(TextureUsage)
@@ -35,15 +34,14 @@ export namespace PonyEngine::RenderDevice
 
 namespace PonyEngine::RenderDevice
 {
-	constexpr std::array<std::string_view, 7> TextureUsageNames
+	constexpr std::array<std::string_view, 8> TextureUsageNames
 	{
 		"CopySource",
 		"CopyDestination",
 		"ShaderResource",
 		"UnorderedAccess",
 		"RenderTarget",
-		"DepthStencil",
-		"QueueShared"
+		"DepthStencil"
 	};
 }
 

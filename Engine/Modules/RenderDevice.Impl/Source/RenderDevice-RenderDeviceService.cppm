@@ -43,7 +43,7 @@ export namespace PonyEngine::RenderDevice
 		[[nodiscard("Pure function")]]
 		virtual bool IsTextureFormatValid(TextureFormat textureFormat) const noexcept override;
 		[[nodiscard("Pure function")]]
-		virtual std::string_view GetTextureFormatString(TextureFormat textureFormat) const override;
+		virtual std::string_view GetTextureFormatString(TextureFormat textureFormat) const noexcept override;
 
 		virtual void AddBackendProvider(IBackendProvider& backendProvider) override;
 		virtual void RemoveBackendProvider(IBackendProvider& backendProvider) override;
@@ -117,16 +117,11 @@ namespace PonyEngine::RenderDevice
 		return textureFormatMap.contains(textureFormat);
 	}
 
-	std::string_view RenderDeviceService::GetTextureFormatString(const TextureFormat textureFormat) const
+	std::string_view RenderDeviceService::GetTextureFormatString(const TextureFormat textureFormat) const noexcept
 	{
 		const auto lock = std::shared_lock(textureFormatMapMutex);
-		
 		const auto position = textureFormatMap.find(textureFormat);
-		if (position == textureFormatMap.cend()) [[unlikely]]
-		{
-			throw std::invalid_argument("Invalid texture format");
-		}
-
+		assert(position != textureFormatMap.cend() && "Invalid texture format.");
 		return position->second;
 	}
 

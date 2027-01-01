@@ -84,16 +84,16 @@ export namespace PonyEngine::RenderDevice::D3D12
 		[[nodiscard("Pure function")]]
 		virtual struct BufferSupport BufferSupport() const noexcept override;
 		[[nodiscard("Pure function")]]
-		virtual struct CommittedBufferRequirement CommittedBufferRequirement(BufferUsage usage) const noexcept override;
+		virtual struct CommittedBufferRequirements CommittedBufferRequirement(BufferUsage usage) const noexcept override;
 
 		[[nodiscard("Pure function")]]
 		std::size_t GetDebugName(std::span<char> name) const;
 		void SetDebugName(std::string_view name);
 
 		[[nodiscard("Pure function")]]
-		Memory::ComPtr<ID3D12Resource2> CreateCommittedResource(const HeapProperties& heapProperties, const BufferProperties& bufferProperties) const;
+		Memory::ComPtr<ID3D12Resource2> CreateCommittedResource(const CommittedHeapParams& heapProperties, const BufferParams& bufferParams) const;
 		[[nodiscard("Pure function")]]
-		Memory::ComPtr<ID3D12Resource2> CreateCommittedResource(const HeapProperties& heapProperties, const TextureProperties& textureProperties) const;
+		Memory::ComPtr<ID3D12Resource2> CreateCommittedResource(const CommittedHeapParams& heapProperties, const TextureParams& textureParams) const;
 
 		Adapter& operator =(const Adapter&) = delete;
 		Adapter& operator =(Adapter&&) = delete;
@@ -291,9 +291,9 @@ namespace PonyEngine::RenderDevice::D3D12
 		};
 	}
 
-	struct CommittedBufferRequirement Adapter::CommittedBufferRequirement(const BufferUsage usage) const noexcept
+	struct CommittedBufferRequirements Adapter::CommittedBufferRequirement(const BufferUsage usage) const noexcept
 	{
-		return RenderDevice::CommittedBufferRequirement
+		return RenderDevice::CommittedBufferRequirements
 		{
 			.minSize = CalculateMinSize<std::size_t>(usage),
 			.maxSize = CalculateMaxSize<std::size_t>(virtualAddressBitsPerProcess)
@@ -310,11 +310,11 @@ namespace PonyEngine::RenderDevice::D3D12
 		D3D12::SetDebugName(*device, name);
 	}
 
-	Memory::ComPtr<ID3D12Resource2> Adapter::CreateCommittedResource(const HeapProperties& heapProperties, const BufferProperties& bufferProperties) const
+	Memory::ComPtr<ID3D12Resource2> Adapter::CreateCommittedResource(const CommittedHeapParams& heapProperties, const BufferParams& bufferParams) const
 	{
 		const D3D12_HEAP_PROPERTIES heapProps = MakeHeapProperties(heapProperties.heapType);
 		const D3D12_HEAP_FLAGS heapFlags = ToHeapFlags(heapProperties.options);
-		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(bufferProperties.params, bufferProperties.usage);
+		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(bufferParams.properties, bufferParams.options, bufferParams.usage);
 		Memory::ComPtr<ID3D12Resource2> buffer;
 		if (const HRESULT result = device->CreateCommittedResource3(&heapProps, heapFlags, &resourceDesc, D3D12_BARRIER_LAYOUT_UNDEFINED,
 			nullptr, nullptr, 0u, nullptr, IID_PPV_ARGS(buffer.GetAddress())); FAILED(result)) [[unlikely]]
@@ -325,9 +325,9 @@ namespace PonyEngine::RenderDevice::D3D12
 		return buffer;
 	}
 
-	Memory::ComPtr<ID3D12Resource2> Adapter::CreateCommittedResource(const HeapProperties& heapProperties, const TextureProperties& textureProperties) const
+	Memory::ComPtr<ID3D12Resource2> Adapter::CreateCommittedResource(const CommittedHeapParams& heapProperties, const TextureParams& textureParams) const
 	{
-		const std::size_t formatIndex = formatMap->FormatIndex(textureProperties.params.format);
+		const std::size_t formatIndex = formatMap->FormatIndex(textureParams.properties.format);
 		if (formatIndex >= DXGI::FormatInfos.size()) [[unlikely]]
 		{
 			throw std::invalid_argument("Invalid texture format");
@@ -339,12 +339,12 @@ namespace PonyEngine::RenderDevice::D3D12
 		UINT32 castableFormatCount = 0u;
 		if (formatInfo.depthViewFormat != DXGI_FORMAT_UNKNOWN)
 		{
-			if (!textureProperties.castableFormats.formats.empty() || textureProperties.castableFormats.srgb) [[unlikely]]
+			if (!textureParams.castableFormats.formats.empty() || textureParams.castableFormats.srgb) [[unlikely]]
 			{
 				throw std::invalid_argument("Invalid castable formats");
 			}
 
-			if (Any(TextureUsage::ShaderResource, textureProperties.usage))
+			if (Any(TextureUsage::ShaderResource, textureParams.usage))
 			{
 				if (formatInfo.stencilViewFormat != DXGI_FORMAT_UNKNOWN)
 				{
@@ -358,12 +358,12 @@ namespace PonyEngine::RenderDevice::D3D12
 		}
 		else
 		{
-			if (textureProperties.castableFormats.formats.size() > DXGI::FormatInfos.size()) [[unlikely]]
+			if (textureParams.castableFormats.formats.size() > DXGI::FormatInfos.size()) [[unlikely]]
 			{
 				throw std::invalid_argument("Invalid castable formats");
 			}
 
-			for (const TextureFormat castableFormat : textureProperties.castableFormats.formats)
+			for (const TextureFormat castableFormat : textureParams.castableFormats.formats)
 			{
 				const std::size_t castableFormatIndex = formatMap->FormatIndex(castableFormat);
 				if (castableFormatIndex >= DXGI::FormatInfos.size()) [[unlikely]]
@@ -374,7 +374,7 @@ namespace PonyEngine::RenderDevice::D3D12
 				castableFormats[castableFormatCount++] = DXGI::FormatInfos[castableFormatIndex].format;
 			}
 
-			if (textureProperties.castableFormats.srgb)
+			if (textureParams.castableFormats.srgb)
 			{
 				if (formatInfo.srgbFormat == DXGI_FORMAT_UNKNOWN) [[unlikely]]
 				{
@@ -387,9 +387,9 @@ namespace PonyEngine::RenderDevice::D3D12
 
 		const D3D12_HEAP_PROPERTIES heapProps = MakeHeapProperties(heapProperties.heapType);
 		const D3D12_HEAP_FLAGS heapFlags = ToHeapFlags(heapProperties.options);
-		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(format, textureProperties.params, textureProperties.usage);
-		const D3D12_BARRIER_LAYOUT layout = ToLayout(textureProperties.layout);
-		const std::optional<D3D12_CLEAR_VALUE> clearValue = ToClearValue(format, textureProperties.clearValue);
+		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(format, textureParams.properties, textureParams.options, textureParams.usage);
+		const D3D12_BARRIER_LAYOUT layout = ToLayout(textureParams.layout);
+		const std::optional<D3D12_CLEAR_VALUE> clearValue = ToClearValue(format, textureParams.clearValue);
 		Memory::ComPtr<ID3D12Resource2> texture;
 		if (const HRESULT result = device->CreateCommittedResource3(&heapProps, heapFlags, &resourceDesc, layout, clearValue ? &clearValue.value() : nullptr, nullptr, 
 			castableFormatCount, castableFormats.data(), IID_PPV_ARGS(texture.GetAddress())); FAILED(result)) [[unlikely]]

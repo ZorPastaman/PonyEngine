@@ -15,8 +15,6 @@ export module PonyEngine.RenderDevice:IBuffer;
 
 import std;
 
-import :BufferParams;
-import :BufferUsage;
 import :IResource;
 
 export namespace PonyEngine::RenderDevice
@@ -24,11 +22,6 @@ export namespace PonyEngine::RenderDevice
 	class IBuffer : public IResource
 	{
 		PONY_INTERFACE_BODY(IBuffer)
-
-		[[nodiscard("Pure function")]]
-		virtual BufferParams Params() const noexcept = 0;
-		[[nodiscard("Pure function")]]
-		virtual BufferUsage Usage() const noexcept = 0;
 
 		[[nodiscard("Weird call")]]
 		virtual std::span<std::byte> Map() = 0;

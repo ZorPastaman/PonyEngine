@@ -45,9 +45,9 @@ export namespace PonyEngine::RenderDevice::D3D12
 		virtual const IAdapter& Adapter() const noexcept override;
 
 		[[nodiscard("Pure function")]]
-		virtual std::shared_ptr<IBuffer> CreateCommittedResource(const HeapProperties& heapProperties, const BufferProperties& bufferProperties) override;
+		virtual std::shared_ptr<IBuffer> CreateCommittedResource(const CommittedHeapParams& heapProperties, const BufferParams& bufferParams) override;
 		[[nodiscard("Pure function")]]
-		virtual std::shared_ptr<ITexture> CreateCommittedResource(const HeapProperties& heapProperties, const TextureProperties& textureProperties) override;
+		virtual std::shared_ptr<ITexture> CreateCommittedResource(const CommittedHeapParams& heapProperties, const TextureParams& textureParams) override;
 
 		Device& operator =(const Device&) = delete;
 		Device& operator =(Device&&) = delete;
@@ -109,9 +109,9 @@ namespace PonyEngine::RenderDevice::D3D12
 		return *adapter;
 	}
 
-	std::shared_ptr<IBuffer> Device::CreateCommittedResource(const HeapProperties& heapProperties, const BufferProperties& bufferProperties)
+	std::shared_ptr<IBuffer> Device::CreateCommittedResource(const CommittedHeapParams& heapProperties, const BufferParams& bufferParams)
 	{
-		Memory::ComPtr<ID3D12Resource2> buffer = adapter->CreateCommittedResource(heapProperties, bufferProperties);
+		Memory::ComPtr<ID3D12Resource2> buffer = adapter->CreateCommittedResource(heapProperties, bufferParams);
 		
 #ifndef NDEBUG
 		const auto buf = bufferAllocator.new_object<Buffer>(std::move(buffer));
@@ -126,9 +126,9 @@ namespace PonyEngine::RenderDevice::D3D12
 #endif
 	}
 
-	std::shared_ptr<ITexture> Device::CreateCommittedResource(const HeapProperties& heapProperties, const TextureProperties& textureProperties)
+	std::shared_ptr<ITexture> Device::CreateCommittedResource(const CommittedHeapParams& heapProperties, const TextureParams& textureParams)
 	{
-		Memory::ComPtr<ID3D12Resource2> texture = adapter->CreateCommittedResource(heapProperties, textureProperties);
+		Memory::ComPtr<ID3D12Resource2> texture = adapter->CreateCommittedResource(heapProperties, textureParams);
 
 #ifndef NDEBUG
 		const auto buf = textureAllocator.new_object<Texture>(std::move(texture));

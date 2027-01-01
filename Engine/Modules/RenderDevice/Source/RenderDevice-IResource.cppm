@@ -13,18 +13,12 @@ module;
 
 export module PonyEngine.RenderDevice:IResource;
 
-import std;
-
 import :IObject;
-import :HeapProperties;
 
 export namespace PonyEngine::RenderDevice
 {
 	class IResource : public IObject
 	{
 		PONY_INTERFACE_BODY(IResource)
-
-		[[nodiscard("Pure function")]]
-		virtual std::optional<HeapTypeVariant> HeapType() const noexcept = 0;
 	};
 }

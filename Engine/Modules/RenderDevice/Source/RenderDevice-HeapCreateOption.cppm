@@ -11,25 +11,25 @@ module;
 
 #include "PonyEngine/Utility/Enum.h"
 
-export module PonyEngine.RenderDevice:HeapCreationOption;
+export module PonyEngine.RenderDevice:HeapCreateOption;
 
 import std;
 
 export namespace PonyEngine::RenderDevice
 {
-	enum class HeapCreationOption : std::uint8_t
+	enum class HeapCreateOption : std::uint8_t
 	{
 		None = 0,
 		NotZeroed = 1 << 0,
 		All = (1 << 1) - 1
 	};
 
-	PONY_ENUM_MASK_FEATURES(HeapCreationOption)
+	PONY_ENUM_MASK_FEATURES(HeapCreateOption)
 }
 
 namespace PonyEngine::RenderDevice
 {
-	constexpr std::array<std::string_view, 1> HeapCreationOptionNames
+	constexpr std::array<std::string_view, 1> HeapCreateOptionNames
 	{
 		"NotZeroed"
 	};
@@ -37,5 +37,5 @@ namespace PonyEngine::RenderDevice
 
 export 
 {
-	PONY_ENUM_MASK_FORMATTER(PonyEngine::RenderDevice::HeapCreationOption, PonyEngine::RenderDevice::HeapCreationOptionNames)
+	PONY_ENUM_MASK_FORMATTER(PonyEngine::RenderDevice::HeapCreateOption, PonyEngine::RenderDevice::HeapCreateOptionNames)
 }

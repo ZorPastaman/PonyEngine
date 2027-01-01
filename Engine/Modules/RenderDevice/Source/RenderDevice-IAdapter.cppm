@@ -15,7 +15,7 @@ export module PonyEngine.RenderDevice:IAdapter;
 
 import std;
 
-import :BufferRequirement;
+import :BufferRequirements;
 import :BufferSupport;
 import :BufferUsage;
 import :DeviceID;
@@ -54,6 +54,6 @@ export namespace PonyEngine::RenderDevice
 		[[nodiscard("Pure function")]]
 		virtual BufferSupport BufferSupport() const noexcept = 0;
 		[[nodiscard("Pure function")]]
-		virtual CommittedBufferRequirement CommittedBufferRequirement(BufferUsage usage) const noexcept = 0;
+		virtual CommittedBufferRequirements CommittedBufferRequirement(BufferUsage usage) const noexcept = 0;
 	};
 }

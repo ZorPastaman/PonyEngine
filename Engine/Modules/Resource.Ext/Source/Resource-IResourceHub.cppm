@@ -72,7 +72,7 @@ export namespace PonyEngine::Resource
 		/// @return Resource ID string.
 		/// @note The function is thread-safe.
 		[[nodiscard("Pure function")]]
-		virtual std::string_view GetResourceIDString(ResourceID resourceId) const = 0;
+		virtual std::string_view GetResourceIDString(ResourceID resourceId) const noexcept = 0;
 
 		/// @brief Makes a resource type from the resource type string.
 		/// @param resourceType Resource type string.
@@ -91,6 +91,6 @@ export namespace PonyEngine::Resource
 		/// @return Resource type string.
 		/// @note The function is thread-safe.
 		[[nodiscard("Pure function")]]
-		virtual std::string_view GetResourceTypeString(ResourceType resourceType) const = 0;
+		virtual std::string_view GetResourceTypeString(ResourceType resourceType) const noexcept = 0;
 	};
 }

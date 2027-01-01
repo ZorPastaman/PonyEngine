@@ -14,24 +14,31 @@ import std;
 import PonyEngine.Math;
 
 import :DepthStencil;
-import :TextureFormat;
+import :TextureCreateOption;
+import :TextureLayout;
+import :TextureProperties;
+import :TextureUsage;
 
 export namespace PonyEngine::RenderDevice
 {
-	struct SampleParams final
+	struct NoClearValue final
 	{
-		std::uint32_t count = 1u;
-		std::uint32_t quality = 0u;
 	};
+	using ClearValue = std::variant<NoClearValue, Math::ColorRGBA<float>, DepthStencil>;
 
-	using TextureSize = std::variant<Math::Vector1<std::uint32_t>, Math::Vector2<std::uint32_t>, Math::Vector3<std::uint32_t>>;
+	struct CastableFormats final
+	{
+		std::span<const TextureFormat> formats;
+		bool srgb = false;
+	};
 
 	struct TextureParams final
 	{
-		TextureFormat format;
-		SampleParams sample;
-		TextureSize size;
-		std::uint32_t mipCount = 1u;
-		std::uint32_t arraySize = 1u;
+		TextureProperties properties;
+		CastableFormats castableFormats;
+		ClearValue clearValue;
+		TextureLayout layout = TextureLayout::Common;
+		TextureCreateOption options = TextureCreateOption::None;
+		TextureUsage usage = TextureUsage::None;
 	};
 }

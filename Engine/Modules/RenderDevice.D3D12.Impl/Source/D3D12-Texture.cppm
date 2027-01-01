@@ -42,9 +42,6 @@ export namespace PonyEngine::RenderDevice::D3D12
 		virtual std::size_t GetDebugName(std::span<char> name) const override;
 		virtual void SetDebugName(std::string_view name) override;
 
-		[[nodiscard("Pure function")]]
-		virtual std::optional<HeapTypeVariant> HeapType() const noexcept override;
-
 		Texture& operator =(const Texture& other) noexcept = default;
 		Texture& operator =(Texture&& other) noexcept = default;
 
@@ -72,10 +69,5 @@ namespace PonyEngine::RenderDevice::D3D12
 	void Texture::SetDebugName(const std::string_view name)
 	{
 		D3D12::SetDebugName(*resource, name);
-	}
-
-	std::optional<HeapTypeVariant> Texture::HeapType() const noexcept
-	{
-		return GetHeapType(*resource);
 	}
 }

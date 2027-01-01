@@ -7,21 +7,15 @@
  * Repo: https://github.com/ZorPastaman/PonyEngine *
  ***************************************************/
 
-export module PonyEngine.RenderDevice:HeapProperties;
+export module PonyEngine.RenderDevice:BufferRequirements;
 
 import std;
 
-import :CustomHeapType;
-import :HeapCreationOption;
-import :HeapType;
-
 export namespace PonyEngine::RenderDevice
 {
-	using HeapTypeVariant = std::variant<HeapType, CustomHeapType>;
-
-	struct HeapProperties final
+	struct CommittedBufferRequirements final
 	{
-		HeapTypeVariant heapType = HeapType::Upload;
-		HeapCreationOption options = HeapCreationOption::None;
+		std::size_t minSize = 0uz;
+		std::size_t maxSize = 0uz;
 	};
 }

@@ -29,6 +29,6 @@ export namespace PonyEngine::RenderDevice
 		[[nodiscard("Pure function")]]
 		virtual bool IsTextureFormatValid(TextureFormat textureFormat) const noexcept = 0;
 		[[nodiscard("Pure function")]]
-		virtual std::string_view GetTextureFormatString(TextureFormat textureFormat) const = 0;
+		virtual std::string_view GetTextureFormatString(TextureFormat textureFormat) const noexcept = 0;
 	};
 }

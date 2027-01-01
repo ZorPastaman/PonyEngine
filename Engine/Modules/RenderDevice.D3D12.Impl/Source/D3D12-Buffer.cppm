@@ -42,14 +42,6 @@ export namespace PonyEngine::RenderDevice::D3D12
 		virtual std::size_t GetDebugName(std::span<char> name) const override;
 		virtual void SetDebugName(std::string_view name) override;
 
-		[[nodiscard("Pure function")]]
-		virtual std::optional<HeapTypeVariant> HeapType() const noexcept override;
-
-		[[nodiscard("Pure function")]]
-		virtual BufferParams Params() const noexcept override;
-		[[nodiscard("Pure function")]]
-		virtual BufferUsage Usage() const noexcept override;
-
 		[[nodiscard("Weird call")]]
 		virtual std::span<std::byte> Map() override;
 		virtual void Unmap() override;
@@ -82,21 +74,6 @@ namespace PonyEngine::RenderDevice::D3D12
 	void Buffer::SetDebugName(const std::string_view name)
 	{
 		D3D12::SetDebugName(*resource, name);
-	}
-
-	std::optional<HeapTypeVariant> Buffer::HeapType() const noexcept
-	{
-		return GetHeapType(*resource);
-	}
-
-	BufferParams Buffer::Params() const noexcept
-	{
-		return GetBufferParams(*resource);
-	}
-
-	BufferUsage Buffer::Usage() const noexcept
-	{
-		return GetBufferUsage(*resource);
 	}
 
 	std::span<std::byte> Buffer::Map()

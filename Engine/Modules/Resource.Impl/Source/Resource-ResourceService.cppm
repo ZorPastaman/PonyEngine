@@ -71,14 +71,14 @@ export namespace PonyEngine::Resource
 		[[nodiscard("Pure function")]]
 		virtual bool IsResourceIDValid(ResourceID resourceId) const noexcept override;
 		[[nodiscard("Pure function")]]
-		virtual std::string_view GetResourceIDString(ResourceID resourceId) const override;
+		virtual std::string_view GetResourceIDString(ResourceID resourceId) const noexcept override;
 
 		[[nodiscard("Pure function")]] 
 		virtual ResourceType MakeResourceType(std::string_view resourceType) override;
 		[[nodiscard("Pure function")]] 
 		virtual bool IsResourceTypeValid(ResourceType resourceType) const noexcept override;
 		[[nodiscard("Pure function")]] 
-		virtual std::string_view GetResourceTypeString(ResourceType resourceType) const override;
+		virtual std::string_view GetResourceTypeString(ResourceType resourceType) const noexcept override;
 
 		ResourceService& operator =(const ResourceService&) = delete;
 		ResourceService& operator =(ResourceService&&) = delete;
@@ -489,16 +489,11 @@ namespace PonyEngine::Resource
 		return resourceIdToStringMap.contains(resourceId);
 	}
 
-	std::string_view ResourceService::GetResourceIDString(const ResourceID resourceId) const
+	std::string_view ResourceService::GetResourceIDString(const ResourceID resourceId) const noexcept
 	{
 		const auto lock = std::shared_lock(resourceIdToStringMapMutex);
-		
 		const auto position = resourceIdToStringMap.find(resourceId);
-		if (position == resourceIdToStringMap.cend()) [[unlikely]]
-		{
-			throw std::invalid_argument("Invalid resource ID");
-		}
-
+		assert(position != resourceIdToStringMap.cend() && "Invalid resource ID.");
 		return position->second;
 	}
 
@@ -530,16 +525,11 @@ namespace PonyEngine::Resource
 		return resourceTypeToStringMap.contains(resourceType);
 	}
 
-	std::string_view ResourceService::GetResourceTypeString(const ResourceType resourceType) const
+	std::string_view ResourceService::GetResourceTypeString(const ResourceType resourceType) const noexcept
 	{
 		const auto lock = std::shared_lock(resourceTypeToStringMapMutex);
-
 		const auto position = resourceTypeToStringMap.find(resourceType);
-		if (position == resourceTypeToStringMap.cend()) [[unlikely]]
-		{
-			throw std::invalid_argument("Invalid resource type");
-		}
-
+		assert(position != resourceTypeToStringMap.cend() && "Invalid resource type.");
 		return position->second;
 	}
 

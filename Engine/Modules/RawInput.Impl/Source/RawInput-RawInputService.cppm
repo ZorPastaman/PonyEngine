@@ -66,19 +66,19 @@ export namespace PonyEngine::RawInput
 		[[nodiscard("Pure function")]] 
 		virtual bool IsAxisValid(Axis axis) const noexcept override;
 		[[nodiscard("Pure function")]] 
-		virtual std::string_view GetAxisString(Axis axis) const override;
+		virtual std::string_view GetAxisString(Axis axis) const noexcept override;
 		[[nodiscard("Pure function")]] 
 		virtual struct DeviceType MakeDeviceType(std::string_view deviceType) override;
 		[[nodiscard("Pure function")]] 
 		virtual bool IsDeviceTypeValid(struct DeviceType deviceType) const noexcept override;
 		[[nodiscard("Pure function")]] 
-		virtual std::string_view GetDeviceTypeString(struct DeviceType deviceType) const override;
+		virtual std::string_view GetDeviceTypeString(struct DeviceType deviceType) const noexcept override;
 		[[nodiscard("Pure function")]] 
 		virtual struct DeviceStyle MakeDeviceStyle(std::string_view deviceStyle) override;
 		[[nodiscard("Pure function")]] 
 		virtual bool IsDeviceStyleValid(struct DeviceStyle deviceStyle) const noexcept override;
 		[[nodiscard("Pure function")]] 
-		virtual std::string_view GetDeviceStyleString(struct DeviceStyle deviceStyle) const override;
+		virtual std::string_view GetDeviceStyleString(struct DeviceStyle deviceStyle) const noexcept override;
 
 		virtual void AddObserver(IRawInputObserver& observer) const override;
 		virtual void RemoveObserver(IRawInputObserver& observer) const override;
@@ -319,15 +319,11 @@ namespace PonyEngine::RawInput
 		return position != axisHashMap.cend() && axis.index < position->second.size();
 	}
 
-	std::string_view RawInputService::GetAxisString(const Axis axis) const
+	std::string_view RawInputService::GetAxisString(const Axis axis) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
 		const auto position = axisHashMap.find(axis.hash);
-		if (position == axisHashMap.cend() || axis.index >= position->second.size()) [[unlikely]]
-		{
-			throw std::invalid_argument("Invalid axis");
-		}
-
+		assert(position != axisHashMap.cend() && axis.index < position->second.size() && "Invalid axis.");
 		return position->second[axis.index];
 	}
 
@@ -359,16 +355,11 @@ namespace PonyEngine::RawInput
 		return deviceTypeHashMap.contains(deviceType);
 	}
 
-	std::string_view RawInputService::GetDeviceTypeString(const struct DeviceType deviceType) const
+	std::string_view RawInputService::GetDeviceTypeString(const struct DeviceType deviceType) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
-
 		const auto position = deviceTypeHashMap.find(deviceType);
-		if (position == deviceTypeHashMap.cend()) [[unlikely]]
-		{
-			throw std::invalid_argument("Invalid device type");
-		}
-
+		assert(position != deviceTypeHashMap.cend() && "Invalid device type.");
 		return position->second;
 	}
 
@@ -400,16 +391,11 @@ namespace PonyEngine::RawInput
 		return deviceStyleHashMap.contains(deviceStyle);
 	}
 
-	std::string_view RawInputService::GetDeviceStyleString(const struct DeviceStyle deviceStyle) const
+	std::string_view RawInputService::GetDeviceStyleString(const struct DeviceStyle deviceStyle) const noexcept
 	{
 		assert(std::this_thread::get_id() == application->MainThreadID() && "Must be called on main thread.");
-
 		const auto position = deviceStyleHashMap.find(deviceStyle);
-		if (position == deviceStyleHashMap.cend()) [[unlikely]]
-		{
-			throw std::invalid_argument("Invalid device style");
-		}
-
+		assert(position != deviceStyleHashMap.cend() && "Invalid device style.");
 		return position->second;
 	}
 

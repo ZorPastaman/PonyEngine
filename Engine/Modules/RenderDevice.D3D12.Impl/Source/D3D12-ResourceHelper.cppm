@@ -26,16 +26,26 @@ import :HeapHelper;
 
 export namespace PonyEngine::RenderDevice::D3D12
 {
+	struct TextureDimension final
+	{
+		D3D12_RESOURCE_DIMENSION dimension;
+		UINT64 width;
+		UINT height;
+		UINT16 depthOrArraySize;
+		UINT16 mipLevels;
+		DXGI_SAMPLE_DESC sample;
+	};
+
 	[[nodiscard("Pure function")]]
-	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(const BufferParams& params, BufferUsage usage);
+	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(const BufferProperties& params, BufferCreateOption options, BufferUsage usage);
 	[[nodiscard("Pure function")]]
-	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(BufferUsage usage) noexcept;
+	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(BufferCreateOption options, BufferUsage usage) noexcept;
 	[[nodiscard("Pure function")]]
-	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(DXGI_FORMAT format, const TextureParams& params, TextureUsage usage);
+	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(DXGI_FORMAT format, const TextureProperties& properties, TextureCreateOption options, TextureUsage usage);
 	[[nodiscard("Pure function")]]
-	constexpr std::tuple<D3D12_RESOURCE_DIMENSION, UINT64, UINT, UINT16> MakeDimension(const TextureParams& params);
+	constexpr TextureDimension MakeDimension(const TextureDimensionProperties& dimension);
 	[[nodiscard("Pure function")]]
-	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(TextureUsage usage) noexcept;
+	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(TextureCreateOption options, TextureUsage usage) noexcept;
 	
 	template<std::unsigned_integral T> [[nodiscard("Pure function")]]
 	constexpr T CalculateMinSize(BufferUsage usage) noexcept;
@@ -60,18 +70,11 @@ export namespace PonyEngine::RenderDevice::D3D12
 	[[nodiscard("Must be used")]]
 	void* Map(ID3D12Resource2& resource, UINT subresource, const D3D12_RANGE* range);
 	void Unmap(ID3D12Resource2& resource, UINT subresource, const D3D12_RANGE* range);
-
-	[[nodiscard("Pure function")]]
-	std::optional<HeapTypeVariant> GetHeapType(ID3D12Resource2& resource) noexcept;
-	[[nodiscard("Pure function")]]
-	BufferParams GetBufferParams(ID3D12Resource2& resource) noexcept;
-	[[nodiscard("Pure function")]]
-	BufferUsage GetBufferUsage(ID3D12Resource2& resource) noexcept;
 }
 
 namespace PonyEngine::RenderDevice::D3D12
 {
-	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(const BufferParams& params, const BufferUsage usage)
+	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(const BufferProperties& params, const BufferCreateOption options, const BufferUsage usage)
 	{
 		if constexpr (std::numeric_limits<std::size_t>::max() > std::numeric_limits<UINT64>::max())
 		{
@@ -92,88 +95,131 @@ namespace PonyEngine::RenderDevice::D3D12
 			.Format = DXGI_FORMAT_UNKNOWN,
 			.SampleDesc = DXGI_SAMPLE_DESC{.Count = 1u, .Quality = 0u},
 			.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
-			.Flags = MakeResourceFlags(usage),
+			.Flags = MakeResourceFlags(options, usage),
 			.SamplerFeedbackMipRegion = D3D12_MIP_REGION{}
 		};
 	}
 
-	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(const BufferUsage usage) noexcept
+	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(const BufferCreateOption options, const BufferUsage usage) noexcept
 	{
 		D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE;
 		flags |= Any(BufferUsage::UnorderedAccess | BufferUsage::RawUnorderedAccess | BufferUsage::TexelUnorderedAccess, usage) 
 			? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
-		flags |= Any(BufferUsage::QueueShared, usage) ? D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS : D3D12_RESOURCE_FLAG_NONE;
+		flags |= Any(BufferCreateOption::QueueShared, options) ? D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS : D3D12_RESOURCE_FLAG_NONE;
 
 		return flags;
 	}
 
-	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(const DXGI_FORMAT format, const TextureParams& params, const TextureUsage usage)
+	constexpr D3D12_RESOURCE_DESC1 MakeResourceDesc(const DXGI_FORMAT format, const TextureProperties& properties, const TextureCreateOption options, const TextureUsage usage)
 	{
-		const auto [dimension, width, height, depth] = MakeDimension(params);
-		if (params.mipCount < 1u || params.mipCount > std::numeric_limits<UINT16>::max()) [[unlikely]]
-		{
-			throw std::invalid_argument("Invalid mip count");
-		}
-
+		const TextureDimension dimension = MakeDimension(properties.dimension);
 		return D3D12_RESOURCE_DESC1
 		{
-			.Dimension = dimension,
+			.Dimension = dimension.dimension,
 			.Alignment = 0ull,
-			.Width = width,
-			.Height = height,
-			.DepthOrArraySize = depth,
-			.MipLevels = static_cast<UINT16>(params.mipCount),
+			.Width = dimension.width,
+			.Height = dimension.height,
+			.DepthOrArraySize = dimension.depthOrArraySize,
+			.MipLevels = dimension.mipLevels,
 			.Format = format,
-			.SampleDesc = DXGI_SAMPLE_DESC{.Count = params.sample.count, .Quality = params.sample.quality},
+			.SampleDesc = dimension.sample,
 			.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
-			.Flags = MakeResourceFlags(usage),
+			.Flags = MakeResourceFlags(options, usage),
 			.SamplerFeedbackMipRegion = D3D12_MIP_REGION{}
 		};
 	}
 
-	constexpr std::tuple<D3D12_RESOURCE_DIMENSION, UINT64, UINT, UINT16> MakeDimension(const TextureParams& params)
+	constexpr TextureDimension MakeDimension(const TextureDimensionProperties& dimension)
 	{
 		return std::visit(Utility::Overload
 		{
-			[&](const Math::Vector1<std::uint32_t>& s)
+			[](const Texture1DProperties& texture1D)
 			{
-				if (params.arraySize > std::numeric_limits<UINT16>::max()) [[unlikely]]
+				if (texture1D.arraySize > std::numeric_limits<UINT16>::max()) [[unlikely]]
 				{
 					throw std::invalid_argument("Invalid array size");
 				}
-				return std::tuple(D3D12_RESOURCE_DIMENSION_TEXTURE1D, s.X(), 1u, static_cast<UINT16>(params.arraySize));
+				if (texture1D.mipCount < 1u || texture1D.mipCount > std::numeric_limits<UINT16>::max()) [[unlikely]]
+				{
+					throw std::invalid_argument("Invalid mip count");
+				}
+				return TextureDimension
+				{
+					.dimension = D3D12_RESOURCE_DIMENSION_TEXTURE1D,
+					.width = texture1D.size.X(),
+					.height = 1u,
+					.depthOrArraySize = static_cast<UINT16>(texture1D.arraySize),
+					.mipLevels = static_cast<UINT16>(texture1D.mipCount),
+					.sample = DXGI_SAMPLE_DESC{.Count = 1u, .Quality = 0u}
+				};
 			},
-			[&](const Math::Vector2<std::uint32_t>& s)
+			[](const Texture2DProperties& texture2D)
 			{
-				if (params.arraySize > std::numeric_limits<UINT16>::max()) [[unlikely]]
+				if (texture2D.arraySize > std::numeric_limits<UINT16>::max()) [[unlikely]]
 				{
 					throw std::invalid_argument("Invalid array size");
 				}
-				return std::tuple(D3D12_RESOURCE_DIMENSION_TEXTURE2D, s.X(), s.Y(), static_cast<UINT16>(params.arraySize));
+				if (texture2D.mipCount < 1u || texture2D.mipCount > std::numeric_limits<UINT16>::max()) [[unlikely]]
+				{
+					throw std::invalid_argument("Invalid mip count");
+				}
+				return TextureDimension
+				{
+					.dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+					.width = texture2D.size.X(),
+					.height = texture2D.size.Y(),
+					.depthOrArraySize = static_cast<UINT16>(texture2D.arraySize),
+					.mipLevels = static_cast<UINT16>(texture2D.mipCount),
+					.sample = DXGI_SAMPLE_DESC{.Count = 1u, .Quality = 0u}
+				};
 			},
-			[&](const Math::Vector3<std::uint32_t>& s)
+			[](const Texture2DMSProperties& texture2DMS)
 			{
-				if (s.Z() > std::numeric_limits<UINT16>::max()) [[unlikely]]
+				if (texture2DMS.arraySize > std::numeric_limits<UINT16>::max()) [[unlikely]]
+				{
+					throw std::invalid_argument("Invalid array size");
+				}
+				return TextureDimension
+				{
+					.dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+					.width = texture2DMS.size.X(),
+					.height = texture2DMS.size.Y(),
+					.depthOrArraySize = static_cast<UINT16>(texture2DMS.arraySize),
+					.mipLevels = 1u,
+					.sample = DXGI_SAMPLE_DESC{.Count = texture2DMS.sample.count, .Quality = texture2DMS.sample.quality}
+				};
+			},
+			[](const Texture3DProperties& texture3D)
+			{
+				if (texture3D.size.Z() > std::numeric_limits<UINT16>::max()) [[unlikely]]
 				{
 					throw std::invalid_argument("Invalid size");
 				}
-				if (params.arraySize != 1u) [[unlikely]]
+				if (texture3D.mipCount < 1u || texture3D.mipCount > std::numeric_limits<UINT16>::max()) [[unlikely]]
 				{
-					throw std::invalid_argument("Invalid array size");
+					throw std::invalid_argument("Invalid mip count");
 				}
-				return std::tuple(D3D12_RESOURCE_DIMENSION_TEXTURE3D, s.X(), s.Y(), static_cast<UINT16>(s.Z()));
+				return TextureDimension
+				{
+					.dimension = D3D12_RESOURCE_DIMENSION_TEXTURE3D,
+					.width = texture3D.size.X(),
+					.height = texture3D.size.Y(),
+					.depthOrArraySize = static_cast<UINT16>(texture3D.size.Z()),
+					.mipLevels = static_cast<UINT16>(texture3D.mipCount),
+					.sample = DXGI_SAMPLE_DESC{.Count = 1u, .Quality = 0u}
+				};
 			}
-		}, params.size);
+		}, dimension);
 	}
 
-	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(const TextureUsage usage) noexcept
+	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(const TextureCreateOption options, const TextureUsage usage) noexcept
 	{
 		D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE;
 		flags |= Any(TextureUsage::RenderTarget, usage) ? D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET : D3D12_RESOURCE_FLAG_NONE;
 		flags |= Any(TextureUsage::DepthStencil, usage) ? D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL : D3D12_RESOURCE_FLAG_NONE;
 		flags |= Any(TextureUsage::UnorderedAccess, usage) ? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
 		flags |= Any(TextureUsage::DepthStencil, usage) && None(TextureUsage::ShaderResource, usage) ? D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE : D3D12_RESOURCE_FLAG_NONE;
-		flags |= Any(TextureUsage::QueueShared, usage) ? D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS : D3D12_RESOURCE_FLAG_NONE;
+		flags |= Any(TextureCreateOption::QueueShared, options) ? D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS : D3D12_RESOURCE_FLAG_NONE;
 
 		return flags;
 	}
@@ -315,32 +361,5 @@ namespace PonyEngine::RenderDevice::D3D12
 	void Unmap(ID3D12Resource2& resource, const UINT subresource, const D3D12_RANGE* const range)
 	{
 		resource.Unmap(subresource, range);
-	}
-
-	std::optional<HeapTypeVariant> GetHeapType(ID3D12Resource2& resource) noexcept
-	{
-		D3D12_HEAP_PROPERTIES heapProperties;
-		return SUCCEEDED(resource.GetHeapProperties(&heapProperties, nullptr))
-			? ToHeapType(heapProperties)
-			: std::optional<HeapTypeVariant>();
-	}
-
-	BufferParams GetBufferParams(ID3D12Resource2& resource) noexcept
-	{
-		const D3D12_RESOURCE_DESC1 desc = resource.GetDesc1();
-		return BufferParams{.size = static_cast<std::size_t>(desc.Width)};
-	}
-
-	BufferUsage GetBufferUsage(ID3D12Resource2& resource) noexcept
-	{
-		const D3D12_RESOURCE_DESC1 desc = resource.GetDesc1();
-		BufferUsage usage = BufferUsage::CopySource | BufferUsage::CopyDestination | BufferUsage::ShaderResource | BufferUsage::TexelShaderResource;
-		usage |= desc.Width >= D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT ? BufferUsage::ConstantBuffer : BufferUsage::None;
-		usage |= desc.Width >= sizeof(std::uint32_t) ? BufferUsage::RawShaderResource : BufferUsage::None;
-		usage |= desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS ? BufferUsage::UnorderedAccess | BufferUsage::TexelUnorderedAccess : BufferUsage::None;
-		usage |= desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS && desc.Width >= sizeof(std::uint32_t) ? BufferUsage::RawUnorderedAccess : BufferUsage::None;
-		usage |= desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS ? BufferUsage::QueueShared : BufferUsage::None;
-
-		return usage;
 	}
 }

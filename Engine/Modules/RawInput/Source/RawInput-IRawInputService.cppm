@@ -128,7 +128,7 @@ export namespace PonyEngine::RawInput
 		/// @return Device type string.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual std::string_view GetDeviceTypeString(struct DeviceType deviceType) const = 0;
+		virtual std::string_view GetDeviceTypeString(struct DeviceType deviceType) const noexcept = 0;
 		/// @brief Makes a device style from the device style string.
 		/// @param deviceStyle Device style string.
 		/// @return Device style.
@@ -146,7 +146,7 @@ export namespace PonyEngine::RawInput
 		/// @return Device style string.
 		/// @note The function must be called on a main thread.
 		[[nodiscard("Pure function")]]
-		virtual std::string_view GetDeviceStyleString(struct DeviceStyle deviceStyle) const = 0;
+		virtual std::string_view GetDeviceStyleString(struct DeviceStyle deviceStyle) const noexcept = 0;
 
 		/// @brief Adds the global raw input observer.
 		/// @param observer Raw input observer. Must be kept alive till it's removed.
