@@ -29,7 +29,7 @@ namespace PonyEngine::RenderDevice::D3D12
 {
 	constexpr TextureFormatSupport ToTextureFormatSupport(const DXGI::FormatInfo& formatInfo, const D3D12_FORMAT_SUPPORT1 support1, const D3D12_FORMAT_SUPPORT2 support2) noexcept
 	{
-		static constexpr std::array Support1Map
+		constexpr std::array support1Map
 		{
 			std::pair(D3D12_FORMAT_SUPPORT1_TEXTURE1D, TextureFormatSupport::Texture1D),
 			std::pair(D3D12_FORMAT_SUPPORT1_TEXTURE2D, TextureFormatSupport::Texture2D),
@@ -52,7 +52,7 @@ namespace PonyEngine::RenderDevice::D3D12
 			std::pair(D3D12_FORMAT_SUPPORT1_BLENDABLE, TextureFormatSupport::ArithmeticBlend),
 			std::pair(D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RESOLVE, TextureFormatSupport::Resolve)
 		};
-		static constexpr std::array Support2Map
+		constexpr std::array support2Map
 		{
 			std::pair(D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_ADD, TextureFormatSupport::AtomicAdd),
 			std::pair(D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_BITWISE_OPS, TextureFormatSupport::AtomicBitwise),
@@ -66,11 +66,11 @@ namespace PonyEngine::RenderDevice::D3D12
 		};
 
 		auto formatSupport = TextureFormatSupport::CopySource | TextureFormatSupport::CopyDestination | TextureFormatSupport::ShaderResource;
-		for (const auto [supportFlags, formatSupportFlag] : Support1Map)
+		for (const auto [supportFlags, formatSupportFlag] : support1Map)
 		{
 			formatSupport |= (support1 & supportFlags) == supportFlags ? formatSupportFlag : TextureFormatSupport::None;
 		}
-		for (const auto [supportFlags, formatSupportFlag] : Support2Map)
+		for (const auto [supportFlags, formatSupportFlag] : support2Map)
 		{
 			formatSupport |= (support2 & supportFlags) == supportFlags ? formatSupportFlag : TextureFormatSupport::None;
 		}
