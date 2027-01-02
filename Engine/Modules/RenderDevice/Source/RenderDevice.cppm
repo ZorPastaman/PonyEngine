@@ -43,6 +43,7 @@ export import :ShaderIR;
 export import :ShaderIRInfo;
 export import :TextureCreateOption;
 export import :TextureFormat;
+export import :TextureFormatSupport;
 export import :TextureLayout;
 export import :TextureParams;
 export import :TextureProperties;

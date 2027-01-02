@@ -24,6 +24,7 @@ target_sources(PonyEngine.RenderDevice.D3D12.Impl PRIVATE FILE_SET CXX_MODULES F
 	"Source/D3D12-Debug.cppm"
 	"Source/D3D12-Device.cppm"
 	"Source/D3D12-DeviceFactory.cppm"
+	"Source/D3D12-FormatHelper.cppm"
 	"Source/D3D12-HeapHelper.cppm"
 	"Source/D3D12-ObjectHelper.cppm"
 	"Source/D3D12-ResourceHelper.cppm"

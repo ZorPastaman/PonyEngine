@@ -23,6 +23,8 @@ import :MemoryArchitecture;
 import :MemoryStatus;
 import :RenderAPIInfo;
 import :ShaderIRInfo;
+import :TextureFormat;
+import :TextureFormatSupport;
 
 export namespace PonyEngine::RenderDevice
 {
@@ -51,6 +53,9 @@ export namespace PonyEngine::RenderDevice
 		virtual HeapSupport HeapSupport() const noexcept = 0;
 
 		[[nodiscard("Pure function")]]
-		virtual BufferRequirements BufferRequirements(BufferUsage usage) const noexcept = 0;
+		virtual BufferRequirements BufferRequirements(BufferUsage usage) const = 0;
+
+		[[nodiscard("Pure function")]]
+		virtual std::optional<TextureFormatSupport> TextureFormatSupport(TextureFormat format) const = 0;
 	};
 }

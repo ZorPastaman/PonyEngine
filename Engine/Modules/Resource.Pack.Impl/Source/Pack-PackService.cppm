@@ -284,9 +284,9 @@ namespace PonyEngine::Resource::Pack
 			packDataPath.is_relative() ? application->RootDirectory() / packDataPath : packDataPath, File::FileParams::Read());
 		const bool loadedData = Any(AccessType::Memory, accessType);
 		const std::size_t manifestSize = std::filesystem::file_size(manifest->Path());
-		auto manifestBuffer = std::make_unique<std::byte[]>(manifestSize);
+		auto manifestBuffer = std::make_unique_for_overwrite<std::byte[]>(manifestSize);
 		const std::size_t dataSize = std::filesystem::file_size(data->Path());
-		std::shared_ptr<std::byte[]> dataBuffer = loadedData ? std::make_shared<std::byte[]>(dataSize) : nullptr;
+		std::shared_ptr<std::byte[]> dataBuffer = loadedData ? std::make_shared_for_overwrite<std::byte[]>(dataSize) : nullptr;
 		auto request = CreateFilePackMountRequest(std::move(manifest), std::move(data), accessType,
 			std::move(manifestBuffer), manifestSize, std::move(dataBuffer), dataSize, std::move(callback));
 
@@ -433,7 +433,7 @@ namespace PonyEngine::Resource::Pack
 			throw std::invalid_argument("Invalid access type");
 		}
 
-		auto dataBuffer = std::make_shared<std::byte[]>(packData.size());
+		auto dataBuffer = std::make_shared_for_overwrite<std::byte[]>(packData.size());
 
 		auto scopeGuardFlag = Utility::ScopeGuardFlag();
 

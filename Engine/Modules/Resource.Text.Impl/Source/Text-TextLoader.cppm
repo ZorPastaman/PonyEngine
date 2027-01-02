@@ -189,7 +189,7 @@ namespace PonyEngine::Resource::Text
 	{
 		const auto dataAccess = static_cast<ILoadableDataAccess*>(context.ResourceDataAccess().get());
 		const std::size_t size = dataAccess->Size();
-		auto data = std::make_shared<char[]>(size);
+		auto data = std::make_shared_for_overwrite<char[]>(size);
 		const auto buffer = std::span(reinterpret_cast<std::byte*>(data.get()), size);
 		const auto text = std::string_view(data.get(), size);
 

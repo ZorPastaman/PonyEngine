@@ -12,6 +12,7 @@ module;
 #include <cassert>
 
 #define NOMINMAX
+#include "PonyEngine/RenderDevice/DXGI/DXGI.h"
 #include <d3d12.h>
 
 export module PonyEngine.RenderDevice.D3D12.Impl:Adapter;
@@ -24,6 +25,7 @@ import PonyEngine.RenderDevice.DXGI;
 import PonyEngine.RenderDevice.D3D;
 import PonyEngine.Text.WinAPI;
 
+import :FormatHelper;
 import :HeapHelper;
 import :ObjectHelper;
 import :ResourceHelper;
@@ -85,6 +87,9 @@ export namespace PonyEngine::RenderDevice::D3D12
 		virtual struct BufferRequirements BufferRequirements(BufferUsage usage) const noexcept override;
 
 		[[nodiscard("Pure function")]]
+		virtual std::optional<enum TextureFormatSupport> TextureFormatSupport(TextureFormat format) const override;
+
+		[[nodiscard("Pure function")]]
 		std::size_t GetDebugName(std::span<char> name) const;
 		void SetDebugName(std::string_view name);
 
@@ -105,6 +110,8 @@ export namespace PonyEngine::RenderDevice::D3D12
 		D3D_SHADER_MODEL GetShaderModel() const;
 		[[nodiscard("Pure function")]]
 		D3D12_FEATURE_DATA_ARCHITECTURE1 GetArchitecture() const;
+		[[nodiscard("Pure function")]]
+		std::pair<D3D12_FORMAT_SUPPORT1, D3D12_FORMAT_SUPPORT2> GetFormatSupport(DXGI_FORMAT format) const;
 
 		const DXGI::FormatMap* formatMap;
 
@@ -119,7 +126,7 @@ export namespace PonyEngine::RenderDevice::D3D12
 		SIZE_T dedicatedVideoMemory;
 		SIZE_T dedicatedSystemMemory;
 		SIZE_T sharedSystemMemory;
-		DXGI::AdapterFlag adapterFlags;
+		DXGI_ADAPTER_FLAG3 adapterFlags;
 
 		D3D_FEATURE_LEVEL featureLevel;
 		D3D_SHADER_MODEL shaderModel;
@@ -145,21 +152,21 @@ namespace PonyEngine::RenderDevice::D3D12
 		formatMap{&formatMap},
 		adapter(std::move(adapter))
 	{
-		if (const HRESULT result = D3D12CreateDevice(this->adapter.GetUnknownPointer(), BaseFeatureLevel, IID_PPV_ARGS(device.GetAddress())); FAILED(result)) [[unlikely]]
+		if (const HRESULT result = D3D12CreateDevice(this->adapter.GetAdapter().Get(), BaseFeatureLevel, IID_PPV_ARGS(device.GetAddress())); FAILED(result)) [[unlikely]]
 		{
 			throw std::runtime_error(std::format("Failed to acquire D3D12 device: Result = '0x{:X}'", static_cast<std::make_unsigned_t<HRESULT>>(result)));
 		}
 
-		const DXGI::AdapterDesc adapterDesc = this->adapter.Description();
-		description = Text::ConvertToString(adapterDesc.description);
-		vendorId = adapterDesc.vendorId;
-		deviceId = adapterDesc.deviceId;
-		subSysId = adapterDesc.subSysId;
-		revision = adapterDesc.revision;
-		dedicatedVideoMemory = adapterDesc.dedicatedVideoMemory;
-		dedicatedSystemMemory = adapterDesc.dedicatedSystemMemory;
-		sharedSystemMemory = adapterDesc.sharedSystemMemory;
-		adapterFlags = adapterDesc.flags;
+		const DXGI_ADAPTER_DESC3 adapterDesc = this->adapter.Description();
+		description = Text::ConvertToString(adapterDesc.Description);
+		vendorId = adapterDesc.VendorId;
+		deviceId = adapterDesc.DeviceId;
+		subSysId = adapterDesc.SubSysId;
+		revision = adapterDesc.Revision;
+		dedicatedVideoMemory = adapterDesc.DedicatedVideoMemory;
+		dedicatedSystemMemory = adapterDesc.DedicatedSystemMemory;
+		sharedSystemMemory = adapterDesc.SharedSystemMemory;
+		adapterFlags = adapterDesc.Flags;
 
 		featureLevel = GetFeatureLevel();
 		shaderModel = GetShaderModel();
@@ -184,12 +191,12 @@ namespace PonyEngine::RenderDevice::D3D12
 
 	bool Adapter::CheckForD3D12Support(const DXGI::Adapter& adapter) noexcept
 	{
-		return D3D12CreateDevice(adapter.GetUnknownPointer(), BaseFeatureLevel, __uuidof(ID3D12Device14), nullptr) == S_FALSE;
+		return D3D12CreateDevice(adapter.GetAdapter().Get(), BaseFeatureLevel, __uuidof(ID3D12Device14), nullptr) == S_FALSE;
 	}
 
 	bool Adapter::IsSupported() const noexcept
 	{
-		return All(DXGI::AdapterFlag::SupportMonitoredFences, adapterFlags) && featureLevel >= MinimumFeatureLevel && shaderModel >= MinimumShaderModel &&
+		return adapterFlags & DXGI_ADAPTER_FLAG3_SUPPORT_MONITORED_FENCES && featureLevel >= MinimumFeatureLevel && shaderModel >= MinimumShaderModel &&
 			relaxedCastingSupported && enhancedBarriersSupported;
 	}
 
@@ -209,7 +216,7 @@ namespace PonyEngine::RenderDevice::D3D12
 
 	bool Adapter::IsSoftware() const noexcept
 	{
-		return Any(DXGI::AdapterFlag::Software, adapterFlags);
+		return adapterFlags & DXGI_ADAPTER_FLAG3_SOFTWARE;
 	}
 
 	struct MemoryArchitecture Adapter::MemoryArchitecture() const noexcept
@@ -298,11 +305,22 @@ namespace PonyEngine::RenderDevice::D3D12
 			.reserved = ReservedBufferRequirements
 			{
 				.minSize = minSize,
-				.maxSize = maxSizeReserved,
-				.alignment = D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT,
-				.tileSize = D3D12_TILED_RESOURCE_TILE_SIZE_IN_BYTES
+				.maxSize = maxSizeReserved
 			}
 		};
+	}
+
+	std::optional<enum TextureFormatSupport> Adapter::TextureFormatSupport(const TextureFormat format) const
+	{
+		const std::size_t formatIndex = formatMap->FormatIndex(format);
+		if (formatIndex >= DXGI::FormatInfos.size())
+		{
+			return std::nullopt;
+		}
+
+		const DXGI::FormatInfo& formatInfo = DXGI::FormatInfos[formatIndex];
+		const auto [support1, support2] = GetFormatSupport(formatInfo.format);
+		return ToTextureFormatSupport(formatInfo, support1, support2);
 	}
 
 	std::size_t Adapter::GetDebugName(const std::span<char> name) const
@@ -471,5 +489,16 @@ namespace PonyEngine::RenderDevice::D3D12
 		}
 
 		return architecture;
+	}
+
+	std::pair<D3D12_FORMAT_SUPPORT1, D3D12_FORMAT_SUPPORT2> Adapter::GetFormatSupport(const DXGI_FORMAT format) const
+	{
+		D3D12_FEATURE_DATA_FORMAT_SUPPORT formatSupport{.Format = format};
+		if (const HRESULT result = device->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &formatSupport, sizeof(formatSupport)); FAILED(result)) [[unlikely]]
+		{
+			throw std::runtime_error(std::format("Failed to get format support: Result = '0x{:X}'", static_cast<std::make_unsigned_t<HRESULT>>(result)));
+		}
+
+		return std::pair(formatSupport.Support1, formatSupport.Support2);
 	}
 }

@@ -103,7 +103,18 @@ namespace PonyEngine::RenderDevice::D3D12
 
 	constexpr D3D12_HEAP_FLAGS ToHeapFlags(const HeapCreateOption options) noexcept
 	{
-		return Any(HeapCreateOption::NotZeroed, options) ? D3D12_HEAP_FLAG_CREATE_NOT_ZEROED : D3D12_HEAP_FLAG_NONE;
+		constexpr std::array optionMap
+		{
+			std::pair(HeapCreateOption::NotZeroed, D3D12_HEAP_FLAG_CREATE_NOT_ZEROED)
+		};
+
+		auto flags = D3D12_HEAP_FLAG_NONE;
+		for (const auto& [option, flag] : optionMap)
+		{
+			flags |= Any(option, options) ? flag : D3D12_HEAP_FLAG_NONE;
+		}
+
+		return flags;
 	}
 
 	constexpr D3D12_HEAP_PROPERTIES MakeHeapProperties(const HeapTypeVariant heapType) noexcept

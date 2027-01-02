@@ -446,7 +446,7 @@ namespace PonyEngine::Resource::World
 	{
 		auto dataAccess = static_cast<ILoadableDataAccess*>(context.ResourceDataAccess().get());
 		const std::size_t size = dataAccess->Size();
-		auto data = std::make_shared<std::byte[]>(size);
+		auto data = std::make_shared_for_overwrite<std::byte[]>(size);
 		const auto buffer = std::span(data.get(), size);
 		std::shared_ptr<PonyEngine::World::WorldDefinition> worldDefinition = CreateWorldDefinitionResource();
 		auto request = std::make_shared<LoadableWorldDefinitionLoadRequest>(std::move(data), size, std::move(worldDefinition), std::move(callback));

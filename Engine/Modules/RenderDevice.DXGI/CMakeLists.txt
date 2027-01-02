@@ -2,15 +2,13 @@ message(STATUS "Configuring PonyEngine.RenderDevice.DXGI feature module")
 
 add_library(PonyEngine.RenderDevice.DXGI STATIC)
 
-target_include_directories(PonyEngine.RenderDevice.DXGI PRIVATE
-	"Include/Private"
+target_include_directories(PonyEngine.RenderDevice.DXGI PUBLIC
+	"Include/Public"
 )
 
 target_sources(PonyEngine.RenderDevice.DXGI PUBLIC FILE_SET CXX_MODULES FILES
 	"Source/DXGI.cppm"
 	"Source/DXGI-Adapter.cppm"
-	"Source/DXGI-AdapterDesc.cppm"
-	"Source/DXGI-AdapterFlag.cppm"
 	"Source/DXGI-Factory.cppm"
 	"Source/DXGI-Format.cppm"
 	"Source/DXGI-FormatMap.cppm"

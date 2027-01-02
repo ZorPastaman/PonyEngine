@@ -102,10 +102,24 @@ namespace PonyEngine::RenderDevice::D3D12
 
 	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(const BufferCreateOption options, const BufferUsage usage) noexcept
 	{
+		constexpr std::array optionFlagMap
+		{
+			std::pair(BufferCreateOption::QueueShared, D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS)
+		};
+		constexpr std::array usageFlagMap
+		{
+			std::pair(BufferUsage::UnorderedAccess | BufferUsage::RawUnorderedAccess | BufferUsage::TexelUnorderedAccess, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS)
+		};
+
 		D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE;
-		flags |= Any(BufferUsage::UnorderedAccess | BufferUsage::RawUnorderedAccess | BufferUsage::TexelUnorderedAccess, usage) 
-			? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
-		flags |= Any(BufferCreateOption::QueueShared, options) ? D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS : D3D12_RESOURCE_FLAG_NONE;
+		for (const auto [optionFlag, flag] : optionFlagMap)
+		{
+			flags |= Any(optionFlag, options) ? flag : D3D12_RESOURCE_FLAG_NONE;
+		}
+		for (const auto [usageFlag, flag] : usageFlagMap)
+		{
+			flags |= Any(usageFlag, usage) ? flag : D3D12_RESOURCE_FLAG_NONE;
+		}
 
 		return flags;
 	}
@@ -214,12 +228,34 @@ namespace PonyEngine::RenderDevice::D3D12
 
 	constexpr D3D12_RESOURCE_FLAGS MakeResourceFlags(const TextureCreateOption options, const TextureUsage usage) noexcept
 	{
+		constexpr std::array optionFlagMap
+		{
+			std::pair(TextureCreateOption::QueueShared, D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS)
+		};
+		constexpr std::array usageFlagMap
+		{
+			std::pair(TextureUsage::RenderTarget, D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET),
+			std::pair(TextureUsage::DepthStencil, D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL),
+			std::pair(TextureUsage::UnorderedAccess, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS)
+		};
+		constexpr std::array usageOnOffFlagMap
+		{
+			std::tuple(TextureUsage::DepthStencil, TextureUsage::ShaderResource, D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE)
+		};
+
 		D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE;
-		flags |= Any(TextureUsage::RenderTarget, usage) ? D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET : D3D12_RESOURCE_FLAG_NONE;
-		flags |= Any(TextureUsage::DepthStencil, usage) ? D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL : D3D12_RESOURCE_FLAG_NONE;
-		flags |= Any(TextureUsage::UnorderedAccess, usage) ? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
-		flags |= Any(TextureUsage::DepthStencil, usage) && None(TextureUsage::ShaderResource, usage) ? D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE : D3D12_RESOURCE_FLAG_NONE;
-		flags |= Any(TextureCreateOption::QueueShared, options) ? D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS : D3D12_RESOURCE_FLAG_NONE;
+		for (const auto [optionFlag, flag] : optionFlagMap)
+		{
+			flags |= Any(optionFlag, options) ? flag : D3D12_RESOURCE_FLAG_NONE;
+		}
+		for (const auto [usageFlag, flag] : usageFlagMap)
+		{
+			flags |= Any(usageFlag, usage) ? flag : D3D12_RESOURCE_FLAG_NONE;
+		}
+		for (const auto [usageOnFlag, usageOffFlag, flag] : usageOnOffFlagMap)
+		{
+			flags |= Any(usageOnFlag, usage) && None(usageOffFlag, usage) ? flag : D3D12_RESOURCE_FLAG_NONE;
+		}
 
 		return flags;
 	}

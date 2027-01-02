@@ -247,7 +247,7 @@ namespace PonyEngine::World
 		const EntityID newCapacity = requiredCapacity > 1u << (std::numeric_limits<EntityID>::digits - 1) 
 			? std::numeric_limits<EntityID>::max() 
 			: std::bit_ceil(requiredCapacity);
-		auto newSparse = std::make_unique<EntityID[]>(newCapacity);
+		auto newSparse = std::make_unique_for_overwrite<EntityID[]>(newCapacity);
 
 		std::memcpy(newSparse.get(), sparse.get(), sparseCapacity * sizeof(EntityID));
 		std::memset(newSparse.get() + sparseCapacity, -1, (newCapacity - sparseCapacity) * sizeof(EntityID));
@@ -268,7 +268,7 @@ namespace PonyEngine::World
 			? std::numeric_limits<EntityID>::max()
 			: std::bit_ceil(requiredCapacity);
 		const std::size_t newComponentCapacity = newCapacity * componentSize;
-		auto newEntities = std::make_unique<EntityID[]>(newCapacity);
+		auto newEntities = std::make_unique_for_overwrite<EntityID[]>(newCapacity);
 		auto newComponents = std::unique_ptr<std::byte[], ComponentDeleter>(static_cast<std::byte*>(
 			operator new[](newComponentCapacity, std::align_val_t{componentAlignment})), ComponentDeleter{.alignment = componentAlignment});
 

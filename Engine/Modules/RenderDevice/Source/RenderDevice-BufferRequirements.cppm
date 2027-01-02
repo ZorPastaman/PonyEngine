@@ -30,8 +30,6 @@ export namespace PonyEngine::RenderDevice
 	{
 		std::size_t minSize = 0uz;
 		std::size_t maxSize = 0uz;
-		std::size_t alignment = 0uz;
-		std::size_t tileSize = 0uz;
 	};
 
 	struct BufferRequirements final

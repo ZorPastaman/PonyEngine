@@ -19,8 +19,6 @@ import std;
 
 import PonyEngine.Memory.WinAPI;
 
-import :AdapterDesc;
-import :AdapterFlag;
 import :MemoryInfo;
 
 export namespace PonyEngine::RenderDevice::DXGI
@@ -44,12 +42,10 @@ export namespace PonyEngine::RenderDevice::DXGI
 		void Release() noexcept;
 
 		[[nodiscard("Pure function")]]
-		Memory::ComPtr<IUnknown> GetUnknown() const noexcept;
-		[[nodiscard("Pure function")]]
-		IUnknown* GetUnknownPointer() const noexcept;
+		const Memory::ComPtr<IDXGIAdapter4>& GetAdapter() const noexcept;
 
 		[[nodiscard("Pure function")]]
-		AdapterDesc Description() const;
+		DXGI_ADAPTER_DESC3 Description() const;
 
 		[[nodiscard("Pure function")]]
 		MemoryInfo MemoryStatus(bool local) const;
@@ -79,17 +75,12 @@ namespace PonyEngine::RenderDevice::DXGI
 		adapter.Reset();
 	}
 
-	Memory::ComPtr<IUnknown> Adapter::GetUnknown() const noexcept
+	const Memory::ComPtr<IDXGIAdapter4>& Adapter::GetAdapter() const noexcept
 	{
 		return adapter;
 	}
 
-	IUnknown* Adapter::GetUnknownPointer() const noexcept
-	{
-		return adapter.Get();
-	}
-
-	AdapterDesc Adapter::Description() const
+	DXGI_ADAPTER_DESC3 Adapter::Description() const
 	{
 		assert(IsValid() && "DXGI adapter is invalid.");
 
@@ -99,21 +90,7 @@ namespace PonyEngine::RenderDevice::DXGI
 			throw std::runtime_error(std::format("Failed to get adapter description: Result = '0x{:X}'", static_cast<std::make_unsigned_t<HRESULT>>(result)));
 		}
 
-		auto adapterDesc = AdapterDesc
-		{
-			.vendorId = desc.VendorId,
-			.deviceId = desc.DeviceId,
-			.subSysId = desc.SubSysId,
-			.revision = desc.Revision,
-			.dedicatedVideoMemory = desc.DedicatedVideoMemory,
-			.dedicatedSystemMemory = desc.DedicatedSystemMemory,
-			.sharedSystemMemory = desc.SharedSystemMemory,
-			.adapterLuid = desc.AdapterLuid,
-			.flags = ToAdapterFlags(desc.Flags)
-		};
-		std::memcpy(adapterDesc.description, desc.Description, sizeof(adapterDesc.description));
-
-		return adapterDesc;
+		return desc;
 	}
 
 	MemoryInfo Adapter::MemoryStatus(const bool local) const
