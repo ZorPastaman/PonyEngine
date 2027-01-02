@@ -25,6 +25,7 @@ import :RenderAPIInfo;
 import :ShaderIRInfo;
 import :TextureFormat;
 import :TextureFormatSupport;
+import :TextureSupport;
 
 export namespace PonyEngine::RenderDevice
 {
@@ -55,6 +56,8 @@ export namespace PonyEngine::RenderDevice
 		[[nodiscard("Pure function")]]
 		virtual BufferRequirements BufferRequirements(BufferUsage usage) const = 0;
 
+		[[nodiscard("Pure function")]]
+		virtual TextureSupport TextureSupport() const noexcept = 0;
 		[[nodiscard("Pure function")]]
 		virtual std::optional<TextureFormatSupport> TextureFormatSupport(TextureFormat format) const = 0;
 	};

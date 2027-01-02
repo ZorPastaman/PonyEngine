@@ -31,13 +31,26 @@ export namespace PonyEngine::RenderDevice
 		ResolveSource,
 		ResolveDestination,
 		Present,
-		Undefined
+		Undefined,
+		GraphicsQueueCommon,
+		GraphicsQueueGenericRead,
+		GraphicsQueueCopySource,
+		GraphicsQueueCopyDestination,
+		GraphicsQueueShaderResource,
+		GraphicsQueueUnorderedAccess,
+		ComputeQueueCommon,
+		ComputeQueueGenericRead,
+		ComputeQueueCopySource,
+		ComputeQueueCopyDestination,
+		ComputeQueueShaderResource,
+		ComputeQueueUnorderedAccess,
+		GraphicsQueueGenericReadComputeQueueAccessible
 	};
 }
 
 namespace PonyEngine::RenderDevice
 {
-	constexpr std::array<std::string_view, 13> TextureLayoutNames
+	constexpr std::array<std::string_view, 26> TextureLayoutNames
 	{
 		"Common",
 		"GenericRead",
@@ -51,7 +64,20 @@ namespace PonyEngine::RenderDevice
 		"ResolveSource",
 		"ResolveDestination",
 		"Present",
-		"Undefined"
+		"Undefined",
+		"GraphicsQueueCommon",
+		"GraphicsQueueGenericRead",
+		"GraphicsQueueCopySource",
+		"GraphicsQueueCopyDestination",
+		"GraphicsQueueShaderResource",
+		"GraphicsQueueUnorderedAccess",
+		"ComputeQueueCommon",
+		"ComputeQueueGenericRead",
+		"ComputeQueueCopySource",
+		"ComputeQueueCopyDestination",
+		"ComputeQueueShaderResource",
+		"ComputeQueueUnorderedAccess",
+		"GraphicsQueueGenericReadComputeQueueAccessible"
 	};
 }
 

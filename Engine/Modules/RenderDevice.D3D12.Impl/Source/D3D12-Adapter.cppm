@@ -87,6 +87,8 @@ export namespace PonyEngine::RenderDevice::D3D12
 		virtual struct BufferRequirements BufferRequirements(BufferUsage usage) const noexcept override;
 
 		[[nodiscard("Pure function")]]
+		virtual struct TextureSupport TextureSupport() const noexcept override;
+		[[nodiscard("Pure function")]]
 		virtual std::optional<enum TextureFormatSupport> TextureFormatSupport(TextureFormat format) const override;
 
 		[[nodiscard("Pure function")]]
@@ -323,6 +325,14 @@ namespace PonyEngine::RenderDevice::D3D12
 		return ToTextureFormatSupport(formatInfo, support1, support2);
 	}
 
+	struct TextureSupport Adapter::TextureSupport() const noexcept
+	{
+		return RenderDevice::TextureSupport
+		{
+			.features = TextureFeature::OptimizedClearValue | TextureFeature::QueueOptimizedLayout
+		};
+	}
+
 	std::size_t Adapter::GetDebugName(const std::span<char> name) const
 	{
 		return D3D12::GetDebugName(*device, name);
@@ -411,8 +421,8 @@ namespace PonyEngine::RenderDevice::D3D12
 		const D3D12_HEAP_PROPERTIES heapProps = MakeHeapProperties(heapProperties.heapType);
 		const D3D12_HEAP_FLAGS heapFlags = ToHeapFlags(heapProperties.options);
 		const D3D12_RESOURCE_DESC1 resourceDesc = MakeResourceDesc(format, textureParams.properties, textureParams.options, textureParams.usage);
-		const D3D12_BARRIER_LAYOUT layout = ToLayout(textureParams.layout);
-		const std::optional<D3D12_CLEAR_VALUE> clearValue = ToClearValue(format, textureParams.clearValue);
+		const D3D12_BARRIER_LAYOUT layout = ToLayout(textureParams.initialLayout);
+		const std::optional<D3D12_CLEAR_VALUE> clearValue = ToClearValue(format, textureParams.optimizedClearValue);
 		Memory::ComPtr<ID3D12Resource2> texture;
 		if (const HRESULT result = device->CreateCommittedResource3(&heapProps, heapFlags, &resourceDesc, layout, clearValue ? &clearValue.value() : nullptr, nullptr, 
 			castableFormatCount, castableFormats.data(), IID_PPV_ARGS(texture.GetAddress())); FAILED(result)) [[unlikely]]

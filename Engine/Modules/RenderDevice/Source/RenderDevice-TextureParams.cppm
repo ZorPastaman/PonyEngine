@@ -36,8 +36,8 @@ export namespace PonyEngine::RenderDevice
 	{
 		TextureProperties properties;
 		CastableFormats castableFormats;
-		ClearValue clearValue;
-		TextureLayout layout = TextureLayout::Common;
+		ClearValue optimizedClearValue;
+		TextureLayout initialLayout = TextureLayout::Common;
 		TextureCreateOption options = TextureCreateOption::None;
 		TextureUsage usage = TextureUsage::None;
 	};

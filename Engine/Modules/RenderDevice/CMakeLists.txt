@@ -37,11 +37,13 @@ target_sources(PonyEngine.RenderDevice PUBLIC FILE_SET CXX_MODULES FILES
 	"Source/RenderDevice-ShaderIR.cppm"
 	"Source/RenderDevice-ShaderIRInfo.cppm"
 	"Source/RenderDevice-TextureCreateOption.cppm"
+	"Source/RenderDevice-TextureFeature.cppm"
 	"Source/RenderDevice-TextureFormat.cppm"
 	"Source/RenderDevice-TextureFormatSupport.cppm"
 	"Source/RenderDevice-TextureLayout.cppm"
 	"Source/RenderDevice-TextureParams.cppm"
 	"Source/RenderDevice-TextureProperties.cppm"
+	"Source/RenderDevice-TextureSupport.cppm"
 	"Source/RenderDevice-TextureUsage.cppm"
 )
 

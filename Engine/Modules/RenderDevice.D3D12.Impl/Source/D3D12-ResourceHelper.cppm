@@ -314,6 +314,32 @@ namespace PonyEngine::RenderDevice::D3D12
 			return D3D12_BARRIER_LAYOUT_PRESENT;
 		case TextureLayout::Undefined:
 			return D3D12_BARRIER_LAYOUT_UNDEFINED;
+		case TextureLayout::GraphicsQueueCommon:
+			return D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_COMMON;
+		case TextureLayout::GraphicsQueueGenericRead:
+			return D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_GENERIC_READ;
+		case TextureLayout::GraphicsQueueCopySource:
+			return D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_COPY_SOURCE;
+		case TextureLayout::GraphicsQueueCopyDestination:
+			return D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_COPY_DEST;
+		case TextureLayout::GraphicsQueueShaderResource:
+			return D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_SHADER_RESOURCE;
+		case TextureLayout::GraphicsQueueUnorderedAccess:
+			return D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_UNORDERED_ACCESS;
+		case TextureLayout::ComputeQueueCommon:
+			return D3D12_BARRIER_LAYOUT_COMPUTE_QUEUE_COMMON;
+		case TextureLayout::ComputeQueueGenericRead:
+			return D3D12_BARRIER_LAYOUT_COMPUTE_QUEUE_GENERIC_READ;
+		case TextureLayout::ComputeQueueCopySource:
+			return D3D12_BARRIER_LAYOUT_COMPUTE_QUEUE_COPY_SOURCE;
+		case TextureLayout::ComputeQueueCopyDestination:
+			return D3D12_BARRIER_LAYOUT_COMPUTE_QUEUE_COPY_DEST;
+		case TextureLayout::ComputeQueueShaderResource:
+			return D3D12_BARRIER_LAYOUT_COMPUTE_QUEUE_SHADER_RESOURCE;
+		case TextureLayout::ComputeQueueUnorderedAccess:
+			return D3D12_BARRIER_LAYOUT_COMPUTE_QUEUE_UNORDERED_ACCESS;
+		case TextureLayout::GraphicsQueueGenericReadComputeQueueAccessible:
+			return D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_GENERIC_READ_COMPUTE_QUEUE_ACCESSIBLE;
 		default: [[unlikely]]
 			assert(false && "Invalid layout.");
 			return D3D12_BARRIER_LAYOUT_COMMON;
